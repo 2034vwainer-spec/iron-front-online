@@ -2348,6 +2348,33 @@ function loop(now){if(!playing||paused||adPlaying)return;finishReload(now);let d
 if(mode==='DUEL'&&onlineReady&&now-lastNetSend>50){sendNet({type:'state',x:player.x,y:player.y,a:player.a,hp});lastNetSend=now}
 else if(mode==='5V5'&&onlineReady&&now-lastNetSend>50){const me=teamPlayers[myPlayerId];if(me){me.x=player.x;me.y=player.y;me.a=player.a;if(onlineRole==='host')teamBroadcast({type:'teamState',player:me});else sendNet({type:'state',x:player.x,y:player.y,a:player.a})}lastNetSend=now}
 advanceWave(now);render();hud();requestAnimationFrame(loop)}
+
+/* Reliable menu/admin event binding patch */
+function bindIronFrontMenuAndAdmin(){
+  const modeButtons=[...document.querySelectorAll('#menu button[data-mode]')];
+  modeButtons.forEach(btn=>{
+    btn.type='button';
+    btn.onclick=function(ev){ev.preventDefault();mode=String(btn.dataset.mode||'ATTACK').toUpperCase();modeButtons.forEach(x=>x.classList.toggle('selected',x===btn));say('SELECTED OPERATION: '+mode);};
+  });
+  const click=(id,fn)=>{const el=$(id);if(el)el.onclick=function(e){e.preventDefault();try{fn()}catch(err){const st=$('adminStatus');if(st)st.textContent='ADMIN ERROR: '+err.message;console.error(err)}}};
+  click('adminBack',()=>show('menu'));
+  click('adminUnlockAll',()=>{window.ironFrontAdminApi.grantAllPowers();if($('adminStatus'))$('adminStatus').textContent='ALL ITEMS, POWERS AND CREDITS UNLOCKED.';});
+  click('adminAddCredits',()=>{window.ironFrontAdminApi.addCredits(1000000);if($('adminStatus'))$('adminStatus').textContent='+1,000,000 CREDITS ADDED.';});
+  click('adminRecovery',()=>{window.ironFrontAdminApi.recover();if($('adminStatus'))$('adminStatus').textContent='PLAYER, BASE, ARMOR AND AMMO RESTORED.';});
+  click('adminGodMode',()=>{const on=!adminGodModeEnabled;window.ironFrontAdminApi.setGodMode(on);const b=$('adminGodMode');if(b)b.textContent='INVULNERABILITY: '+(on?'ON':'OFF');if($('adminStatus'))$('adminStatus').textContent='INVULNERABILITY '+(on?'ENABLED':'DISABLED')+' (LOCAL MATCH).';});
+  click('adminEquipPower',()=>{const p=$('adminPowerSelect')?.value||'AEGIS';const ok=window.ironFrontAdminApi.equipPower(p);if($('adminStatus'))$('adminStatus').textContent=ok?p+' EQUIPPED. PRESS Q OR USE POWER DURING A MATCH.':'POWER COULD NOT BE EQUIPPED.';});
+  const refresh=()=>{const state=window.ironFrontAdminApi.getModerationState(),sel=$('adminModerationPlayerSelect');if(sel){sel.innerHTML='';if(!state.players.length){const o=document.createElement('option');o.value='';o.textContent='NO CONNECTED PLAYERS FOUND';sel.append(o)}else state.players.forEach(p=>{const o=document.createElement('option');o.value=p.peerId;o.textContent=(p.name||'PLAYER')+' — '+p.peerId+(p.connected?' (ONLINE)':'');sel.append(o)})}if($('adminModerationList'))$('adminModerationList').textContent='HOST: '+(state.isHost?'YES':'NO')+'\nCONNECTED PLAYERS: '+state.players.length+'\nBANNED IDS: '+(state.banned.length?state.banned.join(', '):'NONE');if($('adminStatus'))$('adminStatus').textContent=state.isHost?'PLAYER LIST UPDATED. HOST CAN BAN.':'PLAYER LIST UPDATED. JOIN/HOST A ROOM TO MODERATE.';};
+  click('adminRefreshPlayers',refresh);
+  click('adminBanSelected',()=>{const id=$('adminModerationPlayerSelect')?.value;if(!id){if($('adminStatus'))$('adminStatus').textContent='SELECT A CONNECTED PLAYER FIRST.';return}const r=window.ironFrontAdminApi.banPlayer(id);if($('adminStatus'))$('adminStatus').textContent=r.message;refresh();});
+  click('adminBanManual',()=>{const input=$('adminBanPeerId'),r=window.ironFrontAdminApi.banPlayer(input?.value);if($('adminStatus'))$('adminStatus').textContent=r.message;if(r.ok&&input)input.value='';refresh();});
+  click('adminQuickBanButton',()=>{const input=$('adminQuickBanPeerId'),r=window.ironFrontAdminApi.banPlayer(input?.value);if($('adminStatus'))$('adminStatus').textContent=r.message;if(r.ok&&input)input.value='';refresh();});
+  click('adminUnbanManual',()=>{const input=$('adminUnbanPeerId'),r=window.ironFrontAdminApi.unbanPlayer(input?.value);if($('adminStatus'))$('adminStatus').textContent=r.message;if(r.ok&&input)input.value='';refresh();});
+  click('adminLogout',()=>{window.ironFrontAdminUnlocked=false;show('menu');if($('adminLoginBox'))$('adminLoginBox').classList.remove('hidden');if($('adminControls'))$('adminControls').classList.add('hidden');});
+  const openAdmin=()=>{show('admin');if($('adminLoginBox'))$('adminLoginBox').classList.toggle('hidden',!!window.ironFrontAdminUnlocked);if($('adminControls'))$('adminControls').classList.toggle('hidden',!window.ironFrontAdminUnlocked);if(window.ironFrontAdminUnlocked)refresh();};
+  window.ironFrontOpenAdmin=openAdmin;click('adminButton',openAdmin);click('adminHeaderButton',openAdmin);
+}
+bindIronFrontMenuAndAdmin();
+
 hud();
 $('waveAdVideo').onended=endWaveAd;$('waveAdVideo').onerror=()=>{};
 })();
