@@ -778,3 +778,9 @@ button.primary:hover {
 .admin-powers-tool{margin-top:14px}
 #usePower{border-color:var(--gold);min-width:145px}
 #powerName{color:var(--gold)}
+
+/* Admin multiplayer moderation */
+.admin-moderation-tool{margin-top:14px}
+.admin-moderation-tool label{display:block;color:var(--gold);font-size:10px;font-weight:700;letter-spacing:1.5px;margin:10px 0 6px}
+.admin-moderation-tool input{flex:1;min-width:220px;background:#0a1216;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:12px;font:600 11px 'Roboto Mono',monospace}
+#adminModerationList{white-space:pre-line;overflow-wrap:anywhere;margin-top:12px;padding:10px;background:#0a1216;border-radius:5px}
