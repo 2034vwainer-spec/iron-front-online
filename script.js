@@ -467,7 +467,7 @@ window.ironFrontAdminApi={
     ownedPowers=[...new Set([...ownedPowers,...ADMIN_POWER_IDS])];
     owned=[...new Set([...owned,'PISTOL',...guns.map(item=>item.name)])];
     coins=Math.max(coins,999999999);
-    if(!ADMIN_POWER_IDS.includes(equippedPower)||equippedPower==='NONE')equippedPower='GRAVITY';
+    equippedPower='GRAVITY';
     saveProgress();hud();
     return {powers:[...ownedPowers],equipped:equippedPower,coins:coins};
   },
