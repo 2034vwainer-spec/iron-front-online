@@ -199,10 +199,12 @@
           <option value="GRAVITY">GRAVITY — slow hostiles for 7 seconds</option>
           <option value="STASIS">STASIS — pause hostiles for 4 seconds</option>
           <option value="REPAIR">REPAIR — restore player and base</option>
+          <option value="EMP">EMP — disable enemy projectiles for 6 seconds</option>
+          <option value="FORTIFY">FORTIFY — reduce damage for 8 seconds</option>
         </select>
         <button id="adminEquipPower" class="primary" type="button">EQUIP SELECTED POWER</button>
       </div>
-      <p class="muted">New powers: PHASE, GRAVITY, STASIS and REPAIR. Active powers use a cooldown.</p>
+      <p class="muted">New powers: PHASE, GRAVITY, STASIS, REPAIR, EMP and FORTIFY. Active powers use a cooldown.</p>
     </article>
     <div class="admin-footer-actions">
       <p id="adminStatus" class="online-status" aria-live="polite">ADMIN CONTROLS READY.</p>
@@ -383,7 +385,7 @@ window.addEventListener('error',function(e){var m=document.getElementById('messa
 window.addEventListener('unhandledrejection',function(e){var m=document.getElementById('message');if(m)m.textContent='GAME ERROR: '+(e.reason&&e.reason.message||e.reason||'operation failed');});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled){b.style.outline='2px solid #d5a847';setTimeout(function(){b.style.outline='';},350);}},true);
 </script>
-<script src="script.js?v=admin-powers-live-20261130-10"></script>
+script.js?v=admin-powers-emp-fortify-20261130-11></script>
 <script>
 window.ironFrontLoginComplete = false;
 /* Independent local player profile UI. Kept separate from the game controller. */
@@ -455,9 +457,9 @@ window.ironFrontLoginComplete = false;
     const data=adminGetSave();
     data.owned=['PISTOL','SMG','SHOTGUN','RIFLE','SNIPER','MACHINE GUN','LASER RIFLE','NOVA BLASTER','ION CANNON','ARC CASTER','FROST RIFLE','SE RIFLE'];
     data.storeOwned=['KNIFE','CARBON','ARCTIC','EMBER','VIPER','SHADOW','GOLD'];
-    data.ownedPowers=['AEGIS','OVERDRIVE','RAPID','MEDIC','PHASE','GRAVITY','STASIS','REPAIR'];
+    data.ownedPowers=['AEGIS','OVERDRIVE','RAPID','MEDIC','PHASE','GRAVITY','STASIS','REPAIR','EMP','FORTIFY'];
     data.equippedPower='GRAVITY';data.equippedStoreTheme='CYBER';data.coins=999999999;
-    adminSave(data);if(window.ironFrontAdminApi)window.ironFrontAdminApi.grantAllPowers();$('adminPowerSelect').value='GRAVITY';$('adminStatus').textContent='ALL ITEMS AND 8 POWERS UNLOCKED. GRAVITY EQUIPPED — USE Q IN A MATCH.';
+    adminSave(data);if(window.ironFrontAdminApi)window.ironFrontAdminApi.grantAllPowers();$('adminPowerSelect').value='GRAVITY';$('adminStatus').textContent='ALL ITEMS AND 10 POWERS UNLOCKED. GRAVITY EQUIPPED — USE Q IN A MATCH.';
   });
   $('adminAddCredits').addEventListener('click',function(){if(!adminNeedAccess())return;const d=adminGetSave();d.coins=(Number(d.coins)||0)+1000000;adminSave(d);if(window.ironFrontAdminApi)window.ironFrontAdminApi.addCredits(1000000);$('adminStatus').textContent='1,000,000 CREDITS ADDED.';});
   $('adminRecovery').addEventListener('click',function(){if(!adminNeedAccess())return;if(window.ironFrontAdminApi)window.ironFrontAdminApi.recover();else try{localStorage.setItem('ironfront-admin-recovery-v1','1')}catch(e){}$('adminStatus').textContent='PLAYER AND BASE RESTORED.';});
