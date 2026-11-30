@@ -355,7 +355,7 @@ window.ironFrontLoginComplete = false;
   let profile = null;
   let selectedAvatar = '🪖';
   function setScreen(id) {
-    if (id !== 'login' && !window.ironFrontLoginComplete) id = 'login';
+    if (id !== 'login' && id !== 'admin' && !window.ironFrontLoginComplete) id = 'login';
     ['login','menu','account','admin','online','shop','game','bus','gameover'].forEach(name => {
       const panel = $(name);
       if (panel) panel.classList.toggle('hidden', name !== id);
