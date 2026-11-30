@@ -415,6 +415,7 @@ let storeOwned=[];
 let ownedPowers=[];
 let equippedPower='NONE';
 let powerCooldownUntil=0,phaseUntil=0,gravityUntil=0;
+let adminGodModeEnabled=false;
 let equippedSkin={weapon:'DEFAULT',armor:'DEFAULT'};
 let equippedStoreTheme='DEFAULT';
 let equippedStoreKnife='DEFAULT';
@@ -478,6 +479,7 @@ window.ironFrontAdminApi={
     return true;
   },
   addCredits:function(amount){const value=Math.max(0,Number(amount)||0);coins+=value;saveProgress();hud();return coins;},
+  setGodMode:function(enabled){adminGodModeEnabled=!!enabled;if(playing)say('ADMIN INVULNERABILITY '+(adminGodModeEnabled?'ON':'OFF'));return adminGodModeEnabled;},
   recover:function(){hp=100;baseHp=100;ammo=gun().clip;reserve=Math.max(reserve,gun().clip*3);saveProgress();hud();if(playing)say('ADMIN RECOVERY — PLAYER RESTORED');return true;},
   getState:function(){return {ownedPowers:[...ownedPowers],equippedPower:equippedPower,playing:playing};}
 };
@@ -2256,11 +2258,11 @@ function useKnifeTool(){
   else{reserve+=35;say('SUPPLY OPENED: +35 AMMO')}
   brLoot.splice(nearest,1);
 }
-function update(dt){let speed=(mode==='BATTLE ROYALE'?3.8:2.8)*dt*(keys.shift?1.5:1)*(equippedPower==='OVERDRIVE'?1.22:1)*(knifeSelected&&equippedStoreKnife==='CARBON'&&performance.now()<knifePowerUntil?1.6:1),f=(keys.w?1:0)-(keys.s?1:0),s=(keys.d?1:0)-(keys.a?1:0);if(keys.arrowleft)player.a-=2.4*dt;if(keys.arrowright)player.a+=2.4*dt;let dx=(Math.cos(player.a)*f-Math.sin(player.a)*s)*speed,dy=(Math.sin(player.a)*f+Math.cos(player.a)*s)*speed;if(free(player.x+dx,player.y))player.x+=dx;if(free(player.x,player.y+dy))player.y+=dy;enemies.forEach(e=>{const now=performance.now();let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy);const stopped=now<(e.stasisUntil||0),slow=now<gravityUntil?.28:1;if(!stopped&&d>.75&&!blocked(e.x,e.y,player.x,player.y)){let step=e.speed*slow*dt,nx=e.x+dx/d*step,ny=e.y+dy/d*step;if(free(nx,e.y,.14))e.x=nx;if(free(e.x,ny,.14))e.y=ny}if(!stopped&&now>=phaseUntil&&d<.8&&Math.random()<dt*.7){let damage=Math.max(1,5*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage}if(!stopped&&d<11&&d>.9&&now>=e.nextShot&&!blocked(e.x,e.y,player.x,player.y)){const a=Math.atan2(player.y-e.y,player.x-e.x);enemyBolts.push({x:e.x,y:e.y,vx:Math.cos(a)*5.2,vy:Math.sin(a)*5.2,life:2.5});e.nextShot=now+(e.boss?1250:2050)+Math.random()*650}});enemyBolts=enemyBolts.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(wall(b.x,b.y)||b.life<=0)return false;if(Math.hypot(b.x-player.x,b.y-player.y)<.25){if(performance.now()>=phaseUntil){const damage=Math.max(2,8*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage;}return false}return true});if(mode==='BATTLE ROYALE'){
+function update(dt){let speed=(mode==='BATTLE ROYALE'?3.8:2.8)*dt*(keys.shift?1.5:1)*(equippedPower==='OVERDRIVE'?1.22:1)*(knifeSelected&&equippedStoreKnife==='CARBON'&&performance.now()<knifePowerUntil?1.6:1),f=(keys.w?1:0)-(keys.s?1:0),s=(keys.d?1:0)-(keys.a?1:0);if(keys.arrowleft)player.a-=2.4*dt;if(keys.arrowright)player.a+=2.4*dt;let dx=(Math.cos(player.a)*f-Math.sin(player.a)*s)*speed,dy=(Math.sin(player.a)*f+Math.cos(player.a)*s)*speed;if(free(player.x+dx,player.y))player.x+=dx;if(free(player.x,player.y+dy))player.y+=dy;enemies.forEach(e=>{const now=performance.now();let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy);const stopped=now<(e.stasisUntil||0),slow=now<gravityUntil?.28:1;if(!stopped&&d>.75&&!blocked(e.x,e.y,player.x,player.y)){let step=e.speed*slow*dt,nx=e.x+dx/d*step,ny=e.y+dy/d*step;if(free(nx,e.y,.14))e.x=nx;if(free(e.x,ny,.14))e.y=ny}if(!adminGodModeEnabled&&!stopped&&now>=phaseUntil&&d<.8&&Math.random()<dt*.7){let damage=Math.max(1,5*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage}if(!stopped&&d<11&&d>.9&&now>=e.nextShot&&!blocked(e.x,e.y,player.x,player.y)){const a=Math.atan2(player.y-e.y,player.x-e.x);enemyBolts.push({x:e.x,y:e.y,vx:Math.cos(a)*5.2,vy:Math.sin(a)*5.2,life:2.5});e.nextShot=now+(e.boss?1250:2050)+Math.random()*650}});enemyBolts=enemyBolts.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(wall(b.x,b.y)||b.life<=0)return false;if(Math.hypot(b.x-player.x,b.y-player.y)<.25){if(!adminGodModeEnabled&&performance.now()>=phaseUntil){const damage=Math.max(2,8*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage;}return false}return true});if(mode==='BATTLE ROYALE'){
   const elapsed=Math.max(0,(performance.now()-brStartedAt)/1000);
   brZoneRadius=Math.max(3.1,10.8-Math.max(0,elapsed-8)*.12);
   const outside=Math.hypot(player.x-brZoneCenter.x,player.y-brZoneCenter.y)>brZoneRadius;
-  if(outside&&performance.now()-brLastZoneTick>=1000){if(performance.now()>=phaseUntil)hp=Math.max(0,hp-8);brLastZoneTick=performance.now();say(performance.now()<phaseUntil?'PHASE SHIELD BLOCKED ZONE DAMAGE':'ZONE DAMAGE! YOU ARE OUTSIDE — RETURN TO THE SAFE CIRCLE!');}
+  if(outside&&performance.now()-brLastZoneTick>=1000){if(!adminGodModeEnabled&&performance.now()>=phaseUntil)hp=Math.max(0,hp-8);brLastZoneTick=performance.now();say(performance.now()<phaseUntil?'PHASE SHIELD BLOCKED ZONE DAMAGE':'ZONE DAMAGE! YOU ARE OUTSIDE — RETURN TO THE SAFE CIRCLE!');}
   const nearDrop=brLoot.some(item=>Math.hypot(player.x-item.x,player.y-item.y)<2.1);
   if(nearDrop&&knifeSelected)say('SUPPLY NEARBY — PRESS E TO COLLECT');
   if(performance.now()>brDropUntil&&brDropUntil&&performance.now()-brDropUntil<80)say('LANDED — FIND LOOT AND STAY INSIDE THE SAFE ZONE');
