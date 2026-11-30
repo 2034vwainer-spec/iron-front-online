@@ -155,7 +155,7 @@
   </div>
   <div id="adminLoginBox" class="admin-login-box">
     <p class="muted">Enter the administrator password to open the control room.</p>
-    <form id="adminLoginForm" class="admin-login-form" onsubmit="event.preventDefault();var p=document.getElementById('adminPassword');var ok=!!p&&p.value==='frost123456';document.getElementById('adminStatus').textContent=ok?'ADMIN ACCESS GRANTED — ALL LOCAL TOOLS AVAILABLE.':'WRONG PASSWORD. ACCESS DENIED.';document.getElementById('adminLoginBox').classList.toggle('hidden',ok);document.getElementById('adminControls').classList.toggle('hidden',!ok);if(p){p.value='';if(!ok)p.focus()}return false;">
+    <form id="adminLoginForm" class="admin-login-form" onsubmit="event.preventDefault();var p=document.getElementById('adminPassword');var ok=!!p&&p.value==='frost123456';window.ironFrontAdminUnlocked=ok;document.getElementById('adminStatus').textContent=ok?'ADMIN ACCESS GRANTED — ALL LOCAL TOOLS AVAILABLE.':'WRONG PASSWORD. ACCESS DENIED.';document.getElementById('adminLoginBox').classList.toggle('hidden',ok);document.getElementById('adminControls').classList.toggle('hidden',!ok);if(p){p.value='';if(!ok)p.focus()}return false;">
       <label for="adminPassword">ADMIN PASSWORD</label>
       <input id="adminPassword" type="password" autocomplete="off" maxlength="80" placeholder="Enter administrator password" required>
       <button class="primary" type="submit">UNLOCK ADMIN ACCESS →</button>
@@ -424,7 +424,7 @@ window.addEventListener('error',function(e){var m=document.getElementById('messa
 window.addEventListener('unhandledrejection',function(e){var m=document.getElementById('message');if(m)m.textContent='GAME ERROR: '+(e.reason&&e.reason.message||e.reason||'operation failed');});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled){b.style.outline='2px solid #d5a847';setTimeout(function(){b.style.outline='';},350);}},true);
 </script>
-<script src="script.js?v=admin-tools-fixed-20261130-1"></script>
+<script src="script.js?v=admin-repaired-ban-names-20261130-2"></script>
 <script>
 window.ironFrontLoginComplete = false;
 /* Independent local player profile UI. Kept separate from the game controller. */
@@ -524,9 +524,9 @@ window.ironFrontLoginComplete = false;
     }else if(!state.players.length){
       const opt=document.createElement('option');opt.value='';opt.textContent='NO CONNECTED PLAYERS';select.append(opt);
     }else{
-      state.players.forEach(p=>{const opt=document.createElement('option');opt.value=p.peerId;opt.textContent=p.peerId+(p.connected?' — CONNECTED':' — CONNECTING');select.append(opt)});
+      state.players.forEach(p=>{const opt=document.createElement('option');opt.value=p.peerId;opt.textContent=(p.name||'PLAYER')+' — '+p.peerId+(p.connected?' — CONNECTED':' — CONNECTING');select.append(opt)});
     }
-    output.textContent='ROOM ROLE: '+(state.isHost?'HOST':'GUEST')+' · CONNECTED: '+state.players.length+' · BANNED ON THIS DEVICE: '+state.banned.length+(state.banned.length?'\n'+state.banned.join('\n'):'');
+    output.textContent='ROOM ROLE: '+(state.isHost?'HOST':'GUEST')+' · CONNECTED: '+state.players.length+' · BANNED ON THIS DEVICE: '+state.banned.length+(state.players.length?'\nPLAYERS:\n'+state.players.map(p=>(p.name||'PLAYER')+' — '+p.peerId+(p.connected?' [CONNECTED]':' [CONNECTING]')).join('\n'):'')+(state.banned.length?'\nBANNED IDS:\n'+state.banned.join('\n'):'');
   }
   function adminBanId(id){
     if(!adminNeedAccess())return;
@@ -604,48 +604,15 @@ window.ironFrontLoginComplete = false;
 <script>
 (function(){
   'use strict';
-  var ADMIN_PASSWORD='frost123456';
-  var unlocked=false;window.ironFrontAdminUnlocked=false;
-  var screenIds=['login','menu','account','admin','online','shop','game','bus','gameover'];
-  function showAdmin(){
-    screenIds.forEach(function(id){
-      var el=document.getElementById(id);
-      if(el) el.classList.toggle('hidden',id!=='admin');
-    });
-    var login=document.getElementById('adminLoginBox');
-    var controls=document.getElementById('adminControls');
-    var password=document.getElementById('adminPassword');
-    var status=document.getElementById('adminStatus');
+  window.ironFrontOpenAdmin=function(){
+    document.querySelectorAll('main.shell > section[id]').forEach(function(section){section.classList.toggle('hidden',section.id!=='admin')});
+    var unlocked=!!window.ironFrontAdminUnlocked;
+    var login=document.getElementById('adminLoginBox'),controls=document.getElementById('adminControls'),password=document.getElementById('adminPassword'),status=document.getElementById('adminStatus');
     if(login)login.classList.toggle('hidden',unlocked);
     if(controls)controls.classList.toggle('hidden',!unlocked);
-    if(password){password.value='';if(!unlocked)password.focus();}
-    if(status)status.textContent=unlocked?'ADMIN SESSION ACTIVE.':'ENTER PASSWORD TO CONTINUE.';
-  }
-  window.ironFrontOpenAdmin=showAdmin;
-  document.addEventListener('click',function(event){
-    var target=event.target;
-    if(!target||!target.closest)return;
-    if(target.closest('#adminButton')){event.preventDefault();event.stopImmediatePropagation();showAdmin();return;}
-    if(target.closest('#adminBack')){event.preventDefault();event.stopImmediatePropagation();var admin=document.getElementById('admin');if(admin)admin.classList.add('hidden');var menu=document.getElementById('menu');if(menu)menu.classList.remove('hidden');return;}
-    if(target.closest('#adminLogout')){unlocked=false;window.ironFrontAdminUnlocked=false;showAdmin();return;}
-  },true);
-  document.addEventListener('submit',function(event){
-    if(!event.target||event.target.id!=='adminLoginForm')return;
-    event.preventDefault();event.stopImmediatePropagation();
-    var password=document.getElementById('adminPassword');
-    var status=document.getElementById('adminStatus');
-    var login=document.getElementById('adminLoginBox');
-    var controls=document.getElementById('adminControls');
-    if(password&&password.value===ADMIN_PASSWORD){
-      unlocked=true;window.ironFrontAdminUnlocked=true;
-      if(login)login.classList.add('hidden');
-      if(controls)controls.classList.remove('hidden');
-      if(status)status.textContent='ADMIN ACCESS GRANTED — ALL LOCAL TOOLS AVAILABLE.';
-    }else{
-      if(status)status.textContent='WRONG PASSWORD. ACCESS DENIED.';
-      if(password){password.value='';password.focus();}
-    }
-  },true);
+    if(password){password.value='';if(!unlocked)password.focus()}
+    if(status)status.textContent=unlocked?'ADMIN SESSION ACTIVE.':'ENTER ADMIN PASSWORD.';
+  };
 })();
 </script>
 </body>
