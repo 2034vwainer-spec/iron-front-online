@@ -1421,6 +1421,29 @@ function drawThreeHud(now){
   c.restore();
 }
 
+
+function disableThreeRenderer(error) {
+  console.warn('IRON FRONT is switching to the compatible game view:', error);
+  try { if (threeRenderer) threeRenderer.dispose(); } catch (e) {}
+  if (threeWrapper && threeWrapper.parentNode) {
+    threeWrapper.parentNode.insertBefore(canvas, threeWrapper);
+    threeWrapper.remove();
+  }
+  canvas.classList.remove('three-input-surface');
+  canvas.removeAttribute('style');
+  threeRenderer = null;
+  threeScene = null;
+  threeCamera = null;
+  threeRoot = null;
+  threeWrapper = null;
+  threeHudCanvas = null;
+  threeHudCtx = null;
+  threeEnemyModels.clear();
+  threePlayerModels.clear();
+  threeBoltModels.clear();
+  threeInitAttempted = true;
+}
+
 function renderThreeScene(now){
   if(!threeRenderer||!threeScene||!threeCamera)return false;
   if(threeWorldMode!==mode||!threeRoot)buildThreeWorld();
@@ -1451,7 +1474,14 @@ function drawFieldFinish(now,horizon){
 
 function render(){
   const now=performance.now();
-  if(initThreeRenderer()&&renderThreeScene(now))return;
+  if(initThreeRenderer()){
+    try{
+      if(renderThreeScene(now))return;
+      throw new Error('The 3D view did not render.');
+    }catch(error){
+      disableThreeRenderer(error);
+    }
+  }
   const horizon=260+Math.sin(footstepPhase)*1.7-cameraKick*5;
   const sky=ctx.createLinearGradient(0,0,0,horizon);
   sky.addColorStop(0,currentTheme.sky[0]);sky.addColorStop(.62,currentTheme.sky[1]);sky.addColorStop(1,currentTheme.sky[2]);
