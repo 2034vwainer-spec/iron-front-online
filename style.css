@@ -784,3 +784,5 @@ button.primary:hover {
 .admin-moderation-tool label{display:block;color:var(--gold);font-size:10px;font-weight:700;letter-spacing:1.5px;margin:10px 0 6px}
 .admin-moderation-tool input{flex:1;min-width:220px;background:#0a1216;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:12px;font:600 11px 'Roboto Mono',monospace}
 #adminModerationList{white-space:pre-line;overflow-wrap:anywhere;margin-top:12px;padding:10px;background:#0a1216;border-radius:5px}
+
+.wave-ad-fallback{padding:42px 14px;border:1px dashed #68786c;border-radius:6px;background:#080e10;color:#d8c58d;font-size:12px;letter-spacing:1px;line-height:1.7}.wave-ad-card video[hidden]{display:none!important}
