@@ -466,10 +466,7 @@ window.ironFrontLoginComplete = false;
   const ids=['login','menu','account','admin','online','shop','game','bus','gameover'];
   function recoverVisibleScreen(){
     const chosen=window.ironFrontLoginComplete?'menu':'login';
-    const active=ids.some(id=>{const el=document.getElementById(id);return el&&!el.classList.contains('hidden')});
-    if(!active){
-      ids.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle('hidden',id!==chosen)});
-    }
+    ids.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle('hidden',id!==chosen)});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',recoverVisibleScreen,{once:true});
   else recoverVisibleScreen();
