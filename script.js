@@ -141,10 +141,17 @@ function isPeerBanned(id){
   const normalized=String(id||'').trim().toLowerCase();
   return !!normalized&&getBannedPeerIds().includes(normalized);
 }
+function getLocalPlayerName(){
+  const auth=window.ironFrontAuthUser,authName=auth&&auth.user_metadata&&auth.user_metadata.player_name;
+  if(authName)return String(authName).trim().slice(0,20);
+  try{const p=JSON.parse(localStorage.getItem('ironfront-local-profile-v1')||'null');if(p&&p.name)return String(p.name).trim().slice(0,20)}catch(e){}
+  try{const p=JSON.parse(localStorage.getItem('ironfront-offline-player-v1')||'null');if(p&&p.name)return String(p.name).trim().slice(0,20)}catch(e){}
+  return 'PLAYER';
+}
 function getModerationState(){
   const peers=[];
-  if(teamConnections instanceof Map)teamConnections.forEach((conn,id)=>{peers.push({peerId:id,connected:!!(conn&&conn.open)})});
-  if(!peers.length&&peerConn&&peerConn.peer)peers.push({peerId:peerConn.peer,connected:!!peerConn.open});
+  if(teamConnections instanceof Map)teamConnections.forEach((conn,id)=>{const m=conn&&conn.metadata||{};peers.push({peerId:id,name:m.playerName||teamPlayers[id]?.name||'PLAYER',connected:!!(conn&&conn.open)})});
+  if(!peers.length&&peerConn&&peerConn.peer){const m=peerConn.metadata||{};peers.push({peerId:peerConn.peer,name:m.playerName||remotePlayer?.name||'PLAYER',connected:!!peerConn.open})}
   return {isHost:onlineRole==='host',roomCode:roomCodeValue||'',players:peers,banned:getBannedPeerIds()};
 }
 function banPeerById(id){
@@ -389,7 +396,7 @@ function createRoomAttempt(attempt=0){
       conn.on('open',()=>{
         const index=teamConnections.size;
         const pos=teamSpawn(index);
-        teamPlayers[conn.peer]={id:conn.peer,team:index<5?'BLUE':'RED',x:pos.x,y:pos.y,a:pos.a,hp:100};
+        teamPlayers[conn.peer]={id:conn.peer,name:(conn.metadata&&conn.metadata.playerName)||'PLAYER',team:index<5?'BLUE':'RED',x:pos.x,y:pos.y,a:pos.a,hp:100};
         conn.send({type:'teamRoster',players:teamRoster()});
         teamBroadcast({type:'teamRoster',players:teamRoster()});
         onlineStatus('PLAYERS CONNECTED: '+(teamConnections.size+1)+'/10 — WAITING FOR '+(9-teamConnections.size)+' MORE');
@@ -439,7 +446,7 @@ async function joinOnlineRoom(){
     if(peer!==thisPeer)return;
     clearConnectionTimer();
     onlineStatus('ROOM FOUND — CONNECTING TO PLAYER...');
-    const conn=thisPeer.connect('ironfront-'+code.toLowerCase(),{reliable:true,metadata:{game:'IRON FRONT',mode:onlineMode}});
+    const conn=thisPeer.connect('ironfront-'+code.toLowerCase(),{reliable:true,metadata:{game:'IRON FRONT',mode:onlineMode,playerName:getLocalPlayerName()}});
     if(onlineMode==='5V5'){
       peerConn=conn;onlineRole='guest';
       conn.on('open',()=>onlineStatus('CONNECTED — WAITING FOR 10 PLAYERS...'));
