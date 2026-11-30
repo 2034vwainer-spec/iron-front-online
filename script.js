@@ -1005,7 +1005,8 @@ function initThreeRenderer(){
     const ambient=new T.AmbientLight('#a3b0a1',.28);
     threeScene.add(ambient);
     const sun=new T.DirectionalLight('#fff0d0',2.15);
-    sun.position.set(-7,14,5);
+    sun.position.set(5,14,24);
+    sun.target.position.set(12,0,12);
     sun.castShadow=true;
     sun.shadow.mapSize.set(1536,1536);
     sun.shadow.camera.left=-17;sun.shadow.camera.right=17;
@@ -1023,7 +1024,17 @@ function initThreeRenderer(){
     return true;
   }catch(error){
     console.warn('IRON FRONT 3D renderer could not start:',error);
+    if(threeRenderer){try{threeRenderer.dispose()}catch(e){}}
     threeRenderer=null;
+    if(canvas.classList.contains('three-input-surface')){
+      canvas.classList.remove('three-input-surface');
+      canvas.removeAttribute('style');
+    }
+    if(threeWrapper&&threeWrapper.parentNode){
+      threeWrapper.parentNode.insertBefore(canvas,threeWrapper);
+      threeWrapper.remove();
+    }
+    threeWrapper=null;threeHudCanvas=null;threeHudCtx=null;threeScene=null;threeCamera=null;
     return false;
   }
 }
@@ -1146,7 +1157,7 @@ function buildThreeProp(p){
     addThreeMesh(g,new T.CylinderGeometry(.035,.055,3.8,8),M.dark,0,1.9,0);
     box(.52,.12,.25,M.dark,.18,3.72,0);
     const light=addThreeMesh(g,new T.BoxGeometry(.34,.13,.24),M.glow,.31,3.58,0,false,false);
-    const point=new T.PointLight('#f2d69a,.55'.split(',')[0],.65,5);point.position.set(.3,3.5,0);g.add(point);
+    const point=new T.PointLight('#f2d69a',.65,5);point.position.set(.3,3.5,0);g.add(point);
   }else if(p.type==='tree'||p.type==='bush'){
     if(p.type==='tree'){
       addThreeMesh(g,new T.CylinderGeometry(.11,.17,1.15,7),M.wood,0,.57,0);
@@ -1244,6 +1255,8 @@ function buildThreeWorld(){
   threeScene.background=new THREE.Color(sky);
   threeScene.fog=new THREE.Fog(fog,16,34);
 
+  threeMaterials.ground.map.repeat.set(9,9);
+  threeMaterials.ground.bumpMap.repeat.set(9,9);
   const plane=addThreeMesh(threeRoot,new THREE.PlaneGeometry(24,24),threeMaterials.ground,12,0,12,false,true);
   plane.rotation.x=-Math.PI/2;
   // A broad road bed and weathered center markings follow each operation's layout.
