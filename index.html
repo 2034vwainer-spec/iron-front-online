@@ -30,7 +30,7 @@
     <p class="eyebrow">TACTICAL COMBAT SIMULATION</p>
     <h1>IRON <span>FRONT</span></h1>
   </div>
-  <div class="header-actions"><div class="wallet"><span class="player-badge">PLAYER <b id="playerLabel">GUEST</b></span> · CREDITS <b id="coins">0</b></div><button id="adminHeaderButton" class="admin-header-button" type="button" onclick="window.ironFrontOpenAdmin && window.ironFrontOpenAdmin()">ADMIN ACCESS</button></div>
+  <div class="header-actions"><div class="wallet"><span class="player-badge">PLAYER <b id="playerLabel">GUEST</b></span> · CREDITS <b id="coins">0</b></div><button id="adminHeaderButton" class="admin-header-button" type="button" onclick="if(window.ironFrontOpenAdmin){window.ironFrontOpenAdmin()}else{document.querySelectorAll('main.shell > section[id]').forEach(function(s){s.classList.toggle('hidden',s.id!=='admin')});document.getElementById('adminLoginBox').classList.remove('hidden');document.getElementById('adminControls').classList.add('hidden')}">ADMIN ACCESS</button></div>
 </header>
 
 <section id="login" class="panel login-panel">
@@ -150,7 +150,7 @@
   </div>
   <div id="adminLoginBox" class="admin-login-box">
     <p class="muted">Enter the administrator password to open the control room.</p>
-    <form id="adminLoginForm" class="admin-login-form">
+    <form id="adminLoginForm" class="admin-login-form" onsubmit="event.preventDefault();var p=document.getElementById('adminPassword');var ok=!!p&&p.value==='frost123456';document.getElementById('adminStatus').textContent=ok?'ADMIN ACCESS GRANTED — ALL LOCAL TOOLS AVAILABLE.':'WRONG PASSWORD. ACCESS DENIED.';document.getElementById('adminLoginBox').classList.toggle('hidden',ok);document.getElementById('adminControls').classList.toggle('hidden',!ok);if(p){p.value='';if(!ok)p.focus()}return false;">
       <label for="adminPassword">ADMIN PASSWORD</label>
       <input id="adminPassword" type="password" autocomplete="off" maxlength="80" placeholder="Enter administrator password" required>
       <button class="primary" type="submit">UNLOCK ADMIN ACCESS →</button>
@@ -362,7 +362,7 @@ window.addEventListener('error',function(e){var m=document.getElementById('messa
 window.addEventListener('unhandledrejection',function(e){var m=document.getElementById('message');if(m)m.textContent='GAME ERROR: '+(e.reason&&e.reason.message||e.reason||'operation failed');});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled){b.style.outline='2px solid #d5a847';setTimeout(function(){b.style.outline='';},350);}},true);
 </script>
-<script src="script.js?v=admin-header-access-20261130-5"></script>
+<script src="script.js?v=admin-direct-fallback-20261130-6"></script>
 <script>
 window.ironFrontLoginComplete = false;
 /* Independent local player profile UI. Kept separate from the game controller. */
