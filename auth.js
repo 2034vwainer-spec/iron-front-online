@@ -11,7 +11,57 @@
   let busy = false;
   let passwordRecoveryFlow = false;
   const MINIMUM_AGE = 13;
+  const LOCAL_ACCOUNTS_KEY = 'ironfront-local-accounts-v1';
+  const LOCAL_SESSION_KEY = 'ironfront-local-session-v1';
 
+  function readLocalAccounts() {
+    try {
+      const value = JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY) || '[]');
+      return Array.isArray(value) ? value : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function writeLocalAccounts(accounts) {
+    localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
+  }
+
+  function bytesToHex(bytes) {
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function hashLocalPassword(password, saltHex) {
+    if (!window.crypto || !window.crypto.subtle) {
+      throw new Error('SECURE PASSWORD STORAGE IS NOT AVAILABLE IN THIS BROWSER. OPEN THE GAME USING HTTPS.');
+    }
+    const salt = saltHex
+      ? new Uint8Array(saltHex.match(/.{2}/g).map(byte => parseInt(byte, 16)))
+      : window.crypto.getRandomValues(new Uint8Array(16));
+    const key = await window.crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(password),
+      'PBKDF2',
+      false,
+      ['deriveBits']
+    );
+    const bits = await window.crypto.subtle.deriveBits(
+      { name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' },
+      key,
+      256
+    );
+    return { salt: bytesToHex(salt), hash: bytesToHex(new Uint8Array(bits)) };
+  }
+
+  function localAccountUser(account) {
+    return {
+      id: 'local-' + account.id,
+      email: account.email,
+      user_metadata: { player_name: account.name },
+      offline: true,
+      localAccount: true
+    };
+  }
   function setStatus(message, isError) {
     const node = $('loginStatus');
     if (!node) return;
@@ -95,9 +145,11 @@
     }
 
     if (user) {
-      setStatus(user.offline
-        ? 'OFFLINE PROFILE READY — ONLINE ACCOUNT SERVICE IS NOT CONNECTED.'
-        : 'ACCOUNT VERIFIED — ACCESS GRANTED.', false);
+      setStatus(user.localAccount
+        ? 'LOCAL ACCOUNT READY — THIS ACCOUNT WORKS ONLY ON THIS DEVICE.'
+        : user.offline
+          ? 'OFFLINE PROFILE READY — ONLINE ACCOUNT SERVICE IS NOT CONNECTED.'
+          : 'ACCOUNT VERIFIED — ACCESS GRANTED.', false);
       if (typeof window.ironFrontSetScreen === 'function') {
         window.ironFrontSetScreen('menu');
       }
@@ -123,8 +175,8 @@
 
   async function signIn(event) {
     event.preventDefault();
-    if (busy || !requireClient()) return;
-    const email = $('loginEmail').value.trim();
+    if (busy) return;
+    const email = $('loginEmail').value.trim().toLowerCase();
     const password = $('loginPassword').value;
     if (!email || !password) {
       setStatus('ENTER YOUR EMAIL AND PASSWORD.', true);
@@ -133,6 +185,23 @@
     setBusy(true);
     setStatus('VERIFYING ACCOUNT…', false);
     try {
+      if (!client) {
+        const account = readLocalAccounts().find(item => item.email === email);
+        if (!account) {
+          setStatus('ACCOUNT NOT FOUND ON THIS DEVICE. CREATE AN ACCOUNT FIRST.', true);
+          return;
+        }
+        const checked = await hashLocalPassword(password, account.salt);
+        if (checked.hash !== account.hash) {
+          setStatus('EMAIL OR PASSWORD NOT RECOGNIZED.', true);
+          return;
+        }
+        localStorage.setItem(LOCAL_SESSION_KEY, email);
+        setAuthenticatedUser(localAccountUser(account));
+        $('authLoginForm').reset();
+        return;
+      }
+
       const result = await client.auth.signInWithPassword({ email, password });
       if (result.error) throw result.error;
       if (!result.data || !result.data.session || !result.data.user) {
@@ -152,7 +221,7 @@
     event.preventDefault();
     if (busy) return;
     const name = $('signupName').value.trim().replace(/\s+/g, ' ');
-    const email = $('signupEmail').value.trim();
+    const email = $('signupEmail').value.trim().toLowerCase();
     const password = $('signupPassword').value;
     const confirm = $('signupConfirm').value;
 
@@ -160,12 +229,10 @@
       setStatus('PLAYER NAME MUST HAVE 3 TO 20 CHARACTERS.', true);
       return;
     }
-
-    if (!client) {
-      setStatus('EMAIL AND PASSWORD ACCOUNTS ARE NOT CONNECTED YET. USE THE SEPARATE OFFLINE PROFILE OPTION, OR CONNECT THE AUTH PROVIDER.', true);
+    if (!email || !email.includes('@')) {
+      setStatus('ENTER A VALID EMAIL ADDRESS.', true);
       return;
     }
-
     if (password.length < 8) {
       setStatus('USE A PASSWORD WITH AT LEAST 8 CHARACTERS.', true);
       return;
@@ -182,6 +249,33 @@
     setBusy(true);
     setStatus('CREATING ACCOUNT…', false);
     try {
+      if (!client) {
+        const accounts = readLocalAccounts();
+        if (accounts.some(item => item.email === email)) {
+          setStatus('THIS EMAIL ALREADY HAS AN ACCOUNT ON THIS DEVICE. SIGN IN INSTEAD.', true);
+          switchForm('login');
+          $('loginEmail').value = email;
+          return;
+        }
+        const passwordData = await hashLocalPassword(password);
+        const account = {
+          id: window.crypto && window.crypto.randomUUID
+            ? window.crypto.randomUUID()
+            : Date.now().toString(36) + Math.random().toString(36).slice(2),
+          name,
+          email,
+          salt: passwordData.salt,
+          hash: passwordData.hash
+        };
+        accounts.push(account);
+        writeLocalAccounts(accounts);
+        localStorage.setItem(LOCAL_SESSION_KEY, email);
+        $('authSignupForm').reset();
+        setAuthenticatedUser(localAccountUser(account));
+        setStatus('ACCOUNT CREATED. YOU CAN SIGN IN ON THIS DEVICE WITH YOUR EMAIL AND PASSWORD.', false);
+        return;
+      }
+
       const result = await client.auth.signUp({
         email,
         password,
@@ -257,10 +351,18 @@
 
   window.ironFrontSignOut = async function () {
     if (!client) {
-      try { localStorage.removeItem('ironfront-offline-player-v1'); } catch (e) {}
+      const current = window.ironFrontAuthUser;
+      try {
+        localStorage.removeItem(LOCAL_SESSION_KEY);
+        if (!current || !current.localAccount) {
+          localStorage.removeItem('ironfront-offline-player-v1');
+        }
+      } catch (e) {}
       setAuthenticatedUser(null);
-      switchForm('signup');
-      setStatus('OFFLINE PROFILE SIGNED OUT.', false);
+      switchForm(current && current.localAccount ? 'login' : 'signup');
+      setStatus(current && current.localAccount
+        ? 'SIGNED OUT. YOUR LOCAL ACCOUNT IS STILL SAVED ON THIS DEVICE.'
+        : 'OFFLINE PROFILE SIGNED OUT.', false);
       return;
     }
     const result = await client.auth.signOut();
@@ -328,16 +430,22 @@
     $('signupSubmit').innerHTML = 'CREATE PLAYER ACCOUNT <span>→</span>';
     $('authSubheading').textContent = 'Email and password registration needs the online account service. You can use the separate offline profile option below.';
     $('guestAccessForm').classList.remove('hidden');
-    const savedName = (() => { try { return localStorage.getItem('ironfront-offline-player-v1') || ''; } catch (e) { return ''; } })();
-    if (savedName) {
-      const returningPlayer = {
-        id: 'offline-' + savedName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16),
-        user_metadata: { player_name: savedName },
-        offline: true
-      };
-      setAuthenticatedUser(returningPlayer);
+    const savedEmail = (() => { try { return localStorage.getItem(LOCAL_SESSION_KEY) || ''; } catch (e) { return ''; } })();
+    const savedAccount = savedEmail ? readLocalAccounts().find(item => item.email === savedEmail) : null;
+    if (savedAccount) {
+      setAuthenticatedUser(localAccountUser(savedAccount));
     } else {
-      setStatus('CREATE AN OFFLINE PLAYER PROFILE BELOW TO ENTER THE GAME.', false);
+      const savedName = (() => { try { return localStorage.getItem('ironfront-offline-player-v1') || ''; } catch (e) { return ''; } })();
+      if (savedName) {
+        const returningPlayer = {
+          id: 'offline-' + savedName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16),
+          user_metadata: { player_name: savedName },
+          offline: true
+        };
+        setAuthenticatedUser(returningPlayer);
+      } else {
+        setStatus('CREATE AN ACCOUNT BELOW TO ENTER THE GAME.', false);
+      }
     }
     return;
   }
