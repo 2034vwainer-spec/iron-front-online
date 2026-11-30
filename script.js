@@ -127,6 +127,58 @@ function drawCinematicHud(now){
 let brLoot=[],brStartedAt=0,brDropUntil=0,brZoneRadius=10.8,brZoneCenter={x:12,y:12},brLastZoneTick=0;
 let peer=null,peerConn=null,onlineRole='',onlineReady=false,remotePlayer=null,lastNetSend=0,roomCodeValue='',connectionTimer=null;
 let onlineMode='DUEL',teamConnections=new Map(),teamPlayers={},teamStarted=false,myPlayerId='',myTeam='';
+const BANNED_PEERS_KEY='ironfront-banned-peer-ids-v1';
+function getBannedPeerIds(){
+  try{
+    const value=JSON.parse(localStorage.getItem(BANNED_PEERS_KEY)||'[]');
+    return Array.isArray(value)?value.filter(x=>typeof x==='string').map(x=>x.toLowerCase()):[];
+  }catch(e){return []}
+}
+function saveBannedPeerIds(ids){
+  try{localStorage.setItem(BANNED_PEERS_KEY,JSON.stringify([...new Set(ids)]));return true}catch(e){return false}
+}
+function isPeerBanned(id){
+  const normalized=String(id||'').trim().toLowerCase();
+  return !!normalized&&getBannedPeerIds().includes(normalized);
+}
+function getModerationState(){
+  const peers=[];
+  if(teamConnections instanceof Map)teamConnections.forEach((conn,id)=>{peers.push({peerId:id,connected:!!(conn&&conn.open)})});
+  if(!peers.length&&peerConn&&peerConn.peer)peers.push({peerId:peerConn.peer,connected:!!peerConn.open});
+  return {isHost:onlineRole==='host',roomCode:roomCodeValue||'',players:peers,banned:getBannedPeerIds()};
+}
+function banPeerById(id){
+  const normalized=String(id||'').trim().toLowerCase();
+  if(!normalized)return {ok:false,message:'ENTER A PLAYER PEER ID.'};
+  if(onlineRole!=='host')return {ok:false,message:'ONLY THE ROOM HOST CAN BAN PLAYERS.'};
+  const bans=getBannedPeerIds();
+  if(!bans.includes(normalized))bans.push(normalized);
+  if(!saveBannedPeerIds(bans))return {ok:false,message:'COULD NOT SAVE THE LOCAL BAN LIST.'};
+  let kicked=false;
+  if(peerConn&&String(peerConn.peer||'').toLowerCase()===normalized){
+    try{peerConn.close()}catch(e){}
+    peerConn=null;onlineReady=false;remotePlayer=null;kicked=true;
+  }
+  if(teamConnections.has(normalized)){
+    const conn=teamConnections.get(normalized);
+    try{if(conn)conn.close()}catch(e){}
+    teamConnections.delete(normalized);delete teamPlayers[normalized];kicked=true;
+    teamBroadcast({type:'teamRoster',players:teamRoster()});
+    if($('roomStatus'))$('roomStatus').textContent='Players: '+(teamConnections.size+1)+'/10';
+  }
+  if(kicked){
+    if($('onlineStatus'))onlineStatus('ADMIN BANNED PLAYER '+normalized+'.');
+    if(playing)say('PLAYER BANNED BY ROOM ADMIN');
+  }
+  return {ok:true,message:kicked?'PLAYER BANNED AND REMOVED FROM THIS ROOM.':'PLAYER ID BLOCKED ON THIS HOST BROWSER FOR FUTURE CONNECTIONS.'};
+}
+function unbanPeerById(id){
+  const normalized=String(id||'').trim().toLowerCase();
+  if(!normalized)return {ok:false,message:'ENTER A PLAYER PEER ID.'};
+  const next=getBannedPeerIds().filter(x=>x!==normalized);
+  if(!saveBannedPeerIds(next))return {ok:false,message:'COULD NOT UPDATE THE LOCAL BAN LIST.'};
+  return {ok:true,message:'PLAYER ID REMOVED FROM THIS HOST BROWSER BAN LIST.'};
+}
 const remoteStart={host:{x:21.5,y:11.5,a:Math.PI},guest:{x:2.5,y:11.5,a:0}};
 const peerConfig={debug:2,config:{iceServers:[
   {urls:'stun:stun.l.google.com:19302'},
@@ -328,6 +380,7 @@ function createRoomAttempt(attempt=0){
   });
   thisPeer.on('connection',conn=>{
     if(peer!==thisPeer){try{conn.close()}catch(e){}return}
+    if(isPeerBanned(conn.peer)){try{conn.close()}catch(e){}onlineStatus('BLOCKED PLAYER CONNECTION: '+conn.peer);return}
     if(onlineMode==='5V5'){
       if(teamConnections.size>=9){try{conn.close()}catch(e){}return}
       teamConnections.set(conn.peer,conn);
@@ -483,6 +536,9 @@ window.ironFrontAdminApi={
   addCredits:function(amount){const value=Math.max(0,Number(amount)||0);coins+=value;saveProgress();hud();return coins;},
   setGodMode:function(enabled){adminGodModeEnabled=!!enabled;if(playing)say('ADMIN INVULNERABILITY '+(adminGodModeEnabled?'ON':'OFF'));return adminGodModeEnabled;},
   recover:function(){hp=100;baseHp=100;ammo=gun().clip;reserve=Math.max(reserve,gun().clip*3);saveProgress();hud();if(playing)say('ADMIN RECOVERY — PLAYER RESTORED');return true;},
+  banPlayer:function(peerId){return banPeerById(peerId);},
+  unbanPlayer:function(peerId){return unbanPeerById(peerId);},
+  getModerationState:function(){return getModerationState();},
   getState:function(){return {ownedPowers:[...ownedPowers],equippedPower:equippedPower,playing:playing};}
 };
 loadProgress();
