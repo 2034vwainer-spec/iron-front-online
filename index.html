@@ -385,7 +385,7 @@ window.addEventListener('error',function(e){var m=document.getElementById('messa
 window.addEventListener('unhandledrejection',function(e){var m=document.getElementById('message');if(m)m.textContent='GAME ERROR: '+(e.reason&&e.reason.message||e.reason||'operation failed');});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled){b.style.outline='2px solid #d5a847';setTimeout(function(){b.style.outline='';},350);}},true);
 </script>
-script.js?v=admin-powers-emp-fortify-20261130-11></script>
+script.js?v=admin-powers-final-20261130-12></script>
 <script>
 window.ironFrontLoginComplete = false;
 /* Independent local player profile UI. Kept separate from the game controller. */
@@ -461,7 +461,7 @@ window.ironFrontLoginComplete = false;
     data.equippedPower='GRAVITY';data.equippedStoreTheme='CYBER';data.coins=999999999;
     adminSave(data);if(window.ironFrontAdminApi)window.ironFrontAdminApi.grantAllPowers();$('adminPowerSelect').value='GRAVITY';$('adminStatus').textContent='ALL ITEMS AND 10 POWERS UNLOCKED. GRAVITY EQUIPPED — USE Q IN A MATCH.';
   });
-  $('adminAddCredits').addEventListener('click',function(){if(!adminNeedAccess())return;const d=adminGetSave();d.coins=(Number(d.coins)||0)+1000000;adminSave(d);if(window.ironFrontAdminApi)window.ironFrontAdminApi.addCredits(1000000);$('adminStatus').textContent='1,000,000 CREDITS ADDED.';});
+  $('adminAddCredits').addEventListener('click',function(){if(!adminNeedAccess())return;if(window.ironFrontAdminApi)window.ironFrontAdminApi.addCredits(1000000);$('adminStatus').textContent='1,000,000 CREDITS ADDED.';});
   $('adminRecovery').addEventListener('click',function(){if(!adminNeedAccess())return;if(window.ironFrontAdminApi)window.ironFrontAdminApi.recover();else try{localStorage.setItem('ironfront-admin-recovery-v1','1')}catch(e){}$('adminStatus').textContent='PLAYER AND BASE RESTORED.';});
   $('adminEquipPower').addEventListener('click',function(){
     if(!adminNeedAccess())return;
