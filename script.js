@@ -464,9 +464,11 @@ function saveProgress(){
 window.ironFrontAdminApi={
   grantAllPowers:function(){
     ownedPowers=[...new Set([...ownedPowers,...ADMIN_POWER_IDS])];
+    owned=[...new Set([...owned,'PISTOL',...guns.map(item=>item.name)])];
+    coins=Math.max(coins,999999999);
     if(!ADMIN_POWER_IDS.includes(equippedPower)||equippedPower==='NONE')equippedPower='GRAVITY';
     saveProgress();hud();
-    return {powers:[...ownedPowers],equipped:equippedPower};
+    return {powers:[...ownedPowers],equipped:equippedPower,coins:coins};
   },
   equipPower:function(power){
     if(!ADMIN_POWER_IDS.includes(power))return false;
@@ -692,6 +694,10 @@ function openRealStore(){
     {type:'power',name:'Overdrive Core',desc:'Passive power · increases movement speed by 22%.',price:'R$ 14,90',key:'OVERDRIVE',power:'OVERDRIVE'},
     {type:'power',name:'Rapid Charge',desc:'Passive power · faster shots and repeat fire while holding the trigger.',price:'R$ 16,90',key:'RAPID',power:'RAPID'},
     {type:'power',name:'Medic Pulse',desc:'Press Q during a match to restore 35 health. Recharges in 30 seconds.',price:'R$ 16,90',key:'MEDIC',power:'MEDIC'},
+    {type:'power',name:'Phase Shield',desc:'Press Q to block incoming damage for 5 seconds. Recharges in 25 seconds.',price:'R$ 19,90',key:'PHASE',power:'PHASE'},
+    {type:'power',name:'Gravity Wave',desc:'Press Q to slow hostiles for 7 seconds. Recharges in 28 seconds.',price:'R$ 19,90',key:'GRAVITY',power:'GRAVITY'},
+    {type:'power',name:'Stasis Field',desc:'Press Q to pause hostiles for 4 seconds. Recharges in 32 seconds.',price:'R$ 21,90',key:'STASIS',power:'STASIS'},
+    {type:'power',name:'Repair Pulse',desc:'Press Q to restore player health and defense base. Recharges in 30 seconds.',price:'R$ 18,90',key:'REPAIR',power:'REPAIR'},
     {type:'knife',name:'Knife Skin · Carbon',desc:'Carbon knife + SHADOW SLASH: a sharp energy arc attack (Q while knife is selected).',price:'DEMO ONLY',key:'KNIFE_CARBON',skin:'CARBON'},
     {type:'knife',name:'Knife Skin · Arctic',desc:'Arctic knife + FROST SHOT: damages and slows an enemy (Q while knife is selected).',price:'DEMO ONLY',key:'KNIFE_ARCTIC',skin:'ARCTIC'},
     {type:'knife',name:'Knife Skin · Ember',desc:'Ember knife + PHOENIX FIRE: a stronger fiery attack (Q while knife is selected).',price:'DEMO ONLY',key:'KNIFE_EMBER',skin:'EMBER'},
