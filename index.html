@@ -571,17 +571,24 @@ window.ironFrontLoginComplete = false;
     const select=$('adminModerationPlayerSelect');
     const output=$('adminModerationList');
     if(!api||!select){if(output)output.textContent='MODERATION SERVICE NOT READY.';return}
+    const keepSelected=select.value;
     const state=api.getModerationState();
     select.innerHTML='';
     if(!state.isHost){
       const opt=document.createElement('option');opt.value='';opt.textContent='HOST A ROOM TO MODERATE PLAYERS';select.append(opt);
     }else if(!state.players.length){
-      const opt=document.createElement('option');opt.value='';opt.textContent='NO CONNECTED PLAYERS';select.append(opt);
+      const opt=document.createElement('option');opt.value='';opt.textContent='NO CONNECTED PLAYERS — CLICK REFRESH AFTER THEY JOIN';select.append(opt);
     }else{
       state.players.forEach(p=>{const opt=document.createElement('option');opt.value=p.peerId;opt.textContent=(p.name||'PLAYER')+' — '+p.peerId+(p.connected?' — CONNECTED':' — CONNECTING');select.append(opt)});
+      if(state.players.some(p=>p.peerId===keepSelected))select.value=keepSelected;
     }
     output.textContent='ROOM ROLE: '+(state.isHost?'HOST':'GUEST')+' · CONNECTED: '+state.players.length+' · BANNED ON THIS DEVICE: '+state.banned.length+(state.players.length?'\nPLAYERS:\n'+state.players.map(p=>(p.name||'PLAYER')+' — '+p.peerId+(p.connected?' [CONNECTED]':' [CONNECTING]')).join('\n'):'')+(state.banned.length?'\nBANNED IDS:\n'+state.banned.join('\n'):'');
   }
+  // Keep the moderation list synchronized while the admin console is open.
+  window.ironFrontRefreshModeration=adminRefreshModeration;
+  setInterval(function(){
+    if(adminUnlocked&&!$('adminControls').classList.contains('hidden'))adminRefreshModeration();
+  },1000);
   function adminBanId(id){
     if(!adminNeedAccess())return;
     const result=window.ironFrontAdminApi?window.ironFrontAdminApi.banPlayer(id):{ok:false,message:'MODERATION SERVICE NOT READY.'};
