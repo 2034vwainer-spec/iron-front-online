@@ -472,9 +472,11 @@ window.ironFrontAdminApi={
     if(!ADMIN_POWER_IDS.includes(power))return false;
     if(!ownedPowers.includes(power))ownedPowers.push(power);
     equippedPower=power;powerCooldownUntil=0;saveProgress();hud();
-    if(playing)say(power+' EQUIPPED — PRESS Q TO ACTIVATE');
+    if(playing)say(power+' EQUIPPED — PRESS Q OR USE POWER BUTTON');
     return true;
   },
+  addCredits:function(amount){const value=Math.max(0,Number(amount)||0);coins+=value;saveProgress();hud();return coins;},
+  recover:function(){hp=100;baseHp=100;ammo=gun().clip;reserve=Math.max(reserve,gun().clip*3);saveProgress();hud();if(playing)say('ADMIN RECOVERY — PLAYER RESTORED');return true;},
   getState:function(){return {ownedPowers:[...ownedPowers],equippedPower:equippedPower,playing:playing};}
 };
 loadProgress();
