@@ -771,3 +771,10 @@ button.primary:hover {
 @media(max-width:760px) {
   .three-viewport { border-radius: 5px; }
 }
+
+/* Admin power loadout and in-match power action */
+.admin-power-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.admin-power-controls select{flex:1;min-width:220px;background:#0a1216;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:12px;font:600 11px 'Roboto Mono',monospace}
+.admin-powers-tool{margin-top:14px}
+#usePower{border-color:var(--gold);min-width:145px}
+#powerName{color:var(--gold)}
