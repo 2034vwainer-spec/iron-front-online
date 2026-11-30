@@ -383,7 +383,7 @@ window.addEventListener('error',function(e){var m=document.getElementById('messa
 window.addEventListener('unhandledrejection',function(e){var m=document.getElementById('message');if(m)m.textContent='GAME ERROR: '+(e.reason&&e.reason.message||e.reason||'operation failed');});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled){b.style.outline='2px solid #d5a847';setTimeout(function(){b.style.outline='';},350);}},true);
 </script>
-<script src="script.js?v=powers-live-20261130-8"></script>
+<script src="script.js?v=admin-powers-live-20261130-9"></script>
 <script>
 window.ironFrontLoginComplete = false;
 /* Independent local player profile UI. Kept separate from the game controller. */
@@ -468,8 +468,8 @@ window.ironFrontLoginComplete = false;
       $('adminStatus').textContent=power+' EQUIPPED. START A MATCH, THEN PRESS Q OR USE POWER.';
     }else{$('adminStatus').textContent='COULD NOT EQUIP THIS POWER.';}
   });
-  $('adminGodMode').addEventListener('click',function(){if(!adminNeedAccess())return;adminGodMode=!adminGodMode;$('adminGodMode').textContent='INVULNERABILITY: '+(adminGodMode?'ON':'OFF');$('adminStatus').textContent='LOCAL SESSION SETTING: '+(adminGodMode?'ON':'OFF')+' (NOT ONLINE MATCHES).';});
-  $('adminLogout').addEventListener('click',function(){adminUnlocked=false;window.ironFrontAdminUnlocked=false;adminGodMode=false;$('adminControls').classList.add('hidden');$('adminLoginBox').classList.remove('hidden');$('adminStatus').textContent='ADMIN SESSION ENDED.';$('adminPassword').value='';setScreen('menu');});
+  $('adminGodMode').addEventListener('click',function(){if(!adminNeedAccess())return;adminGodMode=!adminGodMode;if(window.ironFrontAdminApi)window.ironFrontAdminApi.setGodMode(adminGodMode);$('adminGodMode').textContent='INVULNERABILITY: '+(adminGodMode?'ON':'OFF');$('adminStatus').textContent='LOCAL MATCH INVULNERABILITY: '+(adminGodMode?'ON':'OFF')+'.';});
+  $('adminLogout').addEventListener('click',function(){adminUnlocked=false;window.ironFrontAdminUnlocked=false;adminGodMode=false;if(window.ironFrontAdminApi)window.ironFrontAdminApi.setGodMode(false);$('adminControls').classList.add('hidden');$('adminLoginBox').classList.remove('hidden');$('adminStatus').textContent='ADMIN SESSION ENDED.';$('adminPassword').value='';setScreen('menu');});
   $('accountButton').addEventListener('click', function() {
     refresh();
     setScreen('account');
