@@ -15,15 +15,15 @@
     .admin-login-form{display:grid;gap:10px}
     .admin-login-form label{color:var(--gold);font-size:10px;font-weight:700;letter-spacing:1.5px}
     .admin-login-form input{width:100%}
-    .admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:18px}
+    .admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:18px}
     .admin-tool{background:#0c1419;border:1px solid var(--line);border-radius:8px;padding:16px}
     .admin-status-row{display:flex;align-items:center;gap:10px;color:var(--gold);font-size:11px;letter-spacing:1px}
     .admin-status-dot{width:8px;height:8px;border-radius:50%;background:#73c98a;box-shadow:0 0 12px #73c98a}
     .admin-footer-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}
     .admin-quick-ban-tool label{display:block;color:var(--gold);font-size:10px;font-weight:700;letter-spacing:1.5px;margin:10px 0 6px}
-    .admin-quick-ban-row{display:flex;gap:8px;flex-wrap:wrap}
-    .admin-quick-ban-row input{flex:1;min-width:150px;background:#0a1216;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:11px;font:600 11px 'Roboto Mono',monospace}
-    .admin-quick-ban-row button{white-space:nowrap}
+    .admin-quick-ban-row{display:flex;flex-direction:column;gap:8px}
+    .admin-quick-ban-row input{width:100%;flex:none;min-width:0;background:#0a1216;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:11px;font:600 11px 'Roboto Mono',monospace}
+    .admin-quick-ban-row button{width:100%;white-space:nowrap}
 
     @media(max-width:640px){.top{align-items:flex-start;gap:12px;flex-direction:column}.header-actions{justify-content:flex-start}}
   </style>
