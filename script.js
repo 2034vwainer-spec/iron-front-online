@@ -953,6 +953,23 @@ function rayInfo(a){
   return {d:24,raw:24,x:player.x+ca*24,y:player.y+sa*24,side:0,u:0,material:'0'};
 }
 function cast(a){return rayInfo(a).d}
+function drawFieldFinish(now,horizon){
+  ctx.save();
+  const lower=ctx.createLinearGradient(0,horizon+20,0,520);
+  lower.addColorStop(0,'rgba(8,13,11,0)');
+  lower.addColorStop(.7,'rgba(8,12,10,.07)');
+  lower.addColorStop(1,'rgba(5,9,8,.18)');
+  ctx.fillStyle=lower;ctx.fillRect(0,horizon,900,520-horizon);
+  // Sparse fine grain gives flat color surfaces a photographic finish without heavy filters.
+  for(let i=0;i<105;i++){
+    const x=(i*193+Math.floor(now*.006)%193)%900;
+    const y=(i*97+Math.floor(now*.004)%97)%520;
+    const alpha=.018+.018*(.5+.5*Math.sin(i*7.17+now*.001));
+    ctx.fillStyle='rgba(225,226,207,'+alpha+')';ctx.fillRect(x,y,1,1);
+  }
+  ctx.restore();
+}
+
 function render(){
   const now=performance.now();
   const horizon=260+Math.sin(footstepPhase)*1.7-cameraKick*5;
@@ -988,22 +1005,24 @@ function render(){
   }
   ctx.globalAlpha=1;
   // Perspective ground is sampled from the compound's actual roads and yards
-  for(let y=Math.ceil(horizon+3);y<520;y+=4){
+  for(let y=Math.ceil(horizon+3);y<520;y+=3){
     const dist=Math.min(22,390*.58/(y-horizon));
-    for(let x=0;x<900;x+=5){
+    for(let x=0;x<900;x+=4){
       const angle=player.a+(x/900-.5)*1.25,wx=player.x+Math.cos(angle)*dist,wy=player.y+Math.sin(angle)*dist;
       const road=currentTheme.roadAxis==='none'?false:currentTheme.roadAxis==='horizontal'?Math.abs(wy-11.5)<1.35:(Math.abs(wy-11.5)<1.2||Math.abs(wx-11.5)<1.2);
       const grass=((Math.floor(wx*1.7)+Math.floor(wy*1.3)*3)%13===0)&&!road;
       let base=road?currentTheme.road:grass?currentTheme.grass:currentTheme.ground;
       const fx=wx-Math.floor(wx),fy=wy-Math.floor(wy);
       const seam=!road&&(fx<.035||fy<.035);
-      const grit=(Math.floor(wx*13+wy*31)%7)*1.6;
+      const noise=Math.abs(Math.sin(Math.floor(wx*23.7)*127.1+Math.floor(wy*19.3)*311.7)*43758.5453)%1;
+      const grit=(noise-.35)*18+(Math.floor(wx*13+wy*31)%7)*1.1;
       const shade=Math.max(.34,1-dist*.033);
       const variation=seam?.65:1;
       const r=Math.max(0,Math.min(255,(base[0]+grit)*shade*variation));
       const g=Math.max(0,Math.min(255,(base[1]+grit)*shade*variation));
       const b=Math.max(0,Math.min(255,(base[2]+grit)*shade*variation));
-      ctx.fillStyle='rgb('+Math.floor(r)+','+Math.floor(g)+','+Math.floor(b)+')';ctx.fillRect(x,y,5,4);
+      ctx.fillStyle='rgb('+Math.floor(r)+','+Math.floor(g)+','+Math.floor(b)+')';ctx.fillRect(x,y,4,3);
+      if(dist<8&&noise>.965){ctx.fillStyle='rgba(25,29,23,'+(1-dist*.085)+')';ctx.fillRect(x+1,y+1,1,1)}
       // Broken yellow road markings at the broad crossroad
       const laneCenter=currentTheme.roadAxis==='none'?99:currentTheme.roadAxis==='horizontal'?Math.abs(wy-11.5):Math.min(Math.abs(wy-11.5),Math.abs(wx-11.5));
       if(road&&laneCenter<.045&&Math.abs((wx%3)-1.5)<.65&&dist<13){
@@ -1015,7 +1034,8 @@ function render(){
   const depth=new Float32Array(900);
   for(let x=0;x<900;x+=1){
     const ray=player.a+(x/900-.5)*1.25,hit=rayInfo(ray),corrected=Math.max(.08,hit.d);
-    const h=Math.min(520,390/corrected),top=horizon-h/2,light=Math.max(24,172-corrected*12);
+    const faceShade=hit.side===1?.84:1;
+    const h=Math.min(520,390/corrected),top=horizon-h/2,light=Math.max(24,172-corrected*12)*faceShade;
     const palette=hit.material==='2'?[105,119,119]:hit.material==='3'?[133,119,91]:[119,132,112];
     const grad=ctx.createLinearGradient(0,top,0,top+h);
     grad.addColorStop(0,'rgb('+Math.floor(palette[0]*.62)+','+Math.floor(palette[1]*.66)+','+Math.floor(palette[2]*.61)+')');
@@ -1037,6 +1057,23 @@ function render(){
     }else{
       ctx.fillStyle='#18221b';ctx.globalAlpha=.25;ctx.fillRect(x,top+h*.32,3,Math.max(1,h*.012));ctx.fillRect(x,top+h*.72,3,Math.max(1,h*.012));ctx.globalAlpha=1;
     }
+    // Material-anchored surface detail: panel seams, fasteners, wear and fine grain.
+    const wallNoise=Math.abs(Math.sin(Math.floor(hit.u*83)*127.1+Math.floor(hit.x*17+hit.y*29)*311.7)*43758.5453)%1;
+    if(hit.material==='2'){
+      const seam=Math.abs((hit.u*4)-Math.round(hit.u*4));
+      if(seam<.018){ctx.fillStyle='rgba(7,14,16,.42)';ctx.fillRect(x,top,2,h);ctx.fillStyle='rgba(205,215,202,.14)';ctx.fillRect(x+1,top,1,h)}
+      if(wallNoise>.72){ctx.fillStyle='rgba(8,15,16,.24)';ctx.fillRect(x,top+h*(.12+wallNoise*.62),1,Math.max(2,h*.035))}
+      if(wallNoise>.965&&h>40){ctx.fillStyle='rgba(220,225,207,.48)';ctx.fillRect(x,top+h*.18,2,2);ctx.fillRect(x,top+h*.81,2,2)}
+    }else if(hit.material==='3'){
+      const course=Math.floor(hit.u*11)%4;
+      if(course===0){ctx.fillStyle='rgba(13,17,14,.34)';ctx.fillRect(x,top+h*.24,2,Math.max(1,h*.012));ctx.fillRect(x,top+h*.72,2,Math.max(1,h*.012))}
+      if(wallNoise>.62){ctx.fillStyle='rgba(26,27,21,.22)';ctx.fillRect(x,top+h*(.16+wallNoise*.65),1,Math.max(2,h*.045))}
+    }else if(wallNoise>.55){
+      ctx.fillStyle='rgba(19,24,19,'+(0.08+wallNoise*.12)+')';
+      ctx.fillRect(x,top+h*(.12+wallNoise*.7),1,Math.max(2,h*.018));
+    }
+    // Dark contact shading at the top and base of each visible wall face.
+    ctx.fillStyle='rgba(4,8,7,.16)';ctx.fillRect(x,top,2,Math.max(1,h*.025));ctx.fillRect(x,top+h-Math.max(1,h*.035),2,Math.max(1,h*.035));
     if(hit.u<.035||hit.u>.965){ctx.fillStyle='#101913';ctx.globalAlpha=.32;ctx.fillRect(x,top,2,h);ctx.globalAlpha=1}
     if(corrected<7){ctx.fillStyle='#e0dfbd';ctx.globalAlpha=.10;ctx.fillRect(x,top,1,h);ctx.globalAlpha=1}
     depth[x]=corrected;
@@ -1199,6 +1236,37 @@ function render(){
      ctx.strokeStyle='#d9e4ce';ctx.lineWidth=Math.max(1,blasterLength*.018);
      ctx.beginPath();ctx.moveTo(-blasterLength*.30,-blasterHeight*.20);ctx.lineTo(blasterLength*.17,-blasterHeight*.20);ctx.stroke();
      ctx.restore();
+    // Layered field uniform details: padded carrier, straps, utility pouches and helmet rim.
+    const plate=ctx.createLinearGradient(sx-bodyW*.25,y+size*.39,sx+bodyW*.24,y+size*.72);
+    plate.addColorStop(0,e.boss?'#8a5540':'#71816a');
+    plate.addColorStop(.48,e.boss?'#594238':'#465a49');
+    plate.addColorStop(1,e.boss?'#302923':'#26372e');
+    ctx.fillStyle=plate;
+    ctx.beginPath();ctx.moveTo(sx-bodyW*.24,y+size*.40);ctx.lineTo(sx+bodyW*.24,y+size*.40);ctx.lineTo(sx+bodyW*.20,y+size*.70);ctx.quadraticCurveTo(sx,y+size*.75,sx-bodyW*.20,y+size*.70);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(202,207,180,.28)';ctx.lineWidth=Math.max(1,size*.009);
+    ctx.beginPath();ctx.moveTo(sx-bodyW*.17,y+size*.43);ctx.lineTo(sx-bodyW*.14,y+size*.68);ctx.moveTo(sx+bodyW*.17,y+size*.43);ctx.lineTo(sx+bodyW*.14,y+size*.68);ctx.stroke();
+    // Chest webbing and small equipment pouches.
+    ctx.strokeStyle='rgba(15,22,18,.72)';ctx.lineWidth=Math.max(2,size*.027);
+    ctx.beginPath();ctx.moveTo(sx-bodyW*.19,y+size*.46);ctx.lineTo(sx+bodyW*.19,y+size*.46);ctx.moveTo(sx-bodyW*.18,y+size*.59);ctx.lineTo(sx+bodyW*.18,y+size*.59);ctx.stroke();
+    for(let pouch=0;pouch<3;pouch++){
+      const pouchX=sx-bodyW*.18+pouch*bodyW*.18;
+      ctx.fillStyle=pouch===1?'#344538':'#29392f';
+      ctx.fillRect(pouchX,y+size*.61,bodyW*.14,size*.105);
+      ctx.strokeStyle='rgba(190,194,162,.36)';ctx.lineWidth=Math.max(1,size*.008);
+      ctx.strokeRect(pouchX,y+size*.61,bodyW*.14,size*.105);
+      ctx.fillStyle='rgba(190,194,162,.5)';ctx.fillRect(pouchX+bodyW*.035,y+size*.63,bodyW*.07,Math.max(1,size*.012));
+    }
+    // Reinforced knees, boot highlights and sleeve seams.
+    ctx.fillStyle='#465545';ctx.fillRect(sx-bodyW*.34,y+size*.76,bodyW*.25,size*.105);ctx.fillRect(sx+bodyW*.09,y+size*.76,bodyW*.25,size*.105);
+    ctx.strokeStyle='rgba(177,190,156,.35)';ctx.lineWidth=Math.max(1,size*.012);
+    ctx.beginPath();ctx.moveTo(sx-bodyW*.34,y+size*.81);ctx.lineTo(sx-bodyW*.09,y+size*.81);ctx.moveTo(sx+bodyW*.09,y+size*.81);ctx.lineTo(sx+bodyW*.34,y+size*.81);ctx.stroke();
+    ctx.fillStyle='rgba(190,198,174,.3)';ctx.fillRect(sx-bodyW*.39,y+size*.96,bodyW*.28,Math.max(1,size*.012));ctx.fillRect(sx+bodyW*.08,y+size*.96,bodyW*.28,Math.max(1,size*.012));
+    // Helmet shell rim, subtle visor and headset.
+    ctx.strokeStyle='rgba(184,194,166,.55)';ctx.lineWidth=Math.max(1,size*.018);
+    ctx.beginPath();ctx.arc(sx,y+size*.205,size*.145,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+    ctx.fillStyle='rgba(13,23,21,.72)';ctx.fillRect(sx-size*.105,y+size*.225,size*.21,size*.025);
+    ctx.fillStyle='#9aa58c';ctx.beginPath();ctx.arc(sx-size*.14,y+size*.25,size*.027,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#d0d6bd';ctx.fillRect(sx-size*.145,y+size*.245,size*.018,size*.055);
     // health bar
     ctx.fillStyle='#080d0b';ctx.fillRect(sx-size*.31,y-13,size*.62,7);
     ctx.fillStyle='#ce5146';ctx.fillRect(sx-size*.30,y-12,size*.60*Math.max(0,e.hp/e.max),5);
@@ -1282,21 +1350,63 @@ function render(){
     if(now<muzzleFlashUntil&&!knifeSelected){ctx.fillStyle='#f8d58a';ctx.beginPath();ctx.moveTo(88,-151);ctx.lineTo(125,-169);ctx.lineTo(113,-146);ctx.lineTo(134,-132);ctx.lineTo(95,-137);ctx.closePath();ctx.fill()}
     ctx.restore();
   }else{
-    // First-person knife or firearm, visible in every non-Battle-Royale mode.
-    ctx.save();ctx.translate(450+cameraKick*8,520+Math.sin(footstepPhase)*2);
+    // First-person field viewmodel with layered materials, handguard, optic and gloves.
+    ctx.save();
+    ctx.translate(450+cameraKick*8,520+Math.sin(footstepPhase)*2);
     if(knifeSelected){
-      ctx.fillStyle='#111916';ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(30,-40);ctx.lineTo(48,-52);ctx.lineTo(75,-48);ctx.lineTo(86,-25);ctx.lineTo(60,-10);ctx.lineTo(43,0);ctx.closePath();ctx.fill();
-      ctx.save();ctx.translate(42,-42);ctx.rotate(-.32);ctx.fillStyle='#5b422b';ctx.fillRect(-7,2,30,15);ctx.fillStyle='#d5b98b';ctx.fillRect(-5,3,4,13);ctx.fillRect(15,3,4,13);
-      ctx.fillStyle='#cbd4d1';ctx.beginPath();ctx.moveTo(18,1);ctx.lineTo(72,-12);ctx.lineTo(57,12);ctx.lineTo(18,17);ctx.closePath();ctx.fill();ctx.strokeStyle='#f5f7e9';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(24,4);ctx.lineTo(62,-7);ctx.stroke();ctx.restore();
+      ctx.save();ctx.translate(42,-42);ctx.rotate(-.32);
+      const handle=ctx.createLinearGradient(-7,0,24,0);handle.addColorStop(0,'#292b27');handle.addColorStop(.5,'#795b3a');handle.addColorStop(1,'#30291f');
+      ctx.fillStyle=handle;ctx.fillRect(-7,2,30,15);
+      ctx.fillStyle='#d5b98b';ctx.fillRect(-5,3,4,13);ctx.fillRect(15,3,4,13);
+      const blade=ctx.createLinearGradient(18,-12,66,10);blade.addColorStop(0,'#eef1e8');blade.addColorStop(.45,'#9ba9a5');blade.addColorStop(1,'#4d5b5d');
+      ctx.fillStyle=blade;ctx.beginPath();ctx.moveTo(18,1);ctx.lineTo(72,-12);ctx.lineTo(57,12);ctx.lineTo(18,17);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#f5f7e9';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(24,4);ctx.lineTo(62,-7);ctx.stroke();ctx.restore();
+      // Gloved wrist remains visible beneath the utility knife.
+      ctx.fillStyle='#25332b';ctx.beginPath();ctx.moveTo(5,-3);ctx.lineTo(27,-23);ctx.lineTo(56,-8);ctx.lineTo(48,13);ctx.lineTo(19,18);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#53604a';ctx.fillRect(13,1,31,5);
     }else{
-      ctx.fillStyle='#111916';
-    ctx.beginPath();ctx.moveTo(-82,0);ctx.lineTo(-58,-45);ctx.lineTo(-25,-56);ctx.lineTo(28,-54);ctx.lineTo(55,-35);ctx.lineTo(91,-29);ctx.lineTo(98,-12);ctx.lineTo(58,-8);ctx.lineTo(43,0);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#465247';ctx.fillRect(-26,-48,56,8);ctx.fillStyle='#202b24';ctx.fillRect(15,-30,30,17);ctx.fillStyle='#0b100e';ctx.fillRect(-5,-18,16,25);
-    if(now<muzzleFlashUntil){ctx.fillStyle='#f8d58a';ctx.beginPath();ctx.moveTo(96,-27);ctx.lineTo(137,-45);ctx.lineTo(124,-22);ctx.lineTo(148,-8);ctx.lineTo(105,-12);ctx.closePath();ctx.fill();ctx.fillStyle='#fff0bd';ctx.beginPath();ctx.arc(111,-23,9,0,Math.PI*2);ctx.fill()}}
+      // Sleeves and gloves frame the model, with no change to the existing aiming controls.
+      const sleeve=ctx.createLinearGradient(105,-8,205,18);sleeve.addColorStop(0,'#56634f');sleeve.addColorStop(.5,'#29372f');sleeve.addColorStop(1,'#151e1a');
+      ctx.fillStyle=sleeve;
+      ctx.beginPath();ctx.moveTo(78,28);ctx.lineTo(126,-22);ctx.lineTo(192,-8);ctx.lineTo(220,35);ctx.lineTo(203,95);ctx.lineTo(111,85);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(184,193,164,.3)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(123,-12);ctx.lineTo(190,3);ctx.stroke();
+      // Receiver and handguard, built from layered non-interactive shapes.
+      ctx.save();ctx.translate(8,-35);ctx.rotate(-.025);
+      ctx.fillStyle='#070c0b';ctx.beginPath();ctx.moveTo(-156,-7);ctx.lineTo(-126,-28);ctx.lineTo(-75,-27);ctx.lineTo(-58,-17);ctx.lineTo(104,-17);ctx.lineTo(145,-9);ctx.lineTo(148,6);ctx.lineTo(104,13);ctx.lineTo(-52,15);ctx.lineTo(-73,25);ctx.lineTo(-131,17);ctx.closePath();ctx.fill();
+      const metal=ctx.createLinearGradient(0,-30,0,24);metal.addColorStop(0,'#899187');metal.addColorStop(.18,'#526157');metal.addColorStop(.52,'#29362f');metal.addColorStop(1,'#111a16');
+      ctx.fillStyle=metal;ctx.beginPath();ctx.moveTo(-118,-20);ctx.lineTo(-62,-20);ctx.lineTo(-50,-13);ctx.lineTo(102,-13);ctx.lineTo(126,-7);ctx.lineTo(126,7);ctx.lineTo(99,12);ctx.lineTo(-55,12);ctx.lineTo(-72,20);ctx.lineTo(-119,13);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(208,216,194,.5)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-111,-17);ctx.lineTo(-64,-17);ctx.lineTo(-53,-10);ctx.lineTo(102,-10);ctx.stroke();
+      // Top rail and compact optic silhouette.
+      ctx.fillStyle='#0d1512';ctx.fillRect(-32,-29,84,7);
+      for(let tooth=0;tooth<9;tooth++){ctx.fillStyle=tooth%2?'#667268':'#303d35';ctx.fillRect(-28+tooth*9,-32,4,4)}
+      ctx.fillStyle='#17221d';ctx.fillRect(-3,-52,34,22);
+      ctx.fillStyle='#829287';ctx.fillRect(2,-48,24,4);ctx.fillStyle='#101a17';ctx.fillRect(6,-44,17,13);
+      ctx.fillStyle='rgba(142,205,190,.58)';ctx.fillRect(9,-41,11,5);
+      // Barrel and muzzle collar.
+      ctx.fillStyle='#151e19';ctx.fillRect(112,-8,47,7);ctx.fillStyle='#899188';ctx.fillRect(151,-10,8,11);
+      ctx.fillStyle='#0a100d';ctx.fillRect(158,-9,9,9);
+      // Magazine and grip.
+      ctx.fillStyle='#101814';ctx.beginPath();ctx.moveTo(-24,11);ctx.lineTo(10,11);ctx.lineTo(14,66);ctx.lineTo(-2,73);ctx.lineTo(-20,60);ctx.closePath();ctx.fill();
+      const mag=ctx.createLinearGradient(-18,0,12,0);mag.addColorStop(0,'#121a16');mag.addColorStop(.5,'#566154');mag.addColorStop(1,'#1b2620');
+      ctx.fillStyle=mag;ctx.beginPath();ctx.moveTo(-20,13);ctx.lineTo(7,13);ctx.lineTo(10,59);ctx.lineTo(-2,66);ctx.lineTo(-17,56);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(207,214,191,.3)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-14,18);ctx.lineTo(-11,53);ctx.stroke();
+      ctx.fillStyle='#18221c';ctx.beginPath();ctx.moveTo(36,9);ctx.lineTo(57,11);ctx.lineTo(51,48);ctx.lineTo(30,45);ctx.closePath();ctx.fill();
+      // Support glove and wrist cuff.
+      ctx.fillStyle='#303d32';ctx.beginPath();ctx.moveTo(45,-10);ctx.lineTo(82,-20);ctx.lineTo(111,-12);ctx.lineTo(112,8);ctx.lineTo(86,19);ctx.lineTo(51,11);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#69735d';ctx.beginPath();ctx.ellipse(91,-7,17,9,-.1,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#1b2720';ctx.fillRect(66,10,43,7);
+      ctx.strokeStyle='rgba(204,210,187,.28)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(72,13);ctx.lineTo(101,13);ctx.stroke();
+      ctx.restore();
+      // Receiver screws and subtle worn edges.
+      ctx.fillStyle='#c1c8b5';[[-43,-5],[30,-5],[91,-5]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,1.5,0,Math.PI*2);ctx.fill()});
+      if(now<muzzleFlashUntil){
+        const flash=ctx.createRadialGradient(166,-5,2,166,-5,38);
+        flash.addColorStop(0,'rgba(255,249,211,.95)');flash.addColorStop(.3,'rgba(255,192,94,.58)');flash.addColorStop(1,'rgba(255,151,65,0)');
+        ctx.fillStyle=flash;ctx.beginPath();ctx.arc(166,-5,38,0,Math.PI*2);ctx.fill();
+      }
+    }
     ctx.restore();
   }
-
-  if(mode==='BATTLE ROYALE'){
     brLoot.forEach(item=>{
       const dx=item.x-player.x,dy=item.y-player.y,d=Math.hypot(dx,dy);
       let a=Math.atan2(dy,dx)-player.a;a=Math.atan2(Math.sin(a),Math.cos(a));
@@ -1328,6 +1438,7 @@ function render(){
   const vignette=ctx.createRadialGradient(450,260,170,450,260,560);
   vignette.addColorStop(0,'#00000000');vignette.addColorStop(1,'#050a08aa');
   ctx.fillStyle=vignette;ctx.fillRect(0,0,900,520);
+  drawFieldFinish(now,horizon);
   // Minimap: player position plus live enemy positions
   const mm=150,mx=900-mm-18,my=18,cell=mm/map[0].length;
   ctx.save();ctx.fillStyle='#08110ed9';ctx.fillRect(mx-7,my-7,mm+14,mm+14);
