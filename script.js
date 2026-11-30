@@ -1425,7 +1425,7 @@ function renderThreeScene(now){
   if(!threeRenderer||!threeScene||!threeCamera)return false;
   if(threeWorldMode!==mode||!threeRoot)buildThreeWorld();
   threeCamera.position.set(player.x,1.64,player.y);
-  threeCamera.rotation.set(0,player.a-Math.PI/2,0);
+  threeCamera.rotation.set(0,-player.a-Math.PI/2,0);
   updateThreeModels();
   threeRenderer.render(threeScene,threeCamera);
   drawThreeHud(now);
