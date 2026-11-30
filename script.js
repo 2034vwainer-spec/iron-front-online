@@ -1407,6 +1407,7 @@ function render(){
     }
     ctx.restore();
   }
+  if(mode==='BATTLE ROYALE'){
     brLoot.forEach(item=>{
       const dx=item.x-player.x,dy=item.y-player.y,d=Math.hypot(dx,dy);
       let a=Math.atan2(dy,dx)-player.a;a=Math.atan2(Math.sin(a),Math.cos(a));
