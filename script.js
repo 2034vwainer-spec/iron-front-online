@@ -1642,23 +1642,100 @@ function render(){
     }
     const size=Math.min(245,360/d*(e.boss?1.4:1)),y=horizon-size*.55,bodyW=size*.48;
     ctx.fillStyle='#080d0b88';ctx.beginPath();ctx.ellipse(sx,y+size*.93,bodyW*.72,size*.09,0,0,Math.PI*2);ctx.fill();
-    // boots and legs
-    ctx.fillStyle=e.boss?'#382d29':'#18241f';
-    ctx.fillRect(sx-bodyW*.34,y+size*.72,bodyW*.25,size*.25);
-    ctx.fillRect(sx+bodyW*.09,y+size*.72,bodyW*.25,size*.25);
-    ctx.fillStyle='#0c1210';ctx.fillRect(sx-bodyW*.4,y+size*.92,bodyW*.32,size*.08);ctx.fillRect(sx+bodyW*.06,y+size*.92,bodyW*.32,size*.08);
-    // torso and shoulder silhouette
-    ctx.fillStyle=e.boss?'#684236':'#34483a';
-    ctx.beginPath();ctx.moveTo(sx-bodyW*.48,y+size*.38);ctx.quadraticCurveTo(sx-bodyW*.38,y+size*.27,sx,y+size*.31);ctx.quadraticCurveTo(sx+bodyW*.4,y+size*.27,sx+bodyW*.48,y+size*.4);ctx.lineTo(sx+bodyW*.34,y+size*.78);ctx.lineTo(sx-bodyW*.34,y+size*.78);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#65715a';ctx.fillRect(sx-bodyW*.22,y+size*.43,bodyW*.44,size*.27);
-    ctx.strokeStyle='#111a14';ctx.lineWidth=Math.max(2,size*.025);ctx.strokeRect(sx-bodyW*.22,y+size*.43,bodyW*.44,size*.27);
-    // arms and gloves
-    ctx.strokeStyle=e.boss?'#47332c':'#26372b';ctx.lineWidth=Math.max(4,size*.085);ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(sx-bodyW*.4,y+size*.43);ctx.lineTo(sx-bodyW*.53,y+size*.68);ctx.moveTo(sx+bodyW*.4,y+size*.43);ctx.lineTo(sx+bodyW*.53,y+size*.68);ctx.stroke();
-    // neck and helmeted head
-    ctx.fillStyle='#a99a7c';ctx.beginPath();ctx.arc(sx,y+size*.25,size*.105,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=e.boss?'#352c28':'#26372d';ctx.beginPath();ctx.arc(sx,y+size*.205,size*.15,Math.PI,Math.PI*2);ctx.lineTo(sx+size*.14,y+size*.22);ctx.quadraticCurveTo(sx,y+size*.28,sx-size*.14,y+size*.22);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#101a16';ctx.fillRect(sx-size*.13,y+size*.22,size*.26,size*.035);
+    // Natural leg silhouette, layered trousers and reinforced boots.
+    ctx.save();
+    const trouser=ctx.createLinearGradient(sx-bodyW*.4,y+size*.52,sx+bodyW*.4,y+size*.96);
+    trouser.addColorStop(0,e.boss?'#694638':'#65735b');
+    trouser.addColorStop(.45,e.boss?'#49352e':'#435744');
+    trouser.addColorStop(1,e.boss?'#211f1a':'#192820');
+    [-1,1].forEach(side=>{
+      const lx=sx+side*bodyW*.21;
+      ctx.fillStyle=trouser;ctx.strokeStyle='#101913';ctx.lineWidth=Math.max(1.5,size*.012);
+      ctx.beginPath();
+      ctx.moveTo(lx-bodyW*.12,y+size*.68);
+      ctx.quadraticCurveTo(lx-bodyW*.16,y+size*.77,lx-bodyW*.13,y+size*.91);
+      ctx.lineTo(lx+bodyW*.12,y+size*.91);
+      ctx.quadraticCurveTo(lx+bodyW*.16,y+size*.77,lx+bodyW*.12,y+size*.68);
+      ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle=e.boss?'#302822':'#344a38';
+      ctx.beginPath();ctx.roundRect(lx-bodyW*.135,y+size*.76,bodyW*.27,size*.105,Math.max(2,size*.025));ctx.fill();
+      ctx.strokeStyle='rgba(195,200,168,.36)';ctx.lineWidth=Math.max(1,size*.008);
+      ctx.beginPath();ctx.moveTo(lx-bodyW*.1,y+size*.81);ctx.lineTo(lx+bodyW*.1,y+size*.81);ctx.stroke();
+      // Ankle cuff and shaped boot.
+      ctx.fillStyle='#17211b';ctx.fillRect(lx-bodyW*.14,y+size*.895,bodyW*.28,size*.045);
+      const boot=ctx.createLinearGradient(lx-bodyW*.14,y+size*.91,lx+bodyW*.16,y+size);
+      boot.addColorStop(0,'#596052');boot.addColorStop(.45,'#29372e');boot.addColorStop(1,'#101813');
+      ctx.fillStyle=boot;ctx.strokeStyle='#0b120e';ctx.lineWidth=Math.max(1.5,size*.012);
+      ctx.beginPath();ctx.moveTo(lx-bodyW*.13,y+size*.91);ctx.lineTo(lx+bodyW*.1,y+size*.91);
+      ctx.lineTo(lx+bodyW*.17,y+size*.975);ctx.quadraticCurveTo(lx+bodyW*.17,y+size,lx+bodyW*.07,y+size);
+      ctx.lineTo(lx-bodyW*.15,y+size*.99);ctx.quadraticCurveTo(lx-bodyW*.2,y+size*.97,lx-bodyW*.13,y+size*.91);
+      ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.strokeStyle='rgba(203,207,181,.55)';ctx.lineWidth=Math.max(1,size*.008);
+      for(let n=0;n<3;n++){ctx.beginPath();ctx.moveTo(lx-bodyW*.07,y+size*(.928+n*.018));ctx.lineTo(lx+bodyW*.065,y+size*(.925+n*.018));ctx.stroke()}
+      ctx.fillStyle='#090f0c';ctx.fillRect(lx-bodyW*.17,y+size*.988,bodyW*.34,Math.max(2,size*.014));
+    });
+
+    // Torso silhouette with a tapered waist and rounded shoulder line.
+    const body=ctx.createLinearGradient(sx-bodyW*.5,y+size*.3,sx+bodyW*.5,y+size*.78);
+    body.addColorStop(0,e.boss?'#88604b':'#71836b');
+    body.addColorStop(.28,e.boss?'#66483a':'#526a53');
+    body.addColorStop(.72,e.boss?'#49352e':'#344b3b');
+    body.addColorStop(1,e.boss?'#29231e':'#1d2e25');
+    ctx.fillStyle=body;ctx.strokeStyle='#111a14';ctx.lineWidth=Math.max(1.5,size*.014);
+    ctx.beginPath();
+    ctx.moveTo(sx-bodyW*.47,y+size*.4);
+    ctx.quadraticCurveTo(sx-bodyW*.43,y+size*.29,sx-bodyW*.17,y+size*.3);
+    ctx.quadraticCurveTo(sx,y+size*.34,sx+bodyW*.17,y+size*.3);
+    ctx.quadraticCurveTo(sx+bodyW*.43,y+size*.29,sx+bodyW*.47,y+size*.4);
+    ctx.lineTo(sx+bodyW*.32,y+size*.75);
+    ctx.quadraticCurveTo(sx,y+size*.8,sx-bodyW*.32,y+size*.75);
+    ctx.closePath();ctx.fill();ctx.stroke();
+
+    // Sleeves, elbow guards and gloves.
+    ctx.lineCap='round';
+    ctx.strokeStyle='#101913';ctx.lineWidth=Math.max(5,size*.11);
+    ctx.beginPath();
+    ctx.moveTo(sx-bodyW*.39,y+size*.42);ctx.quadraticCurveTo(sx-bodyW*.52,y+size*.51,sx-bodyW*.48,y+size*.65);
+    ctx.moveTo(sx+bodyW*.39,y+size*.42);ctx.quadraticCurveTo(sx+bodyW*.53,y+size*.51,sx+bodyW*.48,y+size*.65);
+    ctx.stroke();
+    ctx.strokeStyle=e.boss?'#67483a':'#50674e';ctx.lineWidth=Math.max(3.5,size*.075);
+    ctx.stroke();
+    ctx.strokeStyle='rgba(193,202,169,.42)';ctx.lineWidth=Math.max(1,size*.009);
+    ctx.beginPath();
+    ctx.moveTo(sx-bodyW*.43,y+size*.47);ctx.lineTo(sx-bodyW*.49,y+size*.58);
+    ctx.moveTo(sx+bodyW*.43,y+size*.47);ctx.lineTo(sx+bodyW*.49,y+size*.58);ctx.stroke();
+    [-1,1].forEach(side=>{
+      const ax=sx+side*bodyW*.49;
+      ctx.fillStyle='#26352b';ctx.strokeStyle='#9ba489';ctx.lineWidth=Math.max(1,size*.008);
+      ctx.beginPath();ctx.roundRect(ax-bodyW*.07,y+size*.55,bodyW*.14,size*.105,Math.max(2,size*.02));ctx.fill();ctx.stroke();
+      ctx.fillStyle='#101a14';ctx.beginPath();ctx.ellipse(ax,y+size*.67,bodyW*.075,size*.045,0,0,Math.PI*2);ctx.fill();
+    });
+
+    // Neck, shaded face and helmet with a raised rim and side headset.
+    ctx.fillStyle='#4c4436';ctx.beginPath();ctx.roundRect(sx-size*.075,y+size*.225,size*.15,size*.11,Math.max(2,size*.02));ctx.fill();
+    const face=ctx.createLinearGradient(sx-size*.12,y+size*.17,sx+size*.1,y+size*.3);
+    face.addColorStop(0,'#d0b38e');face.addColorStop(.48,'#a58b6c');face.addColorStop(1,'#665b49');
+    ctx.fillStyle=face;ctx.beginPath();ctx.ellipse(sx,y+size*.245,size*.105,size*.12,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(39,35,27,.48)';ctx.beginPath();ctx.ellipse(sx,y+size*.29,size*.07,size*.045,0,0,Math.PI*2);ctx.fill();
+    const helmet=ctx.createLinearGradient(sx-size*.16,y+size*.06,sx+size*.16,y+size*.23);
+    helmet.addColorStop(0,e.boss?'#92705b':'#75826b');
+    helmet.addColorStop(.4,e.boss?'#514139':'#40533f');
+    helmet.addColorStop(1,e.boss?'#201e1a':'#1b2921');
+    ctx.fillStyle=helmet;ctx.strokeStyle='#101813';ctx.lineWidth=Math.max(1.5,size*.014);
+    ctx.beginPath();
+    ctx.moveTo(sx-size*.15,y+size*.21);
+    ctx.quadraticCurveTo(sx-size*.18,y+size*.08,sx,y+size*.055);
+    ctx.quadraticCurveTo(sx+size*.18,y+size*.08,sx+size*.15,y+size*.21);
+    ctx.quadraticCurveTo(sx,y+size*.26,sx-size*.15,y+size*.21);
+    ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.strokeStyle='rgba(210,214,188,.65)';ctx.lineWidth=Math.max(1,size*.01);
+    ctx.beginPath();ctx.arc(sx,y+size*.19,size*.145,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+    ctx.fillStyle='#121d17';ctx.beginPath();ctx.roundRect(sx-size*.15,y+size*.205,size*.30,size*.035,Math.max(1,size*.008));ctx.fill();
+    [-1,1].forEach(side=>{
+      ctx.fillStyle='#17231c';ctx.beginPath();ctx.roundRect(sx+side*size*.13-size*.025,y+size*.17,size*.05,size*.11,Math.max(1,size*.01));ctx.fill();
+      ctx.fillStyle='#9ba58a';ctx.beginPath();ctx.arc(sx+side*size*.15,y+size*.225,size*.018,0,Math.PI*2);ctx.fill();
+    });
+    ctx.restore();
      // Clearly visible fictional sci-fi blaster for every enemy.
      // Its bright energy core and muzzle make it readable even at a distance.
      ctx.save();
