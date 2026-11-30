@@ -720,3 +720,54 @@ button.primary:hover {
 @media(max-width:760px) {
   #screen { filter: saturate(1.06) contrast(1.035); }
 }
+
+
+/* WebGL battlefield viewport: invisible 2D canvas remains as the input surface. */
+.three-viewport {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 900 / 520;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid #778879;
+  border-radius: 7px;
+  background: linear-gradient(#738b8d, #333f36 55%, #30372e);
+  box-shadow: 0 0 0 4px #050a0c, 0 18px 42px #000c, 0 0 34px #a9bf9a1b;
+}
+.three-viewport .three-input-surface {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  cursor: crosshair;
+  touch-action: none;
+}
+.three-viewport .three-webgl,
+.three-viewport .three-hud {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+.three-viewport .three-webgl { z-index: 1; }
+.three-viewport .three-hud { z-index: 2; }
+#game:fullscreen .three-viewport {
+  width: min(100%, calc(100vw - 20px));
+  max-height: calc(100vh - 135px);
+  margin: 0 auto;
+}
+@media(max-width:760px) {
+  .three-viewport { border-radius: 5px; }
+}
