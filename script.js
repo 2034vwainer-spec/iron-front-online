@@ -377,8 +377,9 @@ function createRoomAttempt(attempt=0){
     if(peer!==thisPeer)return;
     clearConnectionTimer();
     roomCodeValue=code;$('roomCode').textContent=code;$('roomCreated').classList.remove('hidden');
+    // Room creator is host in every online mode, including 1v1.
+    onlineRole='host';myPlayerId=thisPeer.id;
     if(onlineMode==='5V5'){
-      onlineRole='host';myPlayerId=thisPeer.id;
       const pos=teamSpawn(0);teamPlayers[myPlayerId]={id:myPlayerId,team:'BLUE',x:pos.x,y:pos.y,a:pos.a,hp:100};
       $('roomStatus').textContent='Share this code with 9 friends.';
       onlineStatus('5V5 ROOM READY — WAITING FOR 9 REAL PLAYERS (1/10).');
