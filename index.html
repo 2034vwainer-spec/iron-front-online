@@ -395,6 +395,35 @@ window.ironFrontLoginComplete = false;
   window.ironFrontSetScreen = setScreen;
   window.ironFrontUpdatePlayerBadge = updateBadge;
 
+  // Local-only admin gate. Password is intentionally not secure on a public client-side game.
+  const ADMIN_PASSWORD = 'frost123456';
+  let adminUnlocked = false;
+  let adminGodMode = false;
+  const adminButton = $('adminButton');
+  if (adminButton) adminButton.addEventListener('click', function(){ setScreen('admin'); $('adminLoginBox').classList.toggle('hidden', adminUnlocked); $('adminControls').classList.toggle('hidden', !adminUnlocked); $('adminPassword').value=''; $('adminStatus').textContent='ENTER PASSWORD TO CONTINUE.'; });
+  $('adminBack').addEventListener('click', function(){ setScreen('menu'); });
+  $('adminLoginForm').addEventListener('submit', function(event){
+    event.preventDefault();
+    const pass=$('adminPassword').value;
+    if(pass===ADMIN_PASSWORD){adminUnlocked=true;$('adminLoginBox').classList.add('hidden');$('adminControls').classList.remove('hidden');$('adminStatus').textContent='ADMIN ACCESS GRANTED — ALL LOCAL TOOLS AVAILABLE.';}
+    else{$('adminStatus').textContent='WRONG PASSWORD. ACCESS DENIED.';$('adminPassword').value='';}
+  });
+  function adminGetSave(){try{return JSON.parse(localStorage.getItem('ironfront-save-v1')||'{}')}catch(e){return {}}}
+  function adminSave(data){localStorage.setItem('ironfront-save-v1',JSON.stringify(data));}
+  function adminNeedAccess(){if(!adminUnlocked){$('adminStatus').textContent='ADMIN ACCESS REQUIRED.';return false;}return true;}
+  $('adminUnlockAll').addEventListener('click',function(){
+    if(!adminNeedAccess())return;
+    const data=adminGetSave();
+    data.owned=['PISTOL','SMG','SHOTGUN','RIFLE','SNIPER','MACHINE GUN','LASER RIFLE','NOVA BLASTER','ION CANNON','ARC CASTER','FROST RIFLE','SE RIFLE'];
+    data.storeOwned=['KNIFE','CARBON','ARCTIC','EMBER','VIPER','SHADOW','GOLD'];
+    data.ownedPowers=['AEGIS','OVERDRIVE','RAPID','MEDIC'];
+    data.equippedPower='AEGIS';data.equippedStoreTheme='CYBER';data.coins=999999999;
+    adminSave(data);$('adminStatus').textContent='ALL ITEMS UNLOCKED AND 999,999,999 CREDITS SAVED. RELOAD GAME TO APPLY.';
+  });
+  $('adminAddCredits').addEventListener('click',function(){if(!adminNeedAccess())return;const d=adminGetSave();d.coins=(Number(d.coins)||0)+1000000;adminSave(d);$('adminStatus').textContent='1,000,000 CREDITS ADDED. RELOAD TO APPLY.';});
+  $('adminRecovery').addEventListener('click',function(){if(!adminNeedAccess())return;try{localStorage.setItem('ironfront-admin-recovery-v1','1');}catch(e){}$('adminStatus').textContent='RECOVERY FLAG SET. RESTART THE MATCH TO APPLY.';});
+  $('adminGodMode').addEventListener('click',function(){if(!adminNeedAccess())return;adminGodMode=!adminGodMode;$('adminGodMode').textContent='INVULNERABILITY: '+(adminGodMode?'ON':'OFF');$('adminStatus').textContent='LOCAL SESSION SETTING: '+(adminGodMode?'ON':'OFF')+' (NOT ONLINE MATCHES).';});
+  $('adminLogout').addEventListener('click',function(){adminUnlocked=false;adminGodMode=false;$('adminControls').classList.add('hidden');$('adminLoginBox').classList.remove('hidden');$('adminStatus').textContent='ADMIN SESSION ENDED.';$('adminPassword').value='';setScreen('menu');});
   $('accountButton').addEventListener('click', function() {
     refresh();
     setScreen('account');
