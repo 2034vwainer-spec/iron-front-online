@@ -185,6 +185,25 @@
         <button id="adminGodMode" type="button">INVULNERABILITY: OFF</button>
       </article>
     </div>
+    <article class="admin-tool admin-powers-tool">
+      <span class="eyebrow">SPECIAL POWERS / LIVE LOADOUT</span>
+      <h3>EQUIP AN ADMIN POWER</h3>
+      <p>Choose a power here. During a match, press Q or use the USE POWER button.</p>
+      <div class="admin-power-controls">
+        <select id="adminPowerSelect" aria-label="Choose special power">
+          <option value="AEGIS">AEGIS — damage reduction</option>
+          <option value="OVERDRIVE">OVERDRIVE — faster movement</option>
+          <option value="RAPID">RAPID — faster fire rate</option>
+          <option value="MEDIC">MEDIC — restore 35 health</option>
+          <option value="PHASE">PHASE — shield for 5 seconds</option>
+          <option value="GRAVITY">GRAVITY — slow hostiles for 7 seconds</option>
+          <option value="STASIS">STASIS — pause hostiles for 4 seconds</option>
+          <option value="REPAIR">REPAIR — restore player and base</option>
+        </select>
+        <button id="adminEquipPower" class="primary" type="button">EQUIP SELECTED POWER</button>
+      </div>
+      <p class="muted">New powers: PHASE, GRAVITY, STASIS and REPAIR. Active powers use a cooldown.</p>
+    </article>
     <div class="admin-footer-actions">
       <p id="adminStatus" class="online-status" aria-live="polite">ADMIN CONTROLS READY.</p>
       <button id="adminLogout" type="button">END ADMIN SESSION</button>
@@ -318,6 +337,7 @@
     <span>HOSTILES <b id="enemyCount">0</b></span>
     <span>HEALTH <b id="hp">100</b></span>
     <span>AMMO <b id="ammo">12/36</b></span>
+    <span>POWER <b id="powerName">NONE</b></span>
     <span>CREDITS <b id="gameCoins">0</b></span>
   </div>
   <div id="waveStatus" class="wave-status" aria-live="polite">
@@ -328,6 +348,7 @@
   <div class="gamecontrols">
     <button id="fullscreen">FULL SCREEN ⛶</button>
     <button id="reload">RELOAD [R]</button>
+    <button id="usePower" class="primary" type="button">USE POWER [Q]</button>
     <button id="pause">PAUSE</button>
     <button id="quit">EXIT MISSION</button>
 
@@ -362,7 +383,7 @@ window.addEventListener('error',function(e){var m=document.getElementById('messa
 window.addEventListener('unhandledrejection',function(e){var m=document.getElementById('message');if(m)m.textContent='GAME ERROR: '+(e.reason&&e.reason.message||e.reason||'operation failed');});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled){b.style.outline='2px solid #d5a847';setTimeout(function(){b.style.outline='';},350);}},true);
 </script>
-<script src="script.js?v=admin-direct-fallback-20261130-6"></script>
+<script src="script.js?v=live-admin-powers-20261130-7"></script>
 <script>
 window.ironFrontLoginComplete = false;
 /* Independent local player profile UI. Kept separate from the game controller. */
@@ -415,6 +436,7 @@ window.ironFrontLoginComplete = false;
   // Local-only admin gate. Password is intentionally not secure on a public client-side game.
   const ADMIN_PASSWORD = 'frost123456';
   let adminUnlocked = false;
+  window.ironFrontAdminUnlocked = false;
   let adminGodMode = false;
   const adminButton = $('adminButton');
   if (adminButton) adminButton.addEventListener('click', function(){ setScreen('admin'); $('adminLoginBox').classList.toggle('hidden', adminUnlocked); $('adminControls').classList.toggle('hidden', !adminUnlocked); $('adminPassword').value=''; $('adminStatus').textContent='ENTER PASSWORD TO CONTINUE.'; });
@@ -422,25 +444,32 @@ window.ironFrontLoginComplete = false;
   $('adminLoginForm').addEventListener('submit', function(event){
     event.preventDefault();
     const pass=$('adminPassword').value;
-    if(pass===ADMIN_PASSWORD){adminUnlocked=true;$('adminLoginBox').classList.add('hidden');$('adminControls').classList.remove('hidden');$('adminStatus').textContent='ADMIN ACCESS GRANTED — ALL LOCAL TOOLS AVAILABLE.';}
+    if(pass===ADMIN_PASSWORD){adminUnlocked=true;window.ironFrontAdminUnlocked=true;$('adminLoginBox').classList.add('hidden');$('adminControls').classList.remove('hidden');$('adminStatus').textContent='ADMIN ACCESS GRANTED — ALL LOCAL TOOLS AVAILABLE.';}
     else{$('adminStatus').textContent='WRONG PASSWORD. ACCESS DENIED.';$('adminPassword').value='';}
   });
   function adminGetSave(){try{return JSON.parse(localStorage.getItem('ironfront-save-v1')||'{}')}catch(e){return {}}}
   function adminSave(data){localStorage.setItem('ironfront-save-v1',JSON.stringify(data));}
-  function adminNeedAccess(){if(!adminUnlocked){$('adminStatus').textContent='ADMIN ACCESS REQUIRED.';return false;}return true;}
+  function adminNeedAccess(){if(!window.ironFrontAdminUnlocked){$('adminStatus').textContent='ADMIN ACCESS REQUIRED.';return false;}return true;}
   $('adminUnlockAll').addEventListener('click',function(){
     if(!adminNeedAccess())return;
     const data=adminGetSave();
     data.owned=['PISTOL','SMG','SHOTGUN','RIFLE','SNIPER','MACHINE GUN','LASER RIFLE','NOVA BLASTER','ION CANNON','ARC CASTER','FROST RIFLE','SE RIFLE'];
     data.storeOwned=['KNIFE','CARBON','ARCTIC','EMBER','VIPER','SHADOW','GOLD'];
-    data.ownedPowers=['AEGIS','OVERDRIVE','RAPID','MEDIC'];
-    data.equippedPower='AEGIS';data.equippedStoreTheme='CYBER';data.coins=999999999;
-    adminSave(data);$('adminStatus').textContent='ALL ITEMS UNLOCKED AND 999,999,999 CREDITS SAVED. RELOAD GAME TO APPLY.';
+    data.ownedPowers=['AEGIS','OVERDRIVE','RAPID','MEDIC','PHASE','GRAVITY','STASIS','REPAIR'];
+    data.equippedPower='GRAVITY';data.equippedStoreTheme='CYBER';data.coins=999999999;
+    adminSave(data);if(window.ironFrontAdminApi)window.ironFrontAdminApi.grantAllPowers();$('adminPowerSelect').value='GRAVITY';$('adminStatus').textContent='ALL ITEMS AND 8 POWERS UNLOCKED. GRAVITY EQUIPPED — USE Q IN A MATCH.';
   });
-  $('adminAddCredits').addEventListener('click',function(){if(!adminNeedAccess())return;const d=adminGetSave();d.coins=(Number(d.coins)||0)+1000000;adminSave(d);$('adminStatus').textContent='1,000,000 CREDITS ADDED. RELOAD TO APPLY.';});
-  $('adminRecovery').addEventListener('click',function(){if(!adminNeedAccess())return;try{localStorage.setItem('ironfront-admin-recovery-v1','1');}catch(e){}$('adminStatus').textContent='RECOVERY FLAG SET. RESTART THE MATCH TO APPLY.';});
+  $('adminAddCredits').addEventListener('click',function(){if(!adminNeedAccess())return;const d=adminGetSave();d.coins=(Number(d.coins)||0)+1000000;adminSave(d);if(window.ironFrontAdminApi)window.ironFrontAdminApi.addCredits(1000000);$('adminStatus').textContent='1,000,000 CREDITS ADDED.';});
+  $('adminRecovery').addEventListener('click',function(){if(!adminNeedAccess())return;if(window.ironFrontAdminApi)window.ironFrontAdminApi.recover();else try{localStorage.setItem('ironfront-admin-recovery-v1','1')}catch(e){}$('adminStatus').textContent='PLAYER AND BASE RESTORED.';});
+  $('adminEquipPower').addEventListener('click',function(){
+    if(!adminNeedAccess())return;
+    const power=$('adminPowerSelect').value;
+    if(window.ironFrontAdminApi&&window.ironFrontAdminApi.equipPower(power)){
+      $('adminStatus').textContent=power+' EQUIPPED. START A MATCH, THEN PRESS Q OR USE POWER.';
+    }else{$('adminStatus').textContent='COULD NOT EQUIP THIS POWER.';}
+  });
   $('adminGodMode').addEventListener('click',function(){if(!adminNeedAccess())return;adminGodMode=!adminGodMode;$('adminGodMode').textContent='INVULNERABILITY: '+(adminGodMode?'ON':'OFF');$('adminStatus').textContent='LOCAL SESSION SETTING: '+(adminGodMode?'ON':'OFF')+' (NOT ONLINE MATCHES).';});
-  $('adminLogout').addEventListener('click',function(){adminUnlocked=false;adminGodMode=false;$('adminControls').classList.add('hidden');$('adminLoginBox').classList.remove('hidden');$('adminStatus').textContent='ADMIN SESSION ENDED.';$('adminPassword').value='';setScreen('menu');});
+  $('adminLogout').addEventListener('click',function(){adminUnlocked=false;window.ironFrontAdminUnlocked=false;adminGodMode=false;$('adminControls').classList.add('hidden');$('adminLoginBox').classList.remove('hidden');$('adminStatus').textContent='ADMIN SESSION ENDED.';$('adminPassword').value='';setScreen('menu');});
   $('accountButton').addEventListener('click', function() {
     refresh();
     setScreen('account');
@@ -494,7 +523,7 @@ window.ironFrontLoginComplete = false;
 (function(){
   'use strict';
   var ADMIN_PASSWORD='frost123456';
-  var unlocked=false;
+  var unlocked=false;window.ironFrontAdminUnlocked=false;
   var screenIds=['login','menu','account','admin','online','shop','game','bus','gameover'];
   function showAdmin(){
     screenIds.forEach(function(id){
@@ -516,7 +545,7 @@ window.ironFrontLoginComplete = false;
     if(!target||!target.closest)return;
     if(target.closest('#adminButton')){event.preventDefault();event.stopImmediatePropagation();showAdmin();return;}
     if(target.closest('#adminBack')){event.preventDefault();event.stopImmediatePropagation();var admin=document.getElementById('admin');if(admin)admin.classList.add('hidden');var menu=document.getElementById('menu');if(menu)menu.classList.remove('hidden');return;}
-    if(target.closest('#adminLogout')){unlocked=false;showAdmin();return;}
+    if(target.closest('#adminLogout')){unlocked=false;window.ironFrontAdminUnlocked=false;showAdmin();return;}
   },true);
   document.addEventListener('submit',function(event){
     if(!event.target||event.target.id!=='adminLoginForm')return;
@@ -526,7 +555,7 @@ window.ironFrontLoginComplete = false;
     var login=document.getElementById('adminLoginBox');
     var controls=document.getElementById('adminControls');
     if(password&&password.value===ADMIN_PASSWORD){
-      unlocked=true;
+      unlocked=true;window.ironFrontAdminUnlocked=true;
       if(login)login.classList.add('hidden');
       if(controls)controls.classList.remove('hidden');
       if(status)status.textContent='ADMIN ACCESS GRANTED — ALL LOCAL TOOLS AVAILABLE.';
