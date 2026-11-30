@@ -52,6 +52,78 @@ function drawAtmosphere(now,horizon){
   ctx.restore();
 }
 
+
+function drawSkyDetails(now,horizon){
+  const isDesert=mode==='ADVANCE',isForest=mode==='SURVIVAL';
+  const sunX=isForest?170:isDesert?700:620;
+  const sunY=horizon-112;
+  ctx.save();
+  const glow=ctx.createRadialGradient(sunX,sunY,5,sunX,sunY,isDesert?190:165);
+  glow.addColorStop(0,isDesert?'rgba(255,225,173,.22)':isForest?'rgba(220,234,185,.14)':'rgba(235,226,190,.16)');
+  glow.addColorStop(.34,isDesert?'rgba(255,211,153,.09)':'rgba(214,228,205,.055)');
+  glow.addColorStop(1,'rgba(190,210,190,0)');
+  ctx.fillStyle=glow;
+  ctx.fillRect(0,0,900,horizon);
+  const disc=ctx.createRadialGradient(sunX-5,sunY-5,2,sunX,sunY,25);
+  disc.addColorStop(0,'rgba(255,246,215,.72)');
+  disc.addColorStop(.55,'rgba(255,230,177,.38)');
+  disc.addColorStop(1,'rgba(255,220,165,0)');
+  ctx.fillStyle=disc;
+  ctx.beginPath();ctx.arc(sunX,sunY,25,0,Math.PI*2);ctx.fill();
+
+  // Soft high-altitude cloud bands add scale without obscuring the skyline.
+  const clouds=[
+    {x:30,y:53,w:92,h:12},{x:265,y:91,w:118,h:10},
+    {x:535,y:47,w:105,h:13},{x:790,y:112,w:126,h:11}
+  ];
+  clouds.forEach((cloud,index)=>{
+    const drift=(now*.0035*(index%2?-.7:1));
+    const x=((cloud.x+drift+1100)%1100)-100;
+    if(cloud.y>horizon-30)return;
+    ctx.fillStyle=isDesert?'rgba(247,225,194,.095)':isForest?'rgba(218,235,218,.075)':'rgba(230,239,232,.085)';
+    ctx.beginPath();
+    ctx.ellipse(x,cloud.y,cloud.w*.44,cloud.h*.54,0,0,Math.PI*2);
+    ctx.ellipse(x-cloud.w*.19,cloud.y+2,cloud.w*.23,cloud.h*.42,0,0,Math.PI*2);
+    ctx.ellipse(x+cloud.w*.17,cloud.y-2,cloud.w*.25,cloud.h*.48,0,0,Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle='rgba(255,244,218,.08)';
+    ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(x-cloud.w*.38,cloud.y+cloud.h*.45);ctx.lineTo(x+cloud.w*.34,cloud.y+cloud.h*.45);ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function drawCinematicHud(now){
+  const bearing=(90-player.a*180/Math.PI+360)%360;
+  const degrees=Math.round(bearing);
+  const directions=['N','NE','E','SE','S','SW','W','NW'];
+  const direction=directions[Math.round(bearing/45)%8];
+  const center=450;
+  ctx.save();
+  ctx.fillStyle='rgba(5,12,13,.72)';
+  ctx.fillRect(center-104,12,208,31);
+  ctx.strokeStyle='rgba(196,205,176,.38)';
+  ctx.lineWidth=1;
+  ctx.strokeRect(center-104,12,208,31);
+  ctx.fillStyle='#d7c990';
+  ctx.font='bold 10px monospace';
+  ctx.textAlign='center';
+  ctx.fillText(direction+'  /  '+String(degrees).padStart(3,'0')+'°',center,32);
+  ctx.strokeStyle='rgba(218,219,191,.38)';
+  for(let i=0;i<9;i++){
+    const x=center-83+i*20.75;
+    const h=i===4?8:(i%2===0?5:3);
+    ctx.beginPath();ctx.moveTo(x,16);ctx.lineTo(x,16+h);ctx.stroke();
+  }
+  ctx.fillStyle='rgba(218,226,205,.48)';
+  ctx.font='8px monospace';
+  ctx.textAlign='left';
+  ctx.fillText('FIELD COMPASS',18,19);
+  ctx.textAlign='right';
+  ctx.fillText('IRON FRONT  //  LIVE',882,19);
+  ctx.restore();
+}
+
 let brLoot=[],brStartedAt=0,brDropUntil=0,brZoneRadius=10.8,brZoneCenter={x:12,y:12},brLastZoneTick=0;
 let peer=null,peerConn=null,onlineRole='',onlineReady=false,remotePlayer=null,lastNetSend=0,roomCodeValue='',connectionTimer=null;
 let onlineMode='DUEL',teamConnections=new Map(),teamPlayers={},teamStarted=false,myPlayerId='',myTeam='';
@@ -893,6 +965,7 @@ function render(){
   ctx.fillStyle=haze;ctx.fillRect(0,horizon-15,900,70);
   // Soft light bloom and distance haze make the map feel less flat.
   drawAtmosphere(now,horizon);
+  drawSkyDetails(now,horizon);
   // A different skyline silhouette for each operation zone
   ctx.globalAlpha=.55;ctx.fillStyle=currentTheme.skyline;
   if(mode==='ADVANCE'){
@@ -1302,6 +1375,7 @@ function render(){
   ctx.restore();
   if(mode==='BATTLE ROYALE'&&Math.hypot(player.x-brZoneCenter.x,player.y-brZoneCenter.y)>brZoneRadius){ctx.fillStyle='#ff6a58';ctx.font='bold 15px monospace';ctx.fillText('OUTSIDE SAFE ZONE!',340,38)}
   if(mode==='DEFENSE'){ctx.fillStyle='#c7a75e';ctx.fillRect(360,345,180,35);ctx.fillStyle='#fff';ctx.font='12px monospace';ctx.fillText('YOUR BASE',414,367)}
+  drawCinematicHud(now);
 }
 function finishGameOver(reason){
   if(!playing)return;
