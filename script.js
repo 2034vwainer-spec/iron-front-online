@@ -1120,34 +1120,59 @@ function buildThreeProp(p){
 function createThreeSoldier(team,boss){
   const T=window.THREE,M=threeMaterials,g=new T.Group();
   const uniform=team==='BLUE'?M.blue:team==='RED'?M.red:M.dark;
-  const vest= boss?M.boss:M.vest;
+  const vest=boss?M.boss:M.vest;
   const add=(geom,mat,x,y,z)=>addThreeMesh(g,geom,mat,x,y,z);
-  // Boots and articulated-looking legs.
+  const strap=new T.MeshStandardMaterial({color:'#252d27',roughness:.95});
+  const fabric=new T.MeshStandardMaterial({color:team==='BLUE'?'#526a83':team==='RED'?'#78524c':'#58604f',roughness:1});
+  // Boots, reinforced shins, articulated knees and cloth folds.
   [-.16,.16].forEach(x=>{
-    add(new T.BoxGeometry(.22,.16,.36),M.rubber,x,.09,.06);
-    add(new T.CylinderGeometry(.105,.13,.55,8),uniform,x,.42,0);
-    add(new T.BoxGeometry(.23,.18,.2),M.dark,x,.56,.025);
+    add(new T.BoxGeometry(.24,.17,.38),M.rubber,x,.095,.075);
+    add(new T.BoxGeometry(.16,.23,.18),M.dark,x,.28,.04);
+    add(new T.CylinderGeometry(.105,.13,.48,10),uniform,x,.48,0);
+    add(new T.BoxGeometry(.25,.19,.22),M.dark,x,.58,.045);
+    add(new T.BoxGeometry(.22,.13,.055),M.trim,x,.59,.16);
+    add(new T.BoxGeometry(.12,.28,.1),fabric,x,.43,-.045);
   });
-  // Body, vest plates, webbing and backpack.
-  add(new T.CylinderGeometry(.26,.32,.68,10),uniform,0,1.02,0);
-  add(new T.BoxGeometry(.56,.56,.24),vest,0,1.08,.17);
-  add(new T.BoxGeometry(.36,.38,.2),M.dark,0,1.12,-.18);
-  for(let y=0;y<2;y++)for(let x=-1;x<=1;x++){
-    add(new T.BoxGeometry(.13,.14,.055),M.wood,x*.17,.91+y*.19,.3);
+  // Torso, layered carrier, plate panels, shoulder pads and webbing.
+  add(new T.CylinderGeometry(.25,.31,.7,12),uniform,0,1.02,0);
+  add(new T.BoxGeometry(.6,.59,.27),vest,0,1.08,.16);
+  add(new T.BoxGeometry(.39,.42,.22),M.dark,0,1.12,-.18);
+  add(new T.BoxGeometry(.42,.35,.035),M.trim,0,1.13,.31);
+  add(new T.BoxGeometry(.34,.27,.045),vest,0,1.13,.335);
+  [-.24,.24].forEach(x=>{
+    add(new T.SphereGeometry(.15,10,8),vest,x,1.34,.02).scale.set(1,.72,1);
+    add(new T.BoxGeometry(.12,.37,.09),strap,x*.72,1.12,.29);
+    add(new T.BoxGeometry(.13,.17,.13),M.dark,x,1.0,.33);
+    add(new T.BoxGeometry(.12,.18,.11),M.wood,x,1.18,.34);
+  });
+  for(let row=0;row<2;row++)for(let col=-1;col<=1;col++){
+    add(new T.BoxGeometry(.13,.15,.085),M.wood,col*.17,.91+row*.19,.34);
+    add(new T.BoxGeometry(.12,.035,.09),M.trim,col*.17,.99+row*.19,.39);
   }
-  add(new T.BoxGeometry(.13,.32,.1),M.trim,-.18,1.09,.305);
-  add(new T.BoxGeometry(.13,.32,.1),M.trim,.18,1.09,.305);
-  // Head, helmet, face shield and headset.
-  add(new T.SphereGeometry(.17,12,9),M.skin,0,1.56,.015);
-  add(new T.SphereGeometry(.19,12,8),M.helmet,0,1.68,0).scale.set(1.08,.72,1.02);
-  add(new T.BoxGeometry(.25,.055,.06),M.visor,0,1.58,.165);
-  add(new T.BoxGeometry(.065,.13,.1),M.dark,-.19,1.55,0);
-  add(new T.BoxGeometry(.065,.13,.1),M.dark,.19,1.55,0);
-  // Sleeves and gloves.
-  addThreeLimb(g,[-.28,1.27,0],[-.42,.87,.13],.105,uniform);
-  addThreeLimb(g,[.28,1.27,0],[.38,.9,.22],.105,uniform);
-  add(new T.SphereGeometry(.105,8,7),M.rubber,-.42,.83,.14);
-  add(new T.SphereGeometry(.105,8,7),M.rubber,.38,.86,.23);
+  // Rear pack, radio, side utility pouch and small antenna.
+  add(new T.BoxGeometry(.35,.48,.22),M.bag,0,1.13,-.31);
+  add(new T.BoxGeometry(.25,.16,.17),M.dark,0,1.38,-.31);
+  add(new T.CylinderGeometry(.012,.012,.32,6),M.metal,-.21,1.52,-.28);
+  add(new T.BoxGeometry(.13,.26,.13),M.bag,.34,1.05,-.02);
+  // Head, helmet shell, rim, goggles, headset and chin strap.
+  add(new T.SphereGeometry(.16,14,10),M.skin,0,1.57,.015);
+  add(new T.SphereGeometry(.2,16,10),M.helmet,0,1.69,0).scale.set(1.12,.74,1.04);
+  add(new T.BoxGeometry(.32,.045,.22),M.trim,0,1.62,.13);
+  add(new T.BoxGeometry(.28,.07,.055),M.visor,0,1.58,.17);
+  [-.19,.19].forEach(x=>{
+    add(new T.BoxGeometry(.075,.14,.12),M.dark,x,1.56,0);
+    add(new T.CylinderGeometry(.035,.035,.09,8),M.trim,x,1.55,.04);
+  });
+  add(new T.BoxGeometry(.06,.12,.035),strap,0,1.48,.16);
+  // Sleeves, elbow pads, gloves and wrist details.
+  addThreeLimb(g,[-.3,1.28,0],[-.43,.88,.15],.115,uniform);
+  addThreeLimb(g,[.3,1.28,0],[.4,.91,.22],.115,uniform);
+  [-.43,.4].forEach((x,i)=>{
+    const z=i?.22:.15;
+    add(new T.SphereGeometry(.12,10,8),M.dark,x,.99,z).scale.set(1,.75,1);
+    add(new T.SphereGeometry(.11,10,8),M.rubber,x,.84,z+.04);
+    add(new T.BoxGeometry(.12,.055,.12),M.trim,x,.78,z+.04);
+  });
   g.userData.baseY=0;
   return g;
 }
