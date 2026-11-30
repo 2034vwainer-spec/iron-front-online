@@ -2375,6 +2375,39 @@ function bindIronFrontMenuAndAdmin(){
 }
 bindIronFrontMenuAndAdmin();
 
+
+/* Capture-phase control fallback: protects critical UI from conflicting listeners */
+document.addEventListener('click',function(event){
+ const button=event.target&&event.target.closest&&event.target.closest('button');
+ if(!button)return;
+ const id=button.id,modeValue=button.getAttribute('data-mode');
+ if(modeValue!==null){
+   event.preventDefault();event.stopImmediatePropagation();
+   mode=String(modeValue).toUpperCase();
+   document.querySelectorAll('#menu [data-mode]').forEach(b=>b.classList.toggle('selected',b===button));
+   say('SELECTED OPERATION: '+mode);
+   return;
+ }
+ const handlers={
+  play:function(){if(mode==='DUEL'){show('online');onlineStatus('CREATE A ROOM OR JOIN WITH A CODE')}else start()},
+  adminBack:function(){show('menu')},
+  adminUnlockAll:function(){window.ironFrontAdminApi.grantAllPowers();$('adminStatus').textContent='ALL ITEMS AND POWERS UNLOCKED.'},
+  adminAddCredits:function(){window.ironFrontAdminApi.addCredits(1000000);$('adminStatus').textContent='1,000,000 CREDITS ADDED.'},
+  adminRecovery:function(){window.ironFrontAdminApi.recover();$('adminStatus').textContent='PLAYER RECOVERED.'},
+  adminGodMode:function(){adminGodModeEnabled=!adminGodModeEnabled;window.ironFrontAdminApi.setGodMode(adminGodModeEnabled);button.textContent='INVULNERABILITY: '+(adminGodModeEnabled?'ON':'OFF');$('adminStatus').textContent='INVULNERABILITY '+(adminGodModeEnabled?'ON':'OFF')},
+  adminEquipPower:function(){const p=$('adminPowerSelect').value;if(window.ironFrontAdminApi.equipPower(p))$('adminStatus').textContent=p+' EQUIPPED. USE Q IN MATCH.'},
+  adminRefreshPlayers:function(){const st=window.ironFrontAdminApi.getModerationState(),sel=$('adminModerationPlayerSelect');sel.innerHTML='';st.players.forEach(p=>{const o=document.createElement('option');o.value=p.peerId;o.textContent=(p.name||'PLAYER')+' — '+p.peerId;sel.append(o)});if(!st.players.length){const o=document.createElement('option');o.value='';o.textContent='NO PLAYERS CONNECTED';sel.append(o)}$('adminModerationList').textContent='HOST: '+(st.isHost?'YES':'NO')+' | PLAYERS: '+st.players.length+' | BANNED: '+st.banned.join(', ')},
+  adminBanSelected:function(){const r=window.ironFrontAdminApi.banPlayer($('adminModerationPlayerSelect').value);$('adminStatus').textContent=r.message},
+  adminBanManual:function(){const f=$('adminBanPeerId'),r=window.ironFrontAdminApi.banPlayer(f.value);$('adminStatus').textContent=r.message},
+  adminUnbanManual:function(){const f=$('adminUnbanPeerId'),r=window.ironFrontAdminApi.unbanPlayer(f.value);$('adminStatus').textContent=r.message},
+  adminQuickBanButton:function(){const f=$('adminQuickBanPeerId'),r=window.ironFrontAdminApi.banPlayer(f.value);$('adminStatus').textContent=r.message},
+  adminLogout:function(){window.ironFrontAdminUnlocked=false;show('menu');$('adminLoginBox').classList.remove('hidden');$('adminControls').classList.add('hidden')}
+ };
+ if(!handlers[id])return;
+ event.preventDefault();event.stopImmediatePropagation();
+ try{handlers[id]()}catch(err){const status=$('adminStatus')||$('message');if(status)status.textContent='CONTROL ERROR: '+err.message;console.error(err)}
+},true);
+
 hud();
 $('waveAdVideo').onended=endWaveAd;$('waveAdVideo').onerror=()=>{};
 })();
