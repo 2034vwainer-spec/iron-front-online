@@ -115,7 +115,7 @@
 
   <div class="actions">
     <button id="accountButton">PLAYER ACCOUNT</button>
-    <button id="adminButton" class="admin-launch">ADMIN</button>
+    <button id="adminButton" class="admin-launch" type="button" onclick="window.ironFrontOpenAdmin && window.ironFrontOpenAdmin()">ADMIN</button>
     <button id="realStore" class="store-launch">PAID STORE · FAKE PIX</button>
     <button id="play" class="primary">DEPLOY →</button>
     <button id="onlinePlay">1V1 ONLINE</button>
@@ -345,7 +345,7 @@ window.addEventListener('error',function(e){var m=document.getElementById('messa
 window.addEventListener('unhandledrejection',function(e){var m=document.getElementById('message');if(m)m.textContent='GAME ERROR: '+(e.reason&&e.reason.message||e.reason||'operation failed');});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled){b.style.outline='2px solid #d5a847';setTimeout(function(){b.style.outline='';},350);}},true);
 </script>
-<script src="script.js?v=admin-access-screen-20261130-3"></script>
+<script src="script.js?v=admin-click-direct-20261130-4"></script>
 <script>
 window.ironFrontLoginComplete = false;
 /* Independent local player profile UI. Kept separate from the game controller. */
@@ -470,6 +470,54 @@ window.ironFrontLoginComplete = false;
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',recoverVisibleScreen,{once:true});
   else recoverVisibleScreen();
+})();
+</script>
+
+<script>
+(function(){
+  'use strict';
+  var ADMIN_PASSWORD='frost123456';
+  var unlocked=false;
+  var screenIds=['login','menu','account','admin','online','shop','game','bus','gameover'];
+  function showAdmin(){
+    screenIds.forEach(function(id){
+      var el=document.getElementById(id);
+      if(el) el.classList.toggle('hidden',id!=='admin');
+    });
+    var login=document.getElementById('adminLoginBox');
+    var controls=document.getElementById('adminControls');
+    var password=document.getElementById('adminPassword');
+    var status=document.getElementById('adminStatus');
+    if(login)login.classList.toggle('hidden',unlocked);
+    if(controls)controls.classList.toggle('hidden',!unlocked);
+    if(password){password.value='';if(!unlocked)password.focus();}
+    if(status)status.textContent=unlocked?'ADMIN SESSION ACTIVE.':'ENTER PASSWORD TO CONTINUE.';
+  }
+  window.ironFrontOpenAdmin=showAdmin;
+  document.addEventListener('click',function(event){
+    var target=event.target;
+    if(!target||!target.closest)return;
+    if(target.closest('#adminButton')){event.preventDefault();event.stopImmediatePropagation();showAdmin();return;}
+    if(target.closest('#adminBack')){event.preventDefault();event.stopImmediatePropagation();var admin=document.getElementById('admin');if(admin)admin.classList.add('hidden');var menu=document.getElementById('menu');if(menu)menu.classList.remove('hidden');return;}
+    if(target.closest('#adminLogout')){unlocked=false;showAdmin();return;}
+  },true);
+  document.addEventListener('submit',function(event){
+    if(!event.target||event.target.id!=='adminLoginForm')return;
+    event.preventDefault();event.stopImmediatePropagation();
+    var password=document.getElementById('adminPassword');
+    var status=document.getElementById('adminStatus');
+    var login=document.getElementById('adminLoginBox');
+    var controls=document.getElementById('adminControls');
+    if(password&&password.value===ADMIN_PASSWORD){
+      unlocked=true;
+      if(login)login.classList.add('hidden');
+      if(controls)controls.classList.remove('hidden');
+      if(status)status.textContent='ADMIN ACCESS GRANTED — ALL LOCAL TOOLS AVAILABLE.';
+    }else{
+      if(status)status.textContent='WRONG PASSWORD. ACCESS DENIED.';
+      if(password){password.value='';password.focus();}
+    }
+  },true);
 })();
 </script>
 </body>
