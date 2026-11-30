@@ -961,82 +961,9 @@ let threeEnemyModels=new Map(),threePlayerModels=new Map(),threeBoltModels=new M
 let threeMaterials=null,threeViewModel=null;
 
 function initThreeRenderer(){
-  if(threeRenderer)return true;
-  if(threeInitAttempted)return false;
-  threeInitAttempted=true;
-  if(!window.THREE||!window.THREE.WebGLRenderer)return false;
-  try{
-    const T=window.THREE;
-    threeWrapper=document.createElement('div');
-    threeWrapper.className='three-viewport';
-    canvas.parentNode.insertBefore(threeWrapper,canvas);
-    threeWrapper.appendChild(canvas);
-
-    const glCanvas=document.createElement('canvas');
-    glCanvas.className='three-webgl';
-    glCanvas.setAttribute('aria-label','IRON FRONT three-dimensional game view');
-    threeWrapper.appendChild(glCanvas);
-
-    threeHudCanvas=document.createElement('canvas');
-    threeHudCanvas.className='three-hud';
-    threeHudCanvas.width=900;
-    threeHudCanvas.height=520;
-    threeWrapper.appendChild(threeHudCanvas);
-    threeHudCtx=threeHudCanvas.getContext('2d');
-
-    canvas.classList.add('three-input-surface');
-    threeRenderer=new T.WebGLRenderer({canvas:glCanvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-    threeRenderer.setPixelRatio(Math.min(1.6,window.devicePixelRatio||1));
-    threeRenderer.shadowMap.enabled=true;
-    threeRenderer.shadowMap.type=T.PCFSoftShadowMap;
-    threeRenderer.outputColorSpace=T.SRGBColorSpace;
-    threeRenderer.toneMapping=T.ACESFilmicToneMapping;
-    threeRenderer.toneMappingExposure=1.12;
-
-    threeScene=new T.Scene();
-    threeScene.background=new T.Color('#83928a');
-    threeScene.fog=new T.Fog('#a5aaa0',17,34);
-    threeCamera=new T.PerspectiveCamera(74,900/520,.06,90);
-    threeCamera.rotation.order='YXZ';
-    threeScene.add(threeCamera);
-
-    const hemi=new T.HemisphereLight('#dce8e1','#3b4438',1.55);
-    threeScene.add(hemi);
-    const ambient=new T.AmbientLight('#a3b0a1',.28);
-    threeScene.add(ambient);
-    const sun=new T.DirectionalLight('#fff0d0',2.15);
-    sun.position.set(5,14,24);
-    sun.target.position.set(12,0,12);
-    sun.castShadow=true;
-    sun.shadow.mapSize.set(1536,1536);
-    sun.shadow.camera.left=-17;sun.shadow.camera.right=17;
-    sun.shadow.camera.top=17;sun.shadow.camera.bottom=-17;
-    sun.shadow.camera.near=.5;sun.shadow.camera.far=45;
-    sun.shadow.bias=-.00025;
-    sun.shadow.normalBias=.025;
-    threeScene.add(sun);
-    threeScene.add(sun.target);
-
-    threeMaterials=createThreeMaterials();
-    createThreeViewModel();
-    resizeThreeRenderer();
-    window.addEventListener('resize',resizeThreeRenderer,{passive:true});
-    return true;
-  }catch(error){
-    console.warn('IRON FRONT 3D renderer could not start:',error);
-    if(threeRenderer){try{threeRenderer.dispose()}catch(e){}}
-    threeRenderer=null;
-    if(canvas.classList.contains('three-input-surface')){
-      canvas.classList.remove('three-input-surface');
-      canvas.removeAttribute('style');
-    }
-    if(threeWrapper&&threeWrapper.parentNode){
-      threeWrapper.parentNode.insertBefore(canvas,threeWrapper);
-      threeWrapper.remove();
-    }
-    threeWrapper=null;threeHudCanvas=null;threeHudCtx=null;threeScene=null;threeCamera=null;
-    return false;
-  }
+  // The WebGL scene is temporarily disabled so the established 2D game view
+  // stays visible and playable on this browser while the 3D renderer is repaired.
+  return false;
 }
 
 function resizeThreeRenderer(){
