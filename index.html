@@ -20,6 +20,11 @@
     .admin-status-row{display:flex;align-items:center;gap:10px;color:var(--gold);font-size:11px;letter-spacing:1px}
     .admin-status-dot{width:8px;height:8px;border-radius:50%;background:#73c98a;box-shadow:0 0 12px #73c98a}
     .admin-footer-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}
+    .admin-quick-ban-tool label{display:block;color:var(--gold);font-size:10px;font-weight:700;letter-spacing:1.5px;margin:10px 0 6px}
+    .admin-quick-ban-row{display:flex;gap:8px;flex-wrap:wrap}
+    .admin-quick-ban-row input{flex:1;min-width:150px;background:#0a1216;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:11px;font:600 11px 'Roboto Mono',monospace}
+    .admin-quick-ban-row button{white-space:nowrap}
+
     @media(max-width:640px){.top{align-items:flex-start;gap:12px;flex-direction:column}.header-actions{justify-content:flex-start}}
   </style>
 </head>
@@ -183,6 +188,16 @@
         <h3>INVULNERABILITY</h3>
         <p>Toggle damage protection for your local player in offline matches.</p>
         <button id="adminGodMode" type="button">INVULNERABILITY: OFF</button>
+      </article>
+      <article class="admin-tool admin-quick-ban-tool">
+        <span class="eyebrow">PLAYER MODERATION</span>
+        <h3>BAN A PLAYER</h3>
+        <p>Enter the player's exact Peer ID. You must be hosting the online room.</p>
+        <label for="adminQuickBanPeerId">PLAYER PEER ID</label>
+        <div class="admin-quick-ban-row">
+          <input id="adminQuickBanPeerId" type="text" autocomplete="off" placeholder="Paste player Peer ID">
+          <button id="adminQuickBanButton" class="primary" type="button">BAN PLAYER</button>
+        </div>
       </article>
     </div>
     <article class="admin-tool admin-powers-tool">
@@ -409,7 +424,7 @@ window.addEventListener('error',function(e){var m=document.getElementById('messa
 window.addEventListener('unhandledrejection',function(e){var m=document.getElementById('message');if(m)m.textContent='GAME ERROR: '+(e.reason&&e.reason.message||e.reason||'operation failed');});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled){b.style.outline='2px solid #d5a847';setTimeout(function(){b.style.outline='';},350);}},true);
 </script>
-script.js?v=moderation-ban-20261130-15></script>
+<script src="script.js?v=admin-tools-fixed-20261130-1"></script>
 <script>
 window.ironFrontLoginComplete = false;
 /* Independent local player profile UI. Kept separate from the game controller. */
@@ -476,6 +491,15 @@ window.ironFrontLoginComplete = false;
   function adminGetSave(){try{return JSON.parse(localStorage.getItem('ironfront-save-v1')||'{}')}catch(e){return {}}}
   function adminSave(data){localStorage.setItem('ironfront-save-v1',JSON.stringify(data));}
   function adminNeedAccess(){if(!window.ironFrontAdminUnlocked){$('adminStatus').textContent='ADMIN ACCESS REQUIRED.';return false;}return true;}
+  $('adminQuickBanButton').addEventListener('click',function(){
+    if(!adminNeedAccess())return;
+    const field=$('adminQuickBanPeerId');
+    const api=window.ironFrontAdminApi;
+    const result=api?api.banPlayer(field.value):{ok:false,message:'MODERATION SERVICE NOT READY.'};
+    $('adminStatus').textContent=result.message;
+    if(result.ok)field.value='';
+    if(typeof adminRefreshModeration==='function')adminRefreshModeration();
+  });
   $('adminUnlockAll').addEventListener('click',function(){
     if(!adminNeedAccess())return;
     const data=adminGetSave();
