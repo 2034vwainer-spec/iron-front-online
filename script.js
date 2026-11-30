@@ -1786,33 +1786,203 @@ function render(){
   ctx.strokeStyle='#f4e7c5';ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(438,horizon);ctx.lineTo(462,horizon);ctx.moveTo(450,horizon-12);ctx.lineTo(450,horizon+12);ctx.stroke();
   if(mode==='BATTLE ROYALE'){
-    // Third-person-style player avatar, backpack and held blaster.
-    const bob=Math.sin(footstepPhase)*3;
-    ctx.save();ctx.translate(450+cameraKick*5,520+bob);
-    ctx.fillStyle='#0a100e88';ctx.beginPath();ctx.ellipse(0,-5,61,12,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#202c29';ctx.fillRect(-31,-93,20,75);ctx.fillRect(11,-93,20,75);
-    ctx.fillStyle='#52644f';ctx.fillRect(-35,-101,27,57);ctx.fillRect(8,-101,27,57);
-    ctx.fillStyle='#263b35';ctx.fillRect(-39,-164,78,75);
-    ctx.fillStyle='#536b5c';ctx.fillRect(-34,-160,68,58);
-    ctx.fillStyle='#182820';ctx.fillRect(-47,-155,15,55);ctx.fillRect(32,-155,15,55);
-    ctx.fillStyle='#b49b7d';ctx.beginPath();ctx.arc(0,-181,20,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#202c29';ctx.beginPath();ctx.arc(0,-188,21,Math.PI,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#17231e';ctx.fillRect(-23,-147,46,7);
-    if(knifeSelected){
-      // Clearly visible utility knife in the existing hand; arm/hand shape stays unchanged.
-      ctx.save();ctx.translate(48,-151);ctx.rotate(-.18);
-      ctx.fillStyle='#4b3928';ctx.fillRect(0,-4,27,11);
-      ctx.fillStyle='#b99a70';ctx.fillRect(4,-5,3,13);ctx.fillRect(21,-5,3,13);
-      ctx.fillStyle='#cbd4d1';ctx.beginPath();ctx.moveTo(25,-5);ctx.lineTo(70,-14);ctx.lineTo(59,1);ctx.lineTo(25,7);ctx.closePath();ctx.fill();
-      ctx.strokeStyle='#f5f7e9';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(29,-3);ctx.lineTo(64,-11);ctx.stroke();
-      ctx.strokeStyle='#6c7770';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(30,4);ctx.lineTo(59,1);ctx.stroke();ctx.restore();
-    }else{
-      ctx.fillStyle='#273b32';ctx.fillRect(21,-145,46,10);ctx.fillStyle='#89917b';ctx.fillRect(54,-149,37,5);
+    // Detailed third-person field operator. This is the active 2D avatar used by Battle Royale.
+    const bob=Math.sin(footstepPhase)*2.4;
+    ctx.save();
+    ctx.translate(450+cameraKick*5,520+bob);
+    ctx.lineJoin='round';
+    ctx.lineCap='round';
+
+    // Ground contact and soft cast shadow.
+    const shadow=ctx.createRadialGradient(0,-5,5,0,-5,68);
+    shadow.addColorStop(0,'rgba(3,8,7,.58)');
+    shadow.addColorStop(1,'rgba(3,8,7,0)');
+    ctx.fillStyle=shadow;ctx.beginPath();ctx.ellipse(0,-5,70,16,0,0,Math.PI*2);ctx.fill();
+
+    // Cargo trousers: shaped legs, cloth panels and natural highlights.
+    const trouser=ctx.createLinearGradient(-42,-95,45,-18);
+    trouser.addColorStop(0,'#71816a');trouser.addColorStop(.34,'#4e634f');
+    trouser.addColorStop(.72,'#34483b');trouser.addColorStop(1,'#1b2a24');
+    ctx.fillStyle=trouser;ctx.strokeStyle='#17231d';ctx.lineWidth=3;
+    ctx.beginPath();
+    ctx.moveTo(-31,-111);ctx.quadraticCurveTo(-39,-91,-34,-66);
+    ctx.lineTo(-30,-29);ctx.quadraticCurveTo(-28,-20,-13,-22);
+    ctx.lineTo(-7,-72);ctx.lineTo(7,-72);ctx.lineTo(13,-22);
+    ctx.quadraticCurveTo(29,-19,32,-29);ctx.lineTo(35,-69);
+    ctx.quadraticCurveTo(40,-94,29,-111);ctx.closePath();ctx.fill();ctx.stroke();
+
+    // Fabric highlights, seams and cargo pockets.
+    ctx.strokeStyle='rgba(191,202,167,.32)';ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(-27,-101);ctx.quadraticCurveTo(-21,-77,-24,-38);
+    ctx.moveTo(27,-101);ctx.quadraticCurveTo(21,-77,24,-38);
+    ctx.moveTo(-6,-83);ctx.lineTo(-10,-34);
+    ctx.moveTo(7,-83);ctx.lineTo(11,-34);ctx.stroke();
+    ctx.fillStyle='#293b30';ctx.strokeStyle='#849078';ctx.lineWidth=1.2;
+    [[-31,-75],[18,-75]].forEach(([x,y])=>{
+      ctx.beginPath();ctx.roundRect(x,y,14,21,3);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#66745a';ctx.fillRect(x+2,y+3,10,3);
+      ctx.fillStyle='#293b30';
+    });
+    // Reinforced knee pads.
+    [-19,19].forEach(x=>{
+      const g=ctx.createLinearGradient(x-9,-59,x+9,-43);
+      g.addColorStop(0,'#87917a');g.addColorStop(.45,'#465647');g.addColorStop(1,'#202d26');
+      ctx.fillStyle=g;ctx.strokeStyle='#17231d';ctx.lineWidth=2;
+      ctx.beginPath();ctx.roundRect(x-10,-60,20,17,5);ctx.fill();ctx.stroke();
+      ctx.strokeStyle='rgba(198,205,174,.35)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(x-6,-55);ctx.lineTo(x+6,-55);ctx.stroke();
+    });
+
+    // Combat boots with toe caps, soles, laces and ankle collars.
+    [-20,20].forEach(x=>{
+      ctx.fillStyle='#111a16';ctx.beginPath();ctx.roundRect(x-12,-31,25,12,4);ctx.fill();
+      const boot=ctx.createLinearGradient(x-10,-28,x+12,-3);
+      boot.addColorStop(0,'#586052');boot.addColorStop(.42,'#29362e');boot.addColorStop(1,'#101915');
+      ctx.fillStyle=boot;ctx.strokeStyle='#0a100d';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(x-10,-31);ctx.lineTo(x+9,-31);ctx.lineTo(x+13,-9);
+      ctx.quadraticCurveTo(x+12,-3,x+4,-3);ctx.lineTo(x-13,-5);
+      ctx.quadraticCurveTo(x-17,-10,x-10,-31);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.strokeStyle='#a0a58b';ctx.lineWidth=1;
+      for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(x-6+k*3,-25+k*4);ctx.lineTo(x+5+k*2,-23+k*4);ctx.stroke()}
+      ctx.fillStyle='#090f0c';ctx.fillRect(x-14,-5,29,4);
+      ctx.strokeStyle='rgba(190,198,171,.3)';ctx.beginPath();ctx.moveTo(x-8,-12);ctx.lineTo(x+8,-12);ctx.stroke();
+    });
+
+    // Backpack behind the operator: padded body, side pouches, straps and buckles.
+    const pack=ctx.createLinearGradient(-32,-183,34,-112);
+    pack.addColorStop(0,'#788065');pack.addColorStop(.28,'#4c5e4a');
+    pack.addColorStop(.75,'#2d4035');pack.addColorStop(1,'#182720');
+    ctx.fillStyle=pack;ctx.strokeStyle='#101a15';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(-25,-180);ctx.quadraticCurveTo(-34,-177,-34,-164);
+    ctx.lineTo(-32,-121);ctx.quadraticCurveTo(-30,-113,-20,-112);
+    ctx.lineTo(21,-112);ctx.quadraticCurveTo(33,-114,33,-125);
+    ctx.lineTo(31,-166);ctx.quadraticCurveTo(28,-180,17,-182);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#35483a';ctx.beginPath();ctx.roundRect(-26,-169,52,42,7);ctx.fill();
+    ctx.fillStyle='#68745a';ctx.beginPath();ctx.roundRect(-19,-176,38,17,5);ctx.fill();
+    ctx.strokeStyle='rgba(194,201,166,.4)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(-23,-163);ctx.lineTo(23,-163);ctx.moveTo(-20,-126);ctx.lineTo(20,-126);ctx.stroke();
+    [-1,1].forEach(side=>{
+      ctx.fillStyle='#293a30';ctx.beginPath();ctx.roundRect(side*27-5,-157,11,29,4);ctx.fill();
+      ctx.strokeStyle='#849078';ctx.lineWidth=1;ctx.stroke();
+      ctx.fillStyle='#9b9d7b';ctx.fillRect(side*27-2,-149,5,3);
+    });
+    ctx.fillStyle='#17251e';ctx.fillRect(-7,-183,14,8);
+    ctx.fillStyle='#a7a787';ctx.fillRect(-5,-181,10,2);
+
+    // Upper body and shaped field jacket.
+    const jacket=ctx.createLinearGradient(-48,-197,52,-105);
+    jacket.addColorStop(0,'#65765f');jacket.addColorStop(.22,'#4f654f');
+    jacket.addColorStop(.56,'#344b3c');jacket.addColorStop(.86,'#26382e');jacket.addColorStop(1,'#17251e');
+    ctx.fillStyle=jacket;ctx.strokeStyle='#111b15';ctx.lineWidth=3;
+    ctx.beginPath();
+    ctx.moveTo(-27,-190);ctx.quadraticCurveTo(-38,-184,-43,-169);
+    ctx.lineTo(-39,-132);ctx.quadraticCurveTo(-35,-117,-25,-111);
+    ctx.lineTo(25,-111);ctx.quadraticCurveTo(37,-117,40,-133);
+    ctx.lineTo(43,-169);ctx.quadraticCurveTo(37,-185,26,-190);
+    ctx.quadraticCurveTo(0,-201,-27,-190);ctx.closePath();ctx.fill();ctx.stroke();
+
+    // Sleeves and articulated elbows, with visible cloth folds.
+    const sleeve=ctx.createLinearGradient(-55,-183,58,-123);
+    sleeve.addColorStop(0,'#78846a');sleeve.addColorStop(.35,'#4a604a');sleeve.addColorStop(1,'#1d2c24');
+    ctx.strokeStyle='#111a14';ctx.lineWidth=17;
+    ctx.beginPath();ctx.moveTo(-32,-177);ctx.quadraticCurveTo(-47,-168,-48,-147);ctx.lineTo(-42,-124);
+    ctx.moveTo(32,-177);ctx.quadraticCurveTo(46,-167,48,-151);ctx.lineTo(52,-139);ctx.stroke();
+    ctx.strokeStyle=sleeve;ctx.lineWidth=12;ctx.stroke();
+    ctx.strokeStyle='rgba(195,203,170,.38)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(-42,-163);ctx.lineTo(-48,-146);ctx.moveTo(-40,-139);ctx.lineTo(-35,-130);
+    ctx.moveTo(40,-164);ctx.lineTo(47,-150);ctx.moveTo(45,-145);ctx.lineTo(50,-137);ctx.stroke();
+    // Elbow pads and wrist guards.
+    [-47,49].forEach((x,idx)=>{
+      ctx.fillStyle='#26382e';ctx.strokeStyle='#9aa184';ctx.lineWidth=1.2;
+      ctx.beginPath();ctx.roundRect(x-6,-151,12,14,4);ctx.fill();ctx.stroke();
+    });
+
+    // Armoured carrier over jacket, with padded panels and stitching.
+    const carrier=ctx.createLinearGradient(-34,-183,35,-111);
+    carrier.addColorStop(0,'#718066');carrier.addColorStop(.24,'#52664d');
+    carrier.addColorStop(.65,'#354b3a');carrier.addColorStop(1,'#202f27');
+    ctx.fillStyle=carrier;ctx.strokeStyle='#152119';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(-26,-183);ctx.lineTo(26,-183);ctx.quadraticCurveTo(34,-178,33,-165);
+    ctx.lineTo(29,-119);ctx.quadraticCurveTo(0,-108,-29,-119);ctx.lineTo(-33,-165);
+    ctx.quadraticCurveTo(-34,-178,-26,-183);ctx.closePath();ctx.fill();ctx.stroke();
+    // Rear armour plates, seams and MOLLE webbing.
+    ctx.fillStyle='rgba(16,27,21,.42)';ctx.beginPath();ctx.roundRect(-22,-171,44,39,5);ctx.fill();
+    ctx.strokeStyle='rgba(193,203,164,.42)';ctx.lineWidth=1.3;
+    for(let row=0;row<4;row++){
+      const yy=-166+row*8;
+      ctx.beginPath();ctx.moveTo(-20,yy);ctx.lineTo(20,yy);ctx.stroke();
     }
-    if(now<muzzleFlashUntil&&!knifeSelected){ctx.fillStyle='#f8d58a';ctx.beginPath();ctx.moveTo(88,-151);ctx.lineTo(125,-169);ctx.lineTo(113,-146);ctx.lineTo(134,-132);ctx.lineTo(95,-137);ctx.closePath();ctx.fill()}
+    [-1,1].forEach(side=>{
+      ctx.strokeStyle='#9ca587';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(side*22,-181);ctx.lineTo(side*13,-126);ctx.stroke();
+      ctx.strokeStyle='#26372d';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(side*22,-181);ctx.lineTo(side*13,-126);ctx.stroke();
+      ctx.fillStyle='#b0ad88';ctx.fillRect(side*17-2,-151,5,6);
+    });
+    // Utility pouches and radio on the belt.
+    for(let n=0;n<3;n++){
+      const x=-19+n*19;
+      ctx.fillStyle=n===1?'#4d5d45':'#273a30';ctx.strokeStyle='#9ba387';ctx.lineWidth=1;
+      ctx.beginPath();ctx.roundRect(x,-125,16,13,2);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#a7a587';ctx.fillRect(x+5,-122,6,2);
+    }
+    ctx.fillStyle='#111b15';ctx.fillRect(-28,-112,56,8);
+    ctx.fillStyle='#a6a184';ctx.fillRect(-5,-112,10,8);
+    ctx.fillStyle='#24372c';ctx.fillRect(-9,-110,18,4);
+
+    // Neck, helmet shell, padded rim and headset viewed from behind.
+    ctx.fillStyle='#a18c70';ctx.beginPath();ctx.roundRect(-10,-202,20,18,5);ctx.fill();
+    const helmet=ctx.createLinearGradient(-25,-247,24,-195);
+    helmet.addColorStop(0,'#849078');helmet.addColorStop(.22,'#53634e');
+    helmet.addColorStop(.64,'#2b3c31');helmet.addColorStop(1,'#111c17');
+    ctx.fillStyle=helmet;ctx.strokeStyle='#101914';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(-23,-221);ctx.quadraticCurveTo(-24,-246,0,-248);
+    ctx.quadraticCurveTo(24,-246,23,-221);ctx.lineTo(20,-204);
+    ctx.quadraticCurveTo(0,-194,-20,-204);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.strokeStyle='rgba(196,205,170,.64)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(-19,-226);ctx.quadraticCurveTo(0,-243,19,-226);ctx.stroke();
+    ctx.fillStyle='#18261f';ctx.beginPath();ctx.roundRect(-23,-217,46,8,4);ctx.fill();
+    ctx.fillStyle='#849078';ctx.fillRect(-19,-214,38,2);
+    [-1,1].forEach(side=>{
+      ctx.fillStyle='#1a2922';ctx.beginPath();ctx.roundRect(side*19-5,-220,10,19,4);ctx.fill();
+      ctx.fillStyle='#9aa386';ctx.beginPath();ctx.arc(side*19,-211,3.5,0,Math.PI*2);ctx.fill();
+    });
+    ctx.fillStyle='#26372d';ctx.beginPath();ctx.roundRect(-8,-203,16,5,2);ctx.fill();
+
+    // Right hand gripping the selected item; keep the existing knife/firearm switch.
+    ctx.fillStyle='#17231c';ctx.beginPath();ctx.roundRect(42,-143,18,14,5);ctx.fill();
+    ctx.fillStyle='#66765a';ctx.beginPath();ctx.roundRect(45,-142,12,8,3);ctx.fill();
+    if(knifeSelected){
+      ctx.save();ctx.translate(52,-150);ctx.rotate(-.18);
+      const handle=ctx.createLinearGradient(0,0,28,0);handle.addColorStop(0,'#282c27');handle.addColorStop(.5,'#795b3a');handle.addColorStop(1,'#30291f');
+      ctx.fillStyle=handle;ctx.beginPath();ctx.roundRect(0,-3,28,12,3);ctx.fill();
+      ctx.fillStyle='#b99a70';ctx.fillRect(5,-4,3,14);ctx.fillRect(22,-4,3,14);
+      const blade=ctx.createLinearGradient(24,-12,72,8);blade.addColorStop(0,'#eef1e8');blade.addColorStop(.45,'#9ba9a5');blade.addColorStop(1,'#4d5b5d');
+      ctx.fillStyle=blade;ctx.beginPath();ctx.moveTo(25,-4);ctx.lineTo(72,-14);ctx.lineTo(60,3);ctx.lineTo(25,8);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#f5f7e9';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(29,-2);ctx.lineTo(64,-11);ctx.stroke();
+      ctx.restore();
+    }else{
+      // Stylized fictional in-game energy weapon, drawn as a visual prop only.
+      ctx.save();ctx.translate(48,-146);ctx.rotate(-.025);
+      const weapon=ctx.createLinearGradient(0,-12,0,18);weapon.addColorStop(0,'#879284');weapon.addColorStop(.35,'#3a4b40');weapon.addColorStop(1,'#111a15');
+      ctx.fillStyle='#0a100d';ctx.beginPath();ctx.roundRect(-14,-10,89,20,4);ctx.fill();
+      ctx.fillStyle=weapon;ctx.beginPath();ctx.roundRect(-11,-9,78,15,3);ctx.fill();
+      ctx.fillStyle='#18251e';ctx.fillRect(-5,-14,39,5);
+      ctx.fillStyle='#9ba58a';ctx.fillRect(44,-6,21,3);
+      ctx.fillStyle='#17221c';ctx.fillRect(4,5,14,14);
+      ctx.fillStyle='#a3b4a1';ctx.fillRect(58,-4,14,7);
+      ctx.fillStyle='#79e5d5';ctx.shadowBlur=8;ctx.shadowColor='#50ddc9';
+      ctx.beginPath();ctx.arc(73,0,4,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+      ctx.restore();
+    }
+    if(now<muzzleFlashUntil&&!knifeSelected){
+      ctx.fillStyle='#f8d58a';ctx.beginPath();ctx.moveTo(123,-148);ctx.lineTo(148,-160);
+      ctx.lineTo(140,-143);ctx.lineTo(153,-132);ctx.lineTo(126,-135);ctx.closePath();ctx.fill();
+    }
     ctx.restore();
   }else{
-    // First-person field viewmodel with layered materials, handguard, optic and gloves.
+ // First-person field viewmodel with layered materials, handguard, optic and gloves.
     ctx.save();
     ctx.translate(450+cameraKick*8,520+Math.sin(footstepPhase)*2);
     if(knifeSelected){
