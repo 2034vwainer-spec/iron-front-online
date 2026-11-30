@@ -115,6 +115,7 @@
 
   <div class="actions">
     <button id="accountButton">PLAYER ACCOUNT</button>
+    <button id="adminButton" class="admin-launch">ADMIN</button>
     <button id="realStore" class="store-launch">PAID STORE · FAKE PIX</button>
     <button id="play" class="primary">DEPLOY →</button>
     <button id="onlinePlay">1V1 ONLINE</button>
@@ -123,6 +124,55 @@
     <button id="armor">ARMOR SHOP</button>
   </div>
   <p class="footnote">WASD move · Mouse aim · Click to fire · R reload · Shift sprint</p>
+</section>
+
+<section id="admin" class="panel hidden">
+  <div class="section-head">
+    <div><p class="eyebrow">IRON FRONT / CONTROL ROOM</p><h2>ADMIN CONSOLE</h2></div>
+    <button id="adminBack" type="button">← BACK TO MENU</button>
+  </div>
+  <div id="adminLoginBox" class="admin-login-box">
+    <p class="muted">Enter the administrator password to open the control room.</p>
+    <form id="adminLoginForm" class="admin-login-form">
+      <label for="adminPassword">ADMIN PASSWORD</label>
+      <input id="adminPassword" type="password" autocomplete="off" maxlength="80" placeholder="Enter administrator password" required>
+      <button class="primary" type="submit">UNLOCK ADMIN ACCESS →</button>
+    </form>
+  </div>
+  <div id="adminControls" class="hidden">
+    <div class="admin-status-row"><span class="admin-status-dot"></span><b>ADMIN SESSION ACTIVE</b><span>LOCAL GAME CONTROL</span></div>
+    <p class="muted">Administrator tools for this browser session and this game save.</p>
+    <div class="admin-grid">
+      <article class="admin-tool">
+        <span class="eyebrow">INVENTORY</span>
+        <h3>UNLOCK EVERYTHING</h3>
+        <p>Unlock every current weapon, armor, knife, power and theme in the game.</p>
+        <button id="adminUnlockAll" class="primary" type="button">UNLOCK ALL ITEMS</button>
+      </article>
+      <article class="admin-tool">
+        <span class="eyebrow">GAME CREDITS</span>
+        <h3>ADD CREDITS</h3>
+        <p>Add one million game credits to the current local save.</p>
+        <button id="adminAddCredits" type="button">+ 1,000,000 CREDITS</button>
+      </article>
+      <article class="admin-tool">
+        <span class="eyebrow">PLAYER STATE</span>
+        <h3>FULL RECOVERY</h3>
+        <p>Restore health, armor and ammunition, including the defense base.</p>
+        <button id="adminRecovery" type="button">RESTORE PLAYER</button>
+      </article>
+      <article class="admin-tool">
+        <span class="eyebrow">MATCH SETTINGS</span>
+        <h3>INVULNERABILITY</h3>
+        <p>Toggle damage protection for your local player in offline matches.</p>
+        <button id="adminGodMode" type="button">INVULNERABILITY: OFF</button>
+      </article>
+    </div>
+    <div class="admin-footer-actions">
+      <p id="adminStatus" class="online-status" aria-live="polite">ADMIN CONTROLS READY.</p>
+      <button id="adminLogout" type="button">END ADMIN SESSION</button>
+    </div>
+  </div>
 </section>
 
 <section id="account" class="panel hidden">
