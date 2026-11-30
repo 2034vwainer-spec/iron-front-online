@@ -149,10 +149,29 @@ function getLocalPlayerName(){
   return 'PLAYER';
 }
 function getModerationState(){
-  const peers=[];
-  if(teamConnections instanceof Map)teamConnections.forEach((conn,id)=>{const m=conn&&conn.metadata||{};peers.push({peerId:id,name:m.playerName||teamPlayers[id]?.name||'PLAYER',connected:!!(conn&&conn.open)})});
-  if(!peers.length&&peerConn&&peerConn.peer){const m=peerConn.metadata||{};peers.push({peerId:peerConn.peer,name:m.playerName||remotePlayer?.name||'PLAYER',connected:!!peerConn.open})}
-  return {isHost:onlineRole==='host',roomCode:roomCodeValue||'',players:peers,banned:getBannedPeerIds()};
+  const byId=new Map();
+  const addConnection=(id,conn)=>{
+    const peerId=String(id||conn&&conn.peer||'').trim();
+    if(!peerId||!conn)return;
+    const metadata=conn.metadata||{};
+    const known=teamPlayers[peerId]||{};
+    const previous=byId.get(peerId)||{};
+    byId.set(peerId,{
+      peerId,
+      name:metadata.playerName||known.name||previous.name||'PLAYER',
+      connected:!!(conn.open||previous.connected)
+    });
+  };
+  if(teamConnections instanceof Map)teamConnections.forEach((conn,id)=>addConnection(id,conn));
+  if(peerConn&&peerConn.peer)addConnection(peerConn.peer,peerConn);
+  // PeerJS also keeps incoming/outgoing room connections in peer.connections.
+  // Read that collection as a fallback so a joining player is visible immediately.
+  if(peer&&peer.connections&&typeof peer.connections==='object'){
+    Object.entries(peer.connections).forEach(([id,items])=>{
+      (Array.isArray(items)?items:[items]).forEach(conn=>addConnection(id,conn));
+    });
+  }
+  return {isHost:onlineRole==='host',roomCode:roomCodeValue||'',players:[...byId.values()],banned:getBannedPeerIds()};
 }
 function banPeerById(id){
   const normalized=String(id||'').trim().toLowerCase();
