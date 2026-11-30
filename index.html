@@ -5,6 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IRON FRONT</title>
 <link rel="stylesheet" href="style.css?v=tactical-realism-20261130-2">
+
+  <style>
+    .header-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+    .admin-header-button{background:linear-gradient(180deg,#e2bd68,#b88632);border:1px solid #f0d58d;color:#17130a;font-weight:900;box-shadow:0 4px 16px #d5a84733}
+    .admin-header-button:hover{filter:brightness(1.12)}
+    #admin{min-height:260px}
+    .admin-login-box{max-width:520px;padding:20px;background:#0c1419;border:1px solid var(--line);border-radius:8px}
+    .admin-login-form{display:grid;gap:10px}
+    .admin-login-form label{color:var(--gold);font-size:10px;font-weight:700;letter-spacing:1.5px}
+    .admin-login-form input{width:100%}
+    .admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:18px}
+    .admin-tool{background:#0c1419;border:1px solid var(--line);border-radius:8px;padding:16px}
+    .admin-status-row{display:flex;align-items:center;gap:10px;color:var(--gold);font-size:11px;letter-spacing:1px}
+    .admin-status-dot{width:8px;height:8px;border-radius:50%;background:#73c98a;box-shadow:0 0 12px #73c98a}
+    .admin-footer-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}
+    @media(max-width:640px){.top{align-items:flex-start;gap:12px;flex-direction:column}.header-actions{justify-content:flex-start}}
+  </style>
 </head>
 <body>
 <main class="shell">
@@ -13,7 +30,7 @@
     <p class="eyebrow">TACTICAL COMBAT SIMULATION</p>
     <h1>IRON <span>FRONT</span></h1>
   </div>
-  <div class="wallet"><span class="player-badge">PLAYER <b id="playerLabel">GUEST</b></span> · CREDITS <b id="coins">0</b></div>
+  <div class="header-actions"><div class="wallet"><span class="player-badge">PLAYER <b id="playerLabel">GUEST</b></span> · CREDITS <b id="coins">0</b></div><button id="adminHeaderButton" class="admin-header-button" type="button" onclick="window.ironFrontOpenAdmin && window.ironFrontOpenAdmin()">ADMIN ACCESS</button></div>
 </header>
 
 <section id="login" class="panel login-panel">
@@ -345,7 +362,7 @@ window.addEventListener('error',function(e){var m=document.getElementById('messa
 window.addEventListener('unhandledrejection',function(e){var m=document.getElementById('message');if(m)m.textContent='GAME ERROR: '+(e.reason&&e.reason.message||e.reason||'operation failed');});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled){b.style.outline='2px solid #d5a847';setTimeout(function(){b.style.outline='';},350);}},true);
 </script>
-<script src="script.js?v=admin-click-direct-20261130-4"></script>
+<script src="script.js?v=admin-header-access-20261130-5"></script>
 <script>
 window.ironFrontLoginComplete = false;
 /* Independent local player profile UI. Kept separate from the game controller. */
