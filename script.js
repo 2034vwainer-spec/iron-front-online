@@ -308,7 +308,7 @@ function setupConnection(conn,role){
 }
 function createRoomAttempt(attempt=0){
   const code=Math.random().toString(36).slice(2,10).toUpperCase();
-  const peerId='ironfront-'+code.toLowerCase();
+  const peerId='ironfront-'+String(code||'').toLowerCase();
   onlineStatus('CONNECTING TO ONLINE SERVER...');
   try{peer=new Peer(peerId,peerConfig)}catch(err){onlineStatus('COULD NOT START ONLINE SERVICE. RELOAD THE PAGE.');return}
   const thisPeer=peer;
@@ -872,7 +872,7 @@ function finishReload(now){
 }
 $('reload').onclick=reload;
 
-window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='q'&&!e.repeat)activateEquippedPower();if(e.key.toLowerCase()==='r')reload();if(e.key.toLowerCase()==='1'&&!e.repeat){knifeSelected=true;mouseHeld=false;say('KNIFE SELECTED')}if(e.key.toLowerCase()==='2'&&!e.repeat){knifeSelected=false;mouseHeld=false;say('FIREARM SELECTED')}if(e.key.toLowerCase()==='e')useKnifeTool();if(e.key==='Escape'&&playing)$('pause').click()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+window.addEventListener('keydown',e=>{const key=typeof e.key==='string'?e.key.toLowerCase():'';if(!key)return;keys[key]=true;if(key==='q'&&!e.repeat)activateEquippedPower();if(key==='r')reload();if(key==='1'&&!e.repeat){knifeSelected=true;mouseHeld=false;say('KNIFE SELECTED')}if(key==='2'&&!e.repeat){knifeSelected=false;mouseHeld=false;say('FIREARM SELECTED')}if(key==='e')useKnifeTool();if(key==='escape'&&playing)$('pause').click()});window.addEventListener('keyup',e=>{const key=typeof e.key==='string'?e.key.toLowerCase():'';if(key)keys[key]=false});
 let lastMouseX=null;canvas.addEventListener('pointermove',e=>{let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*LOGICAL_WIDTH/r.width;if(lastMouseX!==null)player.a+=(x-lastMouseX)/LOGICAL_WIDTH*2.1;lastMouseX=x});canvas.addEventListener('pointerleave',()=>lastMouseX=null);
 canvas.addEventListener('pointerdown',e=>{const rect=canvas.getBoundingClientRect(),sx=LOGICAL_WIDTH/rect.width,sy=LOGICAL_HEIGHT/rect.height,cx=(e.clientX-rect.left)*sx,cy=(e.clientY-rect.top)*sy;if(mode==='BATTLE ROYALE'&&cx>=24&&cx<=78&&cy>=438&&cy<=496){e.preventDefault();knifeSelected=!knifeSelected;mouseHeld=false;say(knifeSelected?'KNIFE SELECTED':'FIREARM SELECTED');return}if(e.button===0||e.button===2){e.preventDefault();canvas.setPointerCapture(e.pointerId);mouseHeld=true;fire()}});
 window.addEventListener('pointerup',()=>mouseHeld=false);
