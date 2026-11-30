@@ -206,6 +206,30 @@
       </div>
       <p class="muted">New powers: PHASE, GRAVITY, STASIS, REPAIR, EMP and FORTIFY. Active powers use a cooldown.</p>
     </article>
+    <article class="admin-tool admin-moderation-tool">
+      <span class="eyebrow">MULTIPLAYER MODERATION</span>
+      <h3>KICK / BAN PLAYERS</h3>
+      <p>Room-host tool. Refresh the connected players list, select a player and ban their Peer ID from rooms hosted in this browser.</p>
+      <div class="admin-power-controls">
+        <select id="adminModerationPlayerSelect" aria-label="Connected players">
+          <option value="">NO CONNECTED PLAYERS FOUND</option>
+        </select>
+        <button id="adminRefreshPlayers" type="button">REFRESH PLAYERS</button>
+        <button id="adminBanSelected" type="button" class="primary">BAN SELECTED</button>
+      </div>
+      <label for="adminBanPeerId">BAN BY PLAYER PEER ID</label>
+      <div class="admin-power-controls">
+        <input id="adminBanPeerId" type="text" autocomplete="off" placeholder="Paste exact Peer ID">
+        <button id="adminBanManual" type="button">BAN ID</button>
+      </div>
+      <label for="adminUnbanPeerId">UNBAN PLAYER PEER ID</label>
+      <div class="admin-power-controls">
+        <input id="adminUnbanPeerId" type="text" autocomplete="off" placeholder="Paste exact Peer ID">
+        <button id="adminUnbanManual" type="button">UNBAN ID</button>
+      </div>
+      <p id="adminModerationList" class="muted" aria-live="polite">BAN LIST IS EMPTY ON THIS DEVICE.</p>
+      <p class="muted">Bans are stored on this host browser and block that Peer ID when it reconnects to rooms hosted here. They are not global account bans.</p>
+    </article>
     <div class="admin-footer-actions">
       <p id="adminStatus" class="online-status" aria-live="polite">ADMIN CONTROLS READY.</p>
       <button id="adminLogout" type="button">END ADMIN SESSION</button>
@@ -385,7 +409,7 @@ window.addEventListener('error',function(e){var m=document.getElementById('messa
 window.addEventListener('unhandledrejection',function(e){var m=document.getElementById('message');if(m)m.textContent='GAME ERROR: '+(e.reason&&e.reason.message||e.reason||'operation failed');});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled){b.style.outline='2px solid #d5a847';setTimeout(function(){b.style.outline='';},350);}},true);
 </script>
-script.js?v=admin-powers-final-20261130-13></script>
+script.js?v=moderation-ban-20261130-14></script>
 <script>
 window.ironFrontLoginComplete = false;
 /* Independent local player profile UI. Kept separate from the game controller. */
@@ -463,6 +487,38 @@ window.ironFrontLoginComplete = false;
   });
   $('adminAddCredits').addEventListener('click',function(){if(!adminNeedAccess())return;if(window.ironFrontAdminApi)window.ironFrontAdminApi.addCredits(1000000);$('adminStatus').textContent='1,000,000 CREDITS ADDED.';});
   $('adminRecovery').addEventListener('click',function(){if(!adminNeedAccess())return;if(window.ironFrontAdminApi)window.ironFrontAdminApi.recover();else try{localStorage.setItem('ironfront-admin-recovery-v1','1')}catch(e){}$('adminStatus').textContent='PLAYER AND BASE RESTORED.';});
+  function adminRefreshModeration(){
+    if(!adminNeedAccess())return;
+    const api=window.ironFrontAdminApi;
+    const select=$('adminModerationPlayerSelect');
+    const output=$('adminModerationList');
+    if(!api||!select){if(output)output.textContent='MODERATION SERVICE NOT READY.';return}
+    const state=api.getModerationState();
+    select.innerHTML='';
+    if(!state.isHost){
+      const opt=document.createElement('option');opt.value='';opt.textContent='HOST A ROOM TO MODERATE PLAYERS';select.append(opt);
+    }else if(!state.players.length){
+      const opt=document.createElement('option');opt.value='';opt.textContent='NO CONNECTED PLAYERS';select.append(opt);
+    }else{
+      state.players.forEach(p=>{const opt=document.createElement('option');opt.value=p.peerId;opt.textContent=p.peerId+(p.connected?' — CONNECTED':' — CONNECTING');select.append(opt)});
+    }
+    output.textContent='ROOM ROLE: '+(state.isHost?'HOST':'GUEST')+' · CONNECTED: '+state.players.length+' · BANNED ON THIS DEVICE: '+state.banned.length+(state.banned.length?'\n'+state.banned.join('\n'):'');
+  }
+  function adminBanId(id){
+    if(!adminNeedAccess())return;
+    const result=window.ironFrontAdminApi?window.ironFrontAdminApi.banPlayer(id):{ok:false,message:'MODERATION SERVICE NOT READY.'};
+    $('adminStatus').textContent=result.message;
+    adminRefreshModeration();
+  }
+  $('adminRefreshPlayers').addEventListener('click',adminRefreshModeration);
+  $('adminBanSelected').addEventListener('click',function(){adminBanId($('adminModerationPlayerSelect').value)});
+  $('adminBanManual').addEventListener('click',function(){const field=$('adminBanPeerId');adminBanId(field.value);if(field.value)field.value='';});
+  $('adminUnbanManual').addEventListener('click',function(){
+    if(!adminNeedAccess())return;
+    const field=$('adminUnbanPeerId');
+    const result=window.ironFrontAdminApi?window.ironFrontAdminApi.unbanPlayer(field.value):{ok:false,message:'MODERATION SERVICE NOT READY.'};
+    $('adminStatus').textContent=result.message;field.value='';adminRefreshModeration();
+  });
   $('adminEquipPower').addEventListener('click',function(){
     if(!adminNeedAccess())return;
     const power=$('adminPowerSelect').value;
