@@ -414,7 +414,7 @@ let owned=['PISTOL'];
 let storeOwned=[];
 let ownedPowers=[];
 let equippedPower='NONE';
-let powerCooldownUntil=0;
+let powerCooldownUntil=0,phaseUntil=0,gravityUntil=0;
 let equippedSkin={weapon:'DEFAULT',armor:'DEFAULT'};
 let equippedStoreTheme='DEFAULT';
 let equippedStoreKnife='DEFAULT';
@@ -442,13 +442,14 @@ function applyStoreTheme(){
 }
 
 const SAVE_KEY='ironfront-save-v1';
+const ADMIN_POWER_IDS=['AEGIS','OVERDRIVE','RAPID','MEDIC','PHASE','GRAVITY','STASIS','REPAIR'];
 function loadProgress(){
   try{const data=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');
     if(Number.isFinite(data.coins))coins=Math.max(0,data.coins);
     if(Array.isArray(data.owned))owned=[...new Set(['PISTOL',...data.owned])];
     if(Array.isArray(data.storeOwned))storeOwned=[...new Set(data.storeOwned)];
     if(Array.isArray(data.ownedPowers))ownedPowers=[...new Set(data.ownedPowers)];
-    if(typeof data.equippedPower==='string'&&['AEGIS','OVERDRIVE','RAPID','MEDIC'].includes(data.equippedPower))equippedPower=data.equippedPower;
+    if(typeof data.equippedPower==='string'&&ADMIN_POWER_IDS.includes(data.equippedPower))equippedPower=data.equippedPower;
     if(data.equippedSkin&&typeof data.equippedSkin==='object')equippedSkin={...equippedSkin,...data.equippedSkin};
     if(typeof data.equippedStoreTheme==='string'&&storeThemePresets[data.equippedStoreTheme])equippedStoreTheme=data.equippedStoreTheme;
     if(typeof data.equippedStoreKnife==='string')equippedStoreKnife=data.equippedStoreKnife;
@@ -459,6 +460,23 @@ function loadProgress(){
 function saveProgress(){
   try{localStorage.setItem(SAVE_KEY,JSON.stringify({coins,owned,storeOwned,ownedPowers,equippedPower,equippedSkin,equippedStoreTheme,equippedStoreKnife,armor,weapon}))}catch(e){}
 }
+
+window.ironFrontAdminApi={
+  grantAllPowers:function(){
+    ownedPowers=[...new Set([...ownedPowers,...ADMIN_POWER_IDS])];
+    if(!ADMIN_POWER_IDS.includes(equippedPower)||equippedPower==='NONE')equippedPower='GRAVITY';
+    saveProgress();hud();
+    return {powers:[...ownedPowers],equipped:equippedPower};
+  },
+  equipPower:function(power){
+    if(!ADMIN_POWER_IDS.includes(power))return false;
+    if(!ownedPowers.includes(power))ownedPowers.push(power);
+    equippedPower=power;powerCooldownUntil=0;saveProgress();hud();
+    if(playing)say(power+' EQUIPPED — PRESS Q TO ACTIVATE');
+    return true;
+  },
+  getState:function(){return {ownedPowers:[...ownedPowers],equippedPower:equippedPower,playing:playing};}
+};
 loadProgress();
 // One-time reset: restore the original dark-and-gold menu palette after the store theme test.
 try{
@@ -554,28 +572,33 @@ function activateEquippedPower(){
   if(knifeSelected&&equippedStoreKnife!=='DEFAULT'){
     const now=performance.now();
     if(now<knifePowerCooldownUntil){say('KNIFE POWER RECHARGING');return}
-    let target=null,best=9,chosen=null;
-    enemies.forEach(e=>{const d=Math.hypot(e.x-player.x,e.y-player.y),a=Math.atan2(e.y-player.y,e.x-player.x),diff=Math.abs(angleDiff(a,player.a));if(d<best&&diff<.24&&!blocked(player.x,player.y,e.x,e.y)){best=d;target=e}});
-    if(equippedStoreKnife==='CARBON'){
-      knifePowerCooldownUntil=now+12000;chosen='SHADOW SLASH';if(target){target.hp-=55;shotFx={until:now+220,target:{x:target.x,y:target.y}};}say(target?'SHADOW SLASH — 55 DAMAGE':'SHADOW SLASH FIRED');
-    }else if(equippedStoreKnife==='ARCTIC'){
-      knifePowerCooldownUntil=now+15000;chosen='FROST SHOT';if(target){target.hp-=40;target.speed*=.55;target.slowUntil=now+3500;shotFx={until:now+300,target:{x:target.x,y:target.y}};}say(target?'FROST SHOT — 40 DAMAGE + SLOW':'FROST SHOT FIRED');
-    }else if(equippedStoreKnife==='EMBER'){
-      knifePowerCooldownUntil=now+18000;chosen='PHOENIX FIRE';if(target){target.hp-=65;shotFx={until:now+350,target:{x:target.x,y:target.y}};}say(target?'PHOENIX FIRE — 65 DAMAGE':'PHOENIX FIRE FIRED');
-    }
-    if(target&&target.hp<=0){coins+=target.boss?500:100;enemies=enemies.filter(e=>e!==target);say(target.boss?'BOSS DEFEATED +500 CREDITS':'ENEMY DEFEATED +100 CREDITS');if(!enemies.length)beginNextWave();}
+    let target=null;
+    enemies.forEach(e=>{const d=Math.hypot(e.x-player.x,e.y-player.y),a=Math.atan2(e.y-player.y,e.x-player.x),diff=Math.abs(angleDiff(a,player.a));if(d<9&&diff<.24&&!blocked(player.x,player.y,e.x,e.y)&&(!target||d<Math.hypot(target.x-player.x,target.y-player.y)))target=e});
+    if(equippedStoreKnife==='CARBON'){knifePowerCooldownUntil=now+12000;if(target){target.hp-=55;shotFx={until:now+220,target:{x:target.x,y:target.y}};}say(target?'SHADOW SLASH — 55 DAMAGE':'SHADOW SLASH FIRED')}
+    else if(equippedStoreKnife==='ARCTIC'){knifePowerCooldownUntil=now+15000;if(target){target.hp-=40;target.speed*=.55;target.slowUntil=now+3500;shotFx={until:now+300,target:{x:target.x,y:target.y}};}say(target?'FROST SHOT — 40 DAMAGE + SLOW':'FROST SHOT FIRED')}
+    else if(equippedStoreKnife==='EMBER'){knifePowerCooldownUntil=now+18000;if(target){target.hp-=65;shotFx={until:now+350,target:{x:target.x,y:target.y}};}say(target?'PHOENIX FIRE — 65 DAMAGE':'PHOENIX FIRE FIRED')}
+    if(target&&target.hp<=0){coins+=target.boss?500:100;enemies=enemies.filter(e=>e!==target);say(target.boss?'BOSS DEFEATED +500 CREDITS':'ENEMY DEFEATED +100 CREDITS');if(!enemies.length)beginNextWave()}
     hud();return;
   }
+  const now=performance.now();
+  if(equippedPower==='AEGIS'){say('AEGIS ACTIVE — DAMAGE REDUCED BY 25%');return}
+  if(equippedPower==='OVERDRIVE'){say('OVERDRIVE ACTIVE — MOVE 22% FASTER');return}
+  if(equippedPower==='RAPID'){say('RAPID CHARGE ACTIVE — FIRE RATE BOOSTED');return}
+  if(now<powerCooldownUntil){say('POWER RECHARGING — '+Math.ceil((powerCooldownUntil-now)/1000)+'s');return}
   if(equippedPower==='MEDIC'){
-    const now=performance.now();
-    if(now<powerCooldownUntil){say('MEDIC PULSE RECHARGING');return}
     if(hp>=100){say('HEALTH IS ALREADY FULL');return}
-    hp=Math.min(100,hp+35);powerCooldownUntil=now+30000;hud();
-    say('MEDIC PULSE — +35 HEALTH');
-  }else if(equippedPower==='AEGIS')say('AEGIS FIELD ACTIVE — DAMAGE REDUCED');
-  else if(equippedPower==='OVERDRIVE')say('OVERDRIVE ACTIVE — MOVEMENT BOOSTED');
-  else if(equippedPower==='RAPID')say('RAPID CHARGE ACTIVE — HOLD FIRE TO REPEAT');
-  else say('NO POWER EQUIPPED');
+    hp=Math.min(100,hp+35);powerCooldownUntil=now+30000;say('MEDIC PULSE — +35 HEALTH');
+  }else if(equippedPower==='PHASE'){
+    phaseUntil=now+5000;powerCooldownUntil=now+25000;say('PHASE SHIELD — DAMAGE BLOCKED FOR 5 SECONDS');
+  }else if(equippedPower==='GRAVITY'){
+    gravityUntil=now+7000;powerCooldownUntil=now+28000;say('GRAVITY WAVE — HOSTILES SLOWED FOR 7 SECONDS');
+  }else if(equippedPower==='STASIS'){
+    enemies.forEach(e=>{e.stasisUntil=now+4000});
+    enemyBolts=[];powerCooldownUntil=now+32000;say('STASIS FIELD — HOSTILES PAUSED FOR 4 SECONDS');
+  }else if(equippedPower==='REPAIR'){
+    hp=Math.min(100,hp+50);baseHp=Math.min(100,baseHp+50);powerCooldownUntil=now+30000;say('REPAIR PULSE — PLAYER AND BASE RESTORED');
+  }else{say('NO POWER EQUIPPED — OPEN ADMIN AND EQUIP ONE')}
+  hud();
 }
 function show(id){if(id!=='login'&&id!=='admin'&&!window.ironFrontLoginComplete)id='login';['login','menu','admin','account','online','shop','game','bus','gameover'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='gameover'){$('gameover').classList.remove('hidden');$('gameover').scrollIntoView({block:'center',behavior:'instant'})}}
 function say(s){$('message').textContent=s}
@@ -583,6 +606,7 @@ function hud(){
   $('coins').textContent=coins;$('gameCoins').textContent=coins;$('level').textContent=level;
   $('hp').textContent=Math.max(0,Math.ceil(hp));$('ammo').textContent=ammo+'/∞';
   if($('enemyCount'))$('enemyCount').textContent=enemies.length;
+  if($('powerName'))$('powerName').textContent=equippedPower;
   if($('waveHeadline'))$('waveHeadline').textContent='WAVE '+level;
   if($('waveDetail')){
     const seconds=waveBreakUntil?Math.max(0,Math.ceil((waveBreakUntil-performance.now())/1000)):0;
@@ -871,6 +895,7 @@ function finishReload(now){
   }
 }
 $('reload').onclick=reload;
+if($('usePower'))$('usePower').onclick=activateEquippedPower;
 
 window.addEventListener('keydown',e=>{const key=typeof e.key==='string'?e.key.toLowerCase():'';if(!key)return;keys[key]=true;if(key==='q'&&!e.repeat)activateEquippedPower();if(key==='r')reload();if(key==='1'&&!e.repeat){knifeSelected=true;mouseHeld=false;say('KNIFE SELECTED')}if(key==='2'&&!e.repeat){knifeSelected=false;mouseHeld=false;say('FIREARM SELECTED')}if(key==='e')useKnifeTool();if(key==='escape'&&playing)$('pause').click()});window.addEventListener('keyup',e=>{const key=typeof e.key==='string'?e.key.toLowerCase():'';if(key)keys[key]=false});
 let lastMouseX=null;canvas.addEventListener('pointermove',e=>{let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*LOGICAL_WIDTH/r.width;if(lastMouseX!==null)player.a+=(x-lastMouseX)/LOGICAL_WIDTH*2.1;lastMouseX=x});canvas.addEventListener('pointerleave',()=>lastMouseX=null);
@@ -902,7 +927,7 @@ function fire(){
     }else say('TOO FAR — MOVE CLOSER');
     hud();return;
   }
-  if(reloadUntil>now||now-lastShot<gun().rate*(equippedPower==='RAPID'?.8:1))return;
+  if(reloadUntil>now||now-lastShot<gun().rate*(equippedPower==='RAPID'?.62:1))return;
   let target=null,best=Infinity;
   // Manual shot only: the crosshair direction must intersect the enemy's small on-screen hit area.
   enemies.forEach(e=>{
@@ -2223,11 +2248,11 @@ function useKnifeTool(){
   else{reserve+=35;say('SUPPLY OPENED: +35 AMMO')}
   brLoot.splice(nearest,1);
 }
-function update(dt){let speed=(mode==='BATTLE ROYALE'?3.8:2.8)*dt*(keys.shift?1.5:1)*(equippedPower==='OVERDRIVE'?1.22:1)*(knifeSelected&&equippedStoreKnife==='CARBON'&&performance.now()<knifePowerUntil?1.6:1),f=(keys.w?1:0)-(keys.s?1:0),s=(keys.d?1:0)-(keys.a?1:0);if(keys.arrowleft)player.a-=2.4*dt;if(keys.arrowright)player.a+=2.4*dt;let dx=(Math.cos(player.a)*f-Math.sin(player.a)*s)*speed,dy=(Math.sin(player.a)*f+Math.cos(player.a)*s)*speed;if(free(player.x+dx,player.y))player.x+=dx;if(free(player.x,player.y+dy))player.y+=dy;enemies.forEach(e=>{let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy);if(d>.75&&!blocked(e.x,e.y,player.x,player.y)){let nx=e.x+dx/d*e.speed*dt,ny=e.y+dy/d*e.speed*dt;if(free(nx,e.y,.14))e.x=nx;if(free(e.x,ny,.14))e.y=ny}if(d<.8&&Math.random()<dt*.7){let damage=Math.max(1,5*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage}if(d<11&&d>.9&&performance.now()>=e.nextShot&&!blocked(e.x,e.y,player.x,player.y)){const a=Math.atan2(player.y-e.y,player.x-e.x);enemyBolts.push({x:e.x,y:e.y,vx:Math.cos(a)*5.2,vy:Math.sin(a)*5.2,life:2.5});e.nextShot=performance.now()+(e.boss?1250:2050)+Math.random()*650}});enemyBolts=enemyBolts.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(wall(b.x,b.y)||b.life<=0)return false;if(Math.hypot(b.x-player.x,b.y-player.y)<.25){const damage=Math.max(2,8*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage;return false}return true});if(mode==='BATTLE ROYALE'){
+function update(dt){let speed=(mode==='BATTLE ROYALE'?3.8:2.8)*dt*(keys.shift?1.5:1)*(equippedPower==='OVERDRIVE'?1.22:1)*(knifeSelected&&equippedStoreKnife==='CARBON'&&performance.now()<knifePowerUntil?1.6:1),f=(keys.w?1:0)-(keys.s?1:0),s=(keys.d?1:0)-(keys.a?1:0);if(keys.arrowleft)player.a-=2.4*dt;if(keys.arrowright)player.a+=2.4*dt;let dx=(Math.cos(player.a)*f-Math.sin(player.a)*s)*speed,dy=(Math.sin(player.a)*f+Math.cos(player.a)*s)*speed;if(free(player.x+dx,player.y))player.x+=dx;if(free(player.x,player.y+dy))player.y+=dy;enemies.forEach(e=>{const now=performance.now();let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy);const stopped=now<(e.stasisUntil||0),slow=now<gravityUntil?.28:1;if(!stopped&&d>.75&&!blocked(e.x,e.y,player.x,player.y)){let step=e.speed*slow*dt,nx=e.x+dx/d*step,ny=e.y+dy/d*step;if(free(nx,e.y,.14))e.x=nx;if(free(e.x,ny,.14))e.y=ny}if(!stopped&&now>=phaseUntil&&d<.8&&Math.random()<dt*.7){let damage=Math.max(1,5*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage}if(!stopped&&d<11&&d>.9&&now>=e.nextShot&&!blocked(e.x,e.y,player.x,player.y)){const a=Math.atan2(player.y-e.y,player.x-e.x);enemyBolts.push({x:e.x,y:e.y,vx:Math.cos(a)*5.2,vy:Math.sin(a)*5.2,life:2.5});e.nextShot=now+(e.boss?1250:2050)+Math.random()*650}});enemyBolts=enemyBolts.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(wall(b.x,b.y)||b.life<=0)return false;if(Math.hypot(b.x-player.x,b.y-player.y)<.25){if(performance.now()>=phaseUntil){const damage=Math.max(2,8*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage;}return false}return true});if(mode==='BATTLE ROYALE'){
   const elapsed=Math.max(0,(performance.now()-brStartedAt)/1000);
   brZoneRadius=Math.max(3.1,10.8-Math.max(0,elapsed-8)*.12);
   const outside=Math.hypot(player.x-brZoneCenter.x,player.y-brZoneCenter.y)>brZoneRadius;
-  if(outside&&performance.now()-brLastZoneTick>=1000){hp=Math.max(0,hp-8);brLastZoneTick=performance.now();say('ZONE DAMAGE! YOU ARE OUTSIDE — RETURN TO THE SAFE CIRCLE!');}
+  if(outside&&performance.now()-brLastZoneTick>=1000){if(performance.now()>=phaseUntil)hp=Math.max(0,hp-8);brLastZoneTick=performance.now();say(performance.now()<phaseUntil?'PHASE SHIELD BLOCKED ZONE DAMAGE':'ZONE DAMAGE! YOU ARE OUTSIDE — RETURN TO THE SAFE CIRCLE!');}
   const nearDrop=brLoot.some(item=>Math.hypot(player.x-item.x,player.y-item.y)<2.1);
   if(nearDrop&&knifeSelected)say('SUPPLY NEARBY — PRESS E TO COLLECT');
   if(performance.now()>brDropUntil&&brDropUntil&&performance.now()-brDropUntil<80)say('LANDED — FIND LOOT AND STAY INSIDE THE SAFE ZONE');
