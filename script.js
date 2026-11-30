@@ -521,12 +521,14 @@ window.ironFrontAdminApi={
   grantAllPowers:function(){
     ownedPowers=[...new Set([...ownedPowers,...ADMIN_POWER_IDS])];
     owned=[...new Set([...owned,'PISTOL',...guns.map(item=>item.name)])];
+    const allStoreItems=['NEON','EMBER','FOREST','ROYAL','DESERT','ARCTIC','SUNSET','CYBER','MONO','OCEAN','PULSE_RIFLE','NOVA_BLASTER','ION_CANNON','ARC_CASTER','ENERGY_VEST','TITAN_EXO','PHASE_SUIT','KNIFE_CARBON','KNIFE_ARCTIC','KNIFE_EMBER',...ADMIN_POWER_IDS];
+    storeOwned=[...new Set([...storeOwned,...allStoreItems])];
     coins=Math.max(coins,999999999);
     equippedPower='GRAVITY';
     powerCooldownUntil=0;phaseUntil=0;gravityUntil=0;empUntil=0;fortifyUntil=0;
     saveProgress();hud();
-    if(playing)say('ALL ADMIN POWERS UNLOCKED — GRAVITY EQUIPPED');
-    return {powers:[...ownedPowers],equipped:equippedPower,coins:coins};
+    if(playing)say('ALL ITEMS AND ADMIN POWERS UNLOCKED — GRAVITY EQUIPPED');
+    return {powers:[...ownedPowers],items:[...storeOwned],equipped:equippedPower,coins:coins};
   },
   equipPower:function(power){
     if(!ADMIN_POWER_IDS.includes(power))return false;
@@ -537,7 +539,7 @@ window.ironFrontAdminApi={
   },
   addCredits:function(amount){const value=Math.max(0,Number(amount)||0);coins+=value;saveProgress();hud();return coins;},
   setGodMode:function(enabled){adminGodModeEnabled=!!enabled;if(playing)say('ADMIN INVULNERABILITY '+(adminGodModeEnabled?'ON':'OFF'));return adminGodModeEnabled;},
-  recover:function(){hp=100;baseHp=100;ammo=gun().clip;reserve=Math.max(reserve,gun().clip*3);saveProgress();hud();if(playing)say('ADMIN RECOVERY — PLAYER RESTORED');return true;},
+  recover:function(){hp=100;baseHp=100;armor=Math.max(armor,70);ammo=gun().clip;reserve=Math.max(reserve,gun().clip*3);saveProgress();hud();if(playing)say('ADMIN RECOVERY — PLAYER, ARMOR AND BASE RESTORED');return true;},
   banPlayer:function(peerId){return banPeerById(peerId);},
   unbanPlayer:function(peerId){return unbanPeerById(peerId);},
   getModerationState:function(){return getModerationState();},
