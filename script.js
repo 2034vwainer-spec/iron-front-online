@@ -159,10 +159,12 @@ function banPeerById(id){
     try{peerConn.close()}catch(e){}
     peerConn=null;onlineReady=false;remotePlayer=null;kicked=true;
   }
-  if(teamConnections.has(normalized)){
-    const conn=teamConnections.get(normalized);
+  let teamKey=null;
+  teamConnections.forEach((conn,key)=>{if(String(key).toLowerCase()===normalized)teamKey=key});
+  if(teamKey!==null){
+    const conn=teamConnections.get(teamKey);
     try{if(conn)conn.close()}catch(e){}
-    teamConnections.delete(normalized);delete teamPlayers[normalized];kicked=true;
+    teamConnections.delete(teamKey);delete teamPlayers[teamKey];kicked=true;
     teamBroadcast({type:'teamRoster',players:teamRoster()});
     if($('roomStatus'))$('roomStatus').textContent='Players: '+(teamConnections.size+1)+'/10';
   }
