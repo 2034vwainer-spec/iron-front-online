@@ -176,7 +176,7 @@
   async function signIn(event) {
     event.preventDefault();
     if (busy) return;
-    const email = $('loginEmail').value.trim().toLowerCase();
+    const email = String($('loginEmail')?.value || '').trim().toLowerCase();
     const password = $('loginPassword').value;
     if (!email || !password) {
       setStatus('ENTER YOUR EMAIL AND PASSWORD.', true);
@@ -221,7 +221,7 @@
     event.preventDefault();
     if (busy) return;
     const name = $('signupName').value.trim().replace(/\s+/g, ' ');
-    const email = $('signupEmail').value.trim().toLowerCase();
+    const email = String($('signupEmail')?.value || '').trim().toLowerCase();
     const password = $('signupPassword').value;
     const confirm = $('signupConfirm').value;
 
@@ -383,7 +383,7 @@
       return;
     }
     try { localStorage.setItem('ironfront-offline-player-v1', name); } catch (e) {}
-    const guest = { id: 'offline-' + name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16), user_metadata: { player_name: name }, offline: true };
+    const guest = { id: 'offline-' + String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16), user_metadata: { player_name: name }, offline: true };
     setAuthenticatedUser(guest);
     setStatus('OFFLINE GUEST MODE — ONLINE ACCOUNT NOT CONNECTED.', false);
   });
@@ -438,7 +438,7 @@
       const savedName = (() => { try { return localStorage.getItem('ironfront-offline-player-v1') || ''; } catch (e) { return ''; } })();
       if (savedName) {
         const returningPlayer = {
-          id: 'offline-' + savedName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16),
+          id: 'offline-' + String(savedName || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16),
           user_metadata: { player_name: savedName },
           offline: true
         };
