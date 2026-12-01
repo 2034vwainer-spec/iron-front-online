@@ -2407,7 +2407,7 @@ function showInterstitialAd(onDone, placementName='match-start'){
   overlay.innerHTML=`
     <div class="wave-ad-card if-promo-card if-planalto-card">
       <div class="if-promo-topline"><span>IRON FRONT / SPONSORED</span><span>PUBLICIDADE</span></div>
-      <video id="planaltoAdVideo" class="if-planalto-video" autoplay muted playsinline preload="auto" disablepictureinpicture controlslist="nodownload noplaybackrate nofullscreen" aria-label="Anúncio de 30 segundos da Planalto Transporte">
+      <video id="planaltoAdVideo" class="if-planalto-video" style="display:block;width:100%;max-height:340px;aspect-ratio:16/9;object-fit:contain;background:#050a0b;border:1px solid #647267;border-radius:7px;margin:18px 0" autoplay muted playsinline preload="auto" disablepictureinpicture controlslist="nodownload noplaybackrate nofullscreen" aria-label="Anúncio de 30 segundos da Planalto Transporte">
         <source src="planalto-ad.mp4" type="video/mp4">
         Seu navegador não conseguiu carregar o vídeo do anúncio.
       </video>
