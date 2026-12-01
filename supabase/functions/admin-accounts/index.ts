@@ -45,17 +45,26 @@ Deno.serve(async (req) => {
   });
 
   if (body.action === "list") {
-    const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    if (error) return respond({ error: "COULD_NOT_LIST_ACCOUNTS" }, 500);
-    const users = data.users.map((u) => ({
+    // Read every page so accounts are listed even when their owners are offline.
+    // Return only the player name and moderation metadata to the Admin interface.
+    const allUsers = [];
+    const perPage = 1000;
+    let page = 1;
+    while (true) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
+      if (error) return respond({ error: "COULD_NOT_LIST_ACCOUNTS" }, 500);
+      allUsers.push(...data.users);
+      if (data.users.length < perPage) break;
+      page += 1;
+    }
+    const users = allUsers.map((u) => ({
       id: u.id,
-      email: u.email ?? "",
       name: String(u.user_metadata?.player_name ?? "PLAYER").slice(0, 20),
       createdAt: u.created_at,
       lastSignInAt: u.last_sign_in_at ?? null,
       bannedUntil: u.banned_until ?? null,
     }));
-    return respond({ users });
+    return respond({ users, total: users.length });
   }
 
   if ((body.action === "ban" || body.action === "unban") && typeof body.userId === "string") {
