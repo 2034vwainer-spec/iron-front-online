@@ -819,3 +819,18 @@ button.primary:hover {
 .if-promo-card .wave-ad-countdown{margin:18px 0 0}
 .if-promo-card button{min-width:180px}
 @media(max-width:520px){.if-promo-topline{font-size:8px}.if-promo-side-tag{right:5%;font-size:9px}.if-promo-crate{width:46%;height:90px}}
+
+
+/* Planalto Transporte 30-second sponsored break */
+.if-planalto-card{max-width:760px!important}
+.if-transit-scene{height:clamp(165px,31vh,255px);margin:17px 0 14px;position:relative;overflow:hidden;border:1px solid #71827a;border-radius:8px;background:linear-gradient(180deg,#9ab7c3 0%,#d8d9c2 58%,#4b625c 59%,#273a35 100%)}
+.if-transit-sky{position:absolute;inset:0 0 38% 0;background:linear-gradient(180deg,#7fa7b8 0%,#c2d1ca 100%)}
+.if-transit-sun{position:absolute;width:95px;height:95px;right:13%;top:10%;border-radius:50%;background:radial-gradient(circle,#fff1c9 0%,#f2d79b99 48%,transparent 72%)}
+.if-transit-road{position:absolute;left:-5%;right:-5%;bottom:-23px;height:72px;background:linear-gradient(180deg,#35413d,#11191a);transform:perspective(120px) rotateX(5deg);border-top:3px solid #d1b66f}
+.if-transit-road:after{content:"";position:absolute;left:0;right:0;top:31px;border-top:2px dashed #e4d8ad;opacity:.72}
+.if-transit-bus{position:absolute;z-index:2;left:2%;right:2%;bottom:6px;width:96%;height:95%;filter:drop-shadow(0 13px 10px #07100d88)}
+.if-planalto-card h2{color:#e4c77f;font-size:clamp(23px,4.8vw,38px);letter-spacing:1px;margin:6px 0 8px}
+.if-planalto-card .if-promo-copy{max-width:560px;font-size:14px}
+.if-planalto-card .wave-ad-countdown{margin:14px 0 0}
+.if-planalto-card button{min-width:190px}
+@media(max-width:520px){.if-transit-scene{height:175px}.if-transit-bus{width:112%;left:-6%;height:90%}.if-planalto-card .if-promo-topline{font-size:8px}}
