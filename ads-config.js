@@ -5,7 +5,7 @@
  * Keep test mode enabled while validating the integration.
  */
 window.IRON_FRONT_ADSENSE_CLIENT = '';
-window.IRON_FRONT_ADSENSE_TEST_MODE = true;
+window.IRON_FRONT_ADSENSE_TEST_MODE = false;
 
 window.adsbygoogle = window.adsbygoogle || [];
 window.adBreak = window.adConfig = function(options) {
