@@ -280,7 +280,7 @@ function startTeamMatch(roster){
   myPlayerId=peer.id;myTeam=teamPlayers[myPlayerId].team;onlineReady=true;teamStarted=true;
   mode='5V5';level=1;waveBreakUntil=0;reloadUntil=0;hp=100;baseHp=100;configureMap();
   const me=teamPlayers[myPlayerId];player={x:me.x,y:me.y,a:me.a};ammo=gun().clip;reserve=gun().clip*3;
-  enemies=[];enemyBolts=[];launch();say('5V5 ONLINE — '+myTeam+' TEAM');
+  enemies=[];enemyBolts=[];showInterstitialAd(()=>{launch();say('5V5 ONLINE — '+myTeam+' TEAM')},'match-start');
 }
 function hostTeamData(conn,data){
   if(!data||typeof data!=='object')return;
@@ -358,14 +358,13 @@ function startOnlineRematch(){
   player={...remoteStart[onlineRole]};
   remotePlayer={...remoteStart[onlineRole==='host'?'guest':'host'],hp:100,a:onlineRole==='host'?Math.PI:0};
   enemies=[];enemyBolts=[];lastShot=0;shotFx=null;keys={};
-  launch();
-  say('REMATCH — ROUND 1. GOOD LUCK!');
+  showInterstitialAd(()=>{launch();say('REMATCH — ROUND 1. GOOD LUCK!')},'match-start');
 }
 function enterOnlineGame(role){
   onlineRole=role;onlineReady=true;level=1;waveBreakUntil=0;reloadUntil=0;hp=100;baseHp=100;
   configureMap();player={...remoteStart[role]};ammo=gun().clip;reserve=gun().clip*3;
   enemies=[];enemyBolts=[];remotePlayer={...remoteStart[role==='host'?'guest':'host'],hp:100,a:role==='host'?Math.PI:0};
-  launch();say('ONLINE 1V1 CONNECTED — FIGHT!');
+  showInterstitialAd(()=>{launch();say('ONLINE 1V1 CONNECTED — FIGHT!')},'match-start');
 }
 function setupConnection(conn,role){
   if(peerConn&&peerConn!==conn){try{conn.close()}catch(e){}return}
@@ -972,8 +971,7 @@ function spawn(n){
 function beginNextWave(){
   if(waveBreakUntil||!playing||adPlaying)return;
   if(mode!=='DUEL'&&mode!=='5V5'&&level>=20){finishGameOver('PEGASUS DEFEATED — CAMPAIGN COMPLETE!');say('CAMPAIGN COMPLETE — ALL 20 WAVES CLEARED!');return}
-  say(mode==='DUEL'?'ROUND '+level+' WON — NEXT OPPONENT INCOMING':'WAVE '+level+' CLEARED — AD BREAK');
-  if(mode!=='DUEL'&&mode!=='5V5'){showWaveAd();return}
+  say(mode==='DUEL'?'ROUND '+level+' WON — NEXT OPPONENT INCOMING':'WAVE '+level+' CLEARED');
   waveBreakUntil=performance.now()+4500;hud();
 }
 function ensureWaveAdMarkup(){const overlay=$('waveAd');if(!overlay)return null;overlay.innerHTML='<div class="wave-ad-card"><p class="eyebrow">IRON FRONT / SPONSOR</p><div class="ad-brand-mark" aria-hidden="true">IF</div><h2>ADVERTISEMENT</h2><div class="ad-visual" role="img" aria-label="IRON FRONT sponsor scene"><div class="ad-road"></div><div class="ad-vehicle"><span class="ad-window"></span><span class="ad-window"></span><span class="ad-window"></span><span class="ad-wheel"></span><span class="ad-wheel ad-wheel-right"></span></div><div class="ad-light"></div></div><h3 class="ad-message">THANK YOU FOR SUPPORTING IRON FRONT</h3><p class="ad-submessage">Your support helps keep the game running.</p><p id="waveAdCountdown" class="wave-ad-countdown">AD ENDS IN 30 SECONDS</p></div>';return overlay;}
@@ -990,7 +988,7 @@ function advanceWave(now){
   say(mode==='DUEL'?'ROUND '+level+' — ONE OPPONENT':'WAVE '+level+' — '+count+' HOSTILES INCOMING');
   hud();
 }
-function start(){if(mode==='5V5'){onlineMode='5V5';show('online');onlineStatus('CREATE OR JOIN A ROOM — 10 REAL PLAYERS REQUIRED');return}level=1;waveBreakUntil=0;reloadUntil=0;hp=100;baseHp=100;configureMap();player={...(spawnPoints[mode]||spawnPoints.ATTACK)};ammo=gun().clip;reserve=gun().clip*3;bus=mode==='BATTLE ROYALE';if(bus){showInterstitialAd(()=>show('bus'));return}spawn(waveSize(1));showInterstitialAd(launch)}
+function start(){if(mode==='5V5'){onlineMode='5V5';show('online');onlineStatus('CREATE OR JOIN A ROOM — 10 REAL PLAYERS REQUIRED');return}level=1;waveBreakUntil=0;reloadUntil=0;hp=100;baseHp=100;configureMap();player={...(spawnPoints[mode]||spawnPoints.ATTACK)};ammo=gun().clip;reserve=gun().clip*3;bus=mode==='BATTLE ROYALE';if(bus){showInterstitialAd(()=>show('bus'),'match-start');return}spawn(waveSize(1));showInterstitialAd(launch,'match-start')}
 function launch(){bus=false;playing=true;paused=false;show('game');$('modeLabel').textContent=(mode==='DUEL'?'1V1 DUEL':mode==='5V5'?'5V5 ONLINE':mode)+' / '+currentTheme.label;last=performance.now();hud();say(mode==='DUEL'?'1V1 DUEL — DEFEAT THE OPPONENT':mode==='5V5'?'5V5 ONLINE — BLUE VS RED':'MISSION LIVE — ELIMINATE HOSTILES');requestAnimationFrame(loop)}
 function createBattleLoot(){
   const spots=[];
@@ -1015,7 +1013,7 @@ $('fullscreen').onclick=toggleFullscreen;
 function toggleFullscreen(){const target=$('game');if(!document.fullscreenElement){target.requestFullscreen?.().then(()=>{$('fullscreen').textContent='EXIT FULL SCREEN ⛶'}).catch(()=>say('FULL SCREEN NOT AVAILABLE — PRESS F11'));}else{document.exitFullscreen?.().then(()=>{$('fullscreen').textContent='FULL SCREEN ⛶'});}}
 document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'EXIT FULL SCREEN ⛶':'FULL SCREEN ⛶';});
 $('quit').onclick=()=>{playing=false;if(mode==='DUEL'||mode==='5V5'){sendNet({type:'leave'});closeOnline()}show('menu');say('MISSION ENDED')};
-$('retryGame').onclick=()=>{if(mode==='5V5'){closeOnline();onlineMode='5V5';show('online');onlineStatus('CREATE A NEW 5V5 ROOM TO PLAY AGAIN.');return}if(mode==='DUEL'){if(!onlineReady||!peerConn||!peerConn.open){onlineStatus('CONNECTION LOST — CREATE A NEW ROOM TO PLAY AGAIN.');closeOnline();show('online');return}sendNet({type:'rematch'});startOnlineRematch()}else start()};$('gameOverMenu').onclick=()=>{playing=false;paused=false;if(mode==='DUEL'||mode==='5V5'){sendNet({type:'leave'});closeOnline()}show('menu');say('MISSION ENDED — SELECT A NEW OPERATION')};
+$('retryGame').onclick=()=>{if(mode==='5V5'){closeOnline();onlineMode='5V5';show('online');onlineStatus('CREATE A NEW 5V5 ROOM TO PLAY AGAIN.');return}if(mode==='DUEL'){if(!onlineReady||!peerConn||!peerConn.open){onlineStatus('CONNECTION LOST — CREATE A NEW ROOM TO PLAY AGAIN.');closeOnline();show('online');return}sendNet({type:'rematch'});startOnlineRematch()}else start()};$('gameOverMenu').onclick=()=>{showInterstitialAd(()=>{playing=false;paused=false;if(mode==='DUEL'||mode==='5V5'){sendNet({type:'leave'});closeOnline()}show('menu');say('MISSION ENDED — SELECT A NEW OPERATION')},'lobby-return')};
 $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'RESUME':'PAUSE';if(!paused){last=performance.now();requestAnimationFrame(loop)}};
 function reload(){
   const now=performance.now();
@@ -2365,18 +2363,36 @@ function finishGameOver(reason){
   $('gameOverWave').textContent=level;
   $('gameOverCredits').textContent=coins;
   $('gameOverMode').textContent=mode;
-  say('MATCH FINISHED — SPONSOR BREAK');
-  showInterstitialAd(()=>{show('gameover');$('gameover').style.display='flex';say('GAME OVER')});
+  show('gameover');
+  $('gameover').style.display='flex';
+  say('GAME OVER — RETURN TO LOBBY WHEN READY');
 }
-function showInterstitialAd(onDone){
-  const overlay=$('waveAd');if(!overlay){if(typeof onDone==='function')onDone();return}
-  if(interstitialTimer){clearTimeout(interstitialTimer);interstitialTimer=null}
-  if(interstitialCountdownTimer){clearInterval(interstitialCountdownTimer);interstitialCountdownTimer=null}
-  overlay.innerHTML='<div class="wave-ad-card"><p class="eyebrow">IRON FRONT / SPONSOR</p><div class="ad-brand-mark" aria-hidden="true">IF</div><h2>SPONSORED BREAK</h2><div class="wave-ad-fallback">ADVERTISEMENT SLOT<br><br>Thanks for supporting IRON FRONT.<br>Sponsored content will appear here when an ad provider is connected.</div><p id="interstitialCountdown" class="wave-ad-countdown">CONTINUE IN 5 SECONDS</p><button id="interstitialContinue" class="primary" type="button" disabled>CONTINUE</button></div>';
-  adPlaying=true;overlay.classList.remove('hidden');let remaining=5;const label=$('interstitialCountdown'),button=$('interstitialContinue');
-  const finish=()=>{if(!adPlaying)return;adPlaying=false;if(interstitialTimer){clearTimeout(interstitialTimer);interstitialTimer=null}if(interstitialCountdownTimer){clearInterval(interstitialCountdownTimer);interstitialCountdownTimer=null}overlay.classList.add('hidden');if(typeof onDone==='function')onDone()};
-  button.onclick=finish;interstitialCountdownTimer=setInterval(()=>{remaining=Math.max(0,remaining-1);if(label)label.textContent=remaining?`CONTINUE IN ${remaining} SECONDS`:'YOU CAN CONTINUE NOW';if(button)button.disabled=remaining>0;if(!remaining){clearInterval(interstitialCountdownTimer);interstitialCountdownTimer=null}},1000);
-  interstitialTimer=setTimeout(finish,5000);
+function showInterstitialAd(onDone, placementName='match-start'){
+  let completed=false;
+  const finish=()=>{
+    if(completed)return;
+    completed=true;
+    adPlaying=false;
+    if(typeof onDone==='function')onDone();
+  };
+  const publisher=String(window.IRON_FRONT_ADSENSE_CLIENT||'').trim();
+  if(!/^ca-pub-\\d+$/.test(publisher)||typeof window.adBreak!=='function'){
+    finish();
+    return;
+  }
+  adPlaying=true;
+  try{
+    window.adBreak({
+      type:placementName==='lobby-return'?'browse':placementName==='match-start'?'start':'next',
+      name:placementName,
+      beforeAd:()=>{adPlaying=true;mouseHeld=false;if(playing)paused=true;},
+      afterAd:()=>{if(playing){paused=false;last=performance.now();}},
+      adBreakDone:()=>finish()
+    });
+  }catch(error){
+    console.warn('IRON FRONT ad placement failed:',error);
+    finish();
+  }
 }
 let knifeSelected=false,knifeLastHit=0;
 function useKnifeTool(){
