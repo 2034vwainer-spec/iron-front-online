@@ -79,6 +79,42 @@
       delete bans[String(id)];
       localStorage.setItem(LOCAL_BANS_KEY, JSON.stringify(bans));
       return { ok: true };
+    },
+    lockAllAccounts: function () {
+      const accounts = readLocalAccounts();
+      const bans = readLocalAccountBans();
+      const currentUser = window.ironFrontAuthUser;
+      let locked = 0;
+      let skipped = 0;
+      accounts.forEach(function (account) {
+        const id = String(account.id);
+        if (currentUser && currentUser.id === 'local-' + id) {
+          skipped += 1;
+          return;
+        }
+        bans[id] = {
+          email: account.email,
+          name: account.name,
+          bannedAt: new Date().toISOString()
+        };
+        locked += 1;
+      });
+      try {
+        localStorage.setItem(LOCAL_BANS_KEY, JSON.stringify(bans));
+        return { ok: true, locked: locked, skipped: skipped, total: accounts.length };
+      } catch (error) {
+        return { ok: false, message: 'COULD NOT SAVE THE ACCOUNT LOCK LIST.' };
+      }
+    },
+    unlockAllAccounts: function () {
+      try {
+        const bans = readLocalAccountBans();
+        const unlocked = Object.keys(bans).length;
+        localStorage.setItem(LOCAL_BANS_KEY, JSON.stringify({}));
+        return { ok: true, unlocked: unlocked };
+      } catch (error) {
+        return { ok: false, message: 'COULD NOT CLEAR THE ACCOUNT LOCK LIST.' };
+      }
     }
   };
 
