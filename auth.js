@@ -349,6 +349,18 @@
     }
   }
 
+  // Secure global account moderation uses the authenticated Supabase session.
+  window.ironFrontCallAdminAccounts = async function (payload) {
+    if (!client) throw new Error('ONLINE ACCOUNT SERVICE IS NOT CONNECTED.');
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) throw new Error('SIGN IN WITH YOUR ONLINE ADMIN ACCOUNT FIRST.');
+    const { data, error } = await client.functions.invoke('admin-accounts', { body: payload });
+    if (error) throw error;
+    if (data && data.error) throw new Error(data.error);
+    return data;
+  };
+
   window.ironFrontSignOut = async function () {
     if (!client) {
       const current = window.ironFrontAuthUser;
