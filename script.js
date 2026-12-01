@@ -2408,7 +2408,7 @@ function showInterstitialAd(onDone, placementName='match-start'){
     <div class="wave-ad-card if-promo-card if-planalto-card">
       <div class="if-promo-topline"><span>IRON FRONT / SPONSORED</span><span>PUBLICIDADE</span></div>
       <video id="planaltoAdVideo" class="if-planalto-video" autoplay muted playsinline preload="auto" disablepictureinpicture controlslist="nodownload noplaybackrate nofullscreen" aria-label="Anúncio de 30 segundos da Planalto Transporte">
-        <source src="assets/planalto-ad.mp4" type="video/mp4">
+        <source src="planalto-ad.mp4" type="video/mp4">
         Seu navegador não conseguiu carregar o vídeo do anúncio.
       </video>
       <p class="eyebrow">PLANALTO TRANSPORTE</p>
@@ -2437,7 +2437,7 @@ function showInterstitialAd(onDone, placementName='match-start'){
   if(video){
     video.addEventListener('ended',finish,{once:true});
     video.addEventListener('error',()=>{
-      if(status)status.textContent='VÍDEO NÃO ENCONTRADO: adicione o arquivo assets/planalto-ad.mp4 ao repositório.';
+      if(status)status.textContent='VÍDEO NÃO ENCONTRADO: adicione o arquivo planalto-ad.mp4 ao repositório.';
     },{once:true});
     const playAttempt=video.play();
     if(playAttempt&&typeof playAttempt.catch==='function'){
