@@ -322,8 +322,11 @@
         const result = localApi[localMethod]();
         if (result && result.ok) {
           parts.push(lock
-            ? result.locked + ' local account(s) locked; ' + result.skipped + ' current account(s) skipped.'
-            : result.unlocked + ' local account lock(s) removed.');
+            ? (result.lockedAccounts ?? result.locked) + ' local email account(s) locked; ' +
+              (result.lockedProfiles || 0) + ' offline profile(s) locked; ' +
+              result.skipped + ' current admin identity/identities skipped. LOCKS APPLY ON THIS DEVICE.'
+            : (result.unlockedAccounts ?? result.unlocked) + ' local email account lock(s) removed; ' +
+              (result.unlockedProfiles || 0) + ' offline profile lock(s) removed.');
         } else {
           parts.push('LOCAL: ' + (result && result.message ? result.message : 'ACTION FAILED.'));
         }
