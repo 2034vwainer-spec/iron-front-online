@@ -66,19 +66,39 @@
   function renderLocalAccounts() {
     const localList = $('localAccountsList');
     const localStatus = $('localAccountsStatus');
-    if (!localList || !localStatus) return;
+    const select = $('localAccountBanSelect');
+    if (!localList || !localStatus || !select) return;
     localList.replaceChildren();
     const api = window.ironFrontLocalAccountAdmin;
     if (!api || typeof api.listAccounts !== 'function') {
-      localStatus.textContent = 'LOCAL ACCOUNT LIST IS NOT AVAILABLE. REFRESH THE PAGE.';
+      localStatus.textContent = 'LOCAL ACCOUNT SERVICE DID NOT LOAD. REFRESH THE PAGE.';
+      select.innerHTML = '<option value="">ACCOUNT SERVICE NOT READY</option>';
       return;
     }
+
     const accounts = api.listAccounts();
-    localStatus.textContent = accounts.length + ' LOCAL ACCOUNT(S) FOUND ON THIS DEVICE.';
+    const previous = select.value;
+    select.replaceChildren();
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = accounts.length ? 'SELECT AN ACCOUNT' : 'NO ACCOUNTS FOUND';
+    select.append(placeholder);
+    accounts.forEach((account) => {
+      const option = document.createElement('option');
+      option.value = account.id;
+      option.textContent = (account.name || 'PLAYER') + ' — ' + (account.email || 'NO EMAIL') +
+        (account.banned ? ' [BANNED]' : '');
+      select.append(option);
+    });
+    if (accounts.some(account => account.id === previous)) select.value = previous;
+    localStatus.textContent = accounts.length +
+      ' ACCOUNT(S) FOUND IN THIS BROWSER. THESE ARE NOT ACCOUNTS FROM OTHER DEVICES.';
+
     if (!accounts.length) {
-      localList.textContent = 'NO SIGN-UP ACCOUNTS HAVE BEEN SAVED IN THIS BROWSER YET.';
+      localList.textContent = 'NO EMAIL/PASSWORD ACCOUNTS HAVE BEEN CREATED IN THIS BROWSER YET.';
       return;
     }
+
     accounts.forEach((account) => {
       const card = document.createElement('div');
       card.className = 'admin-tool';
@@ -97,20 +117,36 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = account.banned ? 'UNBAN ACCOUNT' : 'BAN ACCOUNT';
-      button.addEventListener('click', () => {
-        const result = account.banned
-          ? api.unbanAccount(account.id)
-          : api.banAccount(account.id);
-        localStatus.textContent = result.ok
-          ? (account.banned ? 'ACCOUNT UNBANNED ON THIS DEVICE.' : 'ACCOUNT BANNED ON THIS DEVICE.')
-          : result.message;
-        renderLocalAccounts();
-      });
+      button.addEventListener('click', () => moderateLocalAccount(account.id, account.banned ? 'unban' : 'ban'));
       actions.append(button);
       card.append(title, details, state, actions);
       localList.append(card);
     });
   }
+
+  function moderateLocalAccount(id, action) {
+    const api = window.ironFrontLocalAccountAdmin;
+    if (!api) return;
+    const result = action === 'ban' ? api.banAccount(id) : api.unbanAccount(id);
+    const status = $('localAccountsStatus');
+    if (status) status.textContent = result.ok
+      ? (action === 'ban' ? 'ACCOUNT BANNED ON THIS DEVICE.' : 'ACCOUNT UNBANNED ON THIS DEVICE.')
+      : (result.message || 'ACCOUNT ACTION FAILED.');
+    renderLocalAccounts();
+  }
+
+  window.ironFrontRefreshAccounts = renderLocalAccounts;
+  const localBanButton = $('adminBanLocalAccount');
+  const localUnbanButton = $('adminUnbanLocalAccount');
+  const localSelect = $('localAccountBanSelect');
+  if (localBanButton) localBanButton.addEventListener('click', () => {
+    if (localSelect && localSelect.value) moderateLocalAccount(localSelect.value, 'ban');
+    else if ($('localAccountsStatus')) $('localAccountsStatus').textContent = 'SELECT AN ACCOUNT FIRST.';
+  });
+  if (localUnbanButton) localUnbanButton.addEventListener('click', () => {
+    if (localSelect && localSelect.value) moderateLocalAccount(localSelect.value, 'unban');
+    else if ($('localAccountsStatus')) $('localAccountsStatus').textContent = 'SELECT AN ACCOUNT FIRST.';
+  });
 
   async function loadAccounts() {
     load.disabled = true;
@@ -134,4 +170,14 @@
 
   load.addEventListener('click', loadAccounts);
   reload.addEventListener('click', loadAccounts);
+
+  // Populate the local account list immediately and whenever the admin area is opened.
+  renderLocalAccounts();
+  let adminWasVisible = false;
+  window.setInterval(function () {
+    const controls = $('adminControls');
+    const adminVisible = !!(controls && !controls.classList.contains('hidden'));
+    if (adminVisible && !adminWasVisible) renderLocalAccounts();
+    adminWasVisible = adminVisible;
+  }, 500);
 })();
