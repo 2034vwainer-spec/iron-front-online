@@ -149,6 +149,11 @@ function readBanIdentityMap(){
 }
 function getPersistentPlayerIdentity(){
   try{
+    // Use the central auth user ID when signed in so a room host can recognize
+    // the same authenticated account if it reconnects from another browser.
+    const authUser=window.ironFrontAuthUser;
+    const accountId=authUser&&!authUser.offline?String(authUser.id||'').trim().toLowerCase():'';
+    if(/^[a-z0-9-]{12,128}$/.test(accountId))return 'account-'+accountId;
     let id=localStorage.getItem(PLAYER_IDENTITY_KEY);
     if(id&&/^[a-z0-9-]{12,80}$/i.test(id))return id;
     id=window.crypto&&typeof window.crypto.randomUUID==='function'
@@ -210,10 +215,11 @@ function banPeerById(id){
   const selected=state.players.find(p=>p.peerId.toLowerCase()===requested.toLowerCase())||state.players.find(p=>p.name.toLowerCase()===requested.toLowerCase());
   const normalized=(selected?selected.peerId:requested).trim().toLowerCase();
   const targets=[];
-  const addTarget=conn=>{if(conn&&String(conn.peer||'').trim().toLowerCase()===normalized&&!targets.includes(conn))targets.push(conn)};
+  const addTarget=(conn,fallbackId)=>{const connectionId=String(conn&&conn.peer||fallbackId||'').trim().toLowerCase();if(conn&&connectionId===normalized&&!targets.includes(conn))targets.push(conn)};
   addTarget(peerConn);
-  if(teamConnections instanceof Map)teamConnections.forEach(addTarget);
-  if(peer&&peer.connections&&typeof peer.connections==='object')Object.values(peer.connections).forEach(items=>(Array.isArray(items)?items:[items]).forEach(addTarget));
+  if(teamConnections instanceof Map)teamConnections.forEach((conn,key)=>addTarget(conn,key));
+  if(peer&&peer.connections&&typeof peer.connections==='object')Object.entries(peer.connections).forEach(([id,items])=>(Array.isArray(items)?items:[items]).forEach(conn=>addTarget(conn,id)));
+  if(!targets.length)return {ok:false,message:'PLAYER CONNECTION NOT FOUND. REFRESH THE PLAYER LIST AND BAN WHILE THE PLAYER IS CONNECTED.'};
   const identities=new Set();
   targets.forEach(conn=>{const identity=String(conn.metadata&&conn.metadata.playerIdentity||'').trim().toLowerCase();if(identity)identities.add(identity)});
   const known=Object.values(teamPlayers||{}).find(p=>p&&String(p.id||'').toLowerCase()===normalized);
