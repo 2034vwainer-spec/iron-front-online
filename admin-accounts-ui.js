@@ -276,6 +276,68 @@
     });
   }
 
+  async function runBulkAccountAction(action) {
+    const lock = action === 'lock_all';
+    const confirmText = lock
+      ? 'LOCK ALL REGISTERED ACCOUNTS? The current administrator account will stay unlocked.'
+      : 'UNLOCK ALL REGISTERED ACCOUNTS?';
+    if (!window.confirm(confirmText)) return;
+
+    const lockButton = $('adminLockAllAccounts');
+    const unlockButton = $('adminUnlockAllAccounts');
+    const bulkStatus = $('adminBulkAccountStatus');
+    if (lockButton) lockButton.disabled = true;
+    if (unlockButton) unlockButton.disabled = true;
+    if (bulkStatus) bulkStatus.textContent = lock
+      ? 'LOCKING ACCOUNTS…'
+      : 'UNLOCKING ACCOUNTS…';
+
+    const parts = [];
+    try {
+      const localApi = window.ironFrontLocalAccountAdmin;
+      const localMethod = lock ? 'lockAllAccounts' : 'unlockAllAccounts';
+      if (localApi && typeof localApi[localMethod] === 'function') {
+        const result = localApi[localMethod]();
+        if (result && result.ok) {
+          parts.push(lock
+            ? result.locked + ' local account(s) locked; ' + result.skipped + ' current account(s) skipped.'
+            : result.unlocked + ' local account lock(s) removed.');
+        } else {
+          parts.push('LOCAL: ' + (result && result.message ? result.message : 'ACTION FAILED.'));
+        }
+      } else {
+        parts.push('LOCAL: ACCOUNT SERVICE NOT READY.');
+      }
+    } catch (error) {
+      parts.push('LOCAL: ' + message(error));
+    }
+
+    try {
+      const data = await call(action);
+      if (data && data.ok) {
+        parts.push('ONLINE: ' + data.updated + ' account(s) updated; ' +
+          data.skipped + ' administrator account(s) skipped; ' + data.failed + ' failed.');
+      } else {
+        parts.push('ONLINE: ' + (data && data.failed
+          ? data.failed + ' account(s) could not be updated.'
+          : 'THE SERVER DID NOT CONFIRM THE ACTION.'));
+      }
+    } catch (error) {
+      parts.push('ONLINE: ' + message(error));
+    }
+
+    renderLocalAccounts();
+    await loadAccounts();
+    if (bulkStatus) bulkStatus.textContent = parts.join(' ');
+    if (lockButton) lockButton.disabled = false;
+    if (unlockButton) unlockButton.disabled = false;
+  }
+
+  const lockAllButton = $('adminLockAllAccounts');
+  const unlockAllButton = $('adminUnlockAllAccounts');
+  if (lockAllButton) lockAllButton.addEventListener('click', () => runBulkAccountAction('lock_all'));
+  if (unlockAllButton) unlockAllButton.addEventListener('click', () => runBulkAccountAction('unlock_all'));
+
   const localBanButton = $('adminBanLocalAccount');
   const localUnbanButton = $('adminUnbanLocalAccount');
   const localSelect = $('localAccountBanSelect');
