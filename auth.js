@@ -91,14 +91,12 @@
       const accounts = readLocalAccounts();
       const bans = readLocalAccountBans();
       const currentUser = window.ironFrontAuthUser;
+      const currentAccount = currentUser && currentUser.localAccount
+        ? accounts.find(function (account) { return currentUser.id === 'local-' + String(account.id); })
+        : null;
       let locked = 0;
-      let skipped = 0;
       accounts.forEach(function (account) {
         const id = String(account.id);
-        if (currentUser && currentUser.id === 'local-' + id) {
-          skipped += 1;
-          return;
-        }
         bans[id] = {
           email: account.email,
           name: account.name,
@@ -108,7 +106,14 @@
       });
       try {
         localStorage.setItem(LOCAL_BANS_KEY, JSON.stringify(bans));
-        return { ok: true, locked: locked, skipped: skipped, total: accounts.length };
+        if (currentAccount) {
+          localStorage.removeItem(LOCAL_SESSION_KEY);
+          setAuthenticatedUser(null);
+          if (window.ironFrontAdminUnlocked && typeof window.ironFrontOpenAdmin === 'function') {
+            window.ironFrontOpenAdmin();
+          }
+        }
+        return { ok: true, locked: locked, skipped: 0, total: accounts.length };
       } catch (error) {
         return { ok: false, message: 'COULD NOT SAVE THE ACCOUNT LOCK LIST.' };
       }
