@@ -58,6 +58,28 @@
     return !!(key && readLocalProfileBans()[key]);
   }
 
+  function collectKnownLocalProfileNames() {
+    const names = new Map();
+    const add = function (raw) {
+      if (!raw || typeof raw !== 'object' || raw.email) return;
+      const name = String(raw.name || raw.player_name || raw.username ||
+        (raw.user_metadata && raw.user_metadata.player_name) || '').trim().replace(/\s+/g, ' ');
+      const key = normalizeProfileName(name);
+      if (key) names.set(key, name.slice(0, 20));
+    };
+    try {
+      const directory = JSON.parse(localStorage.getItem('ironfront-profile-accounts-v1') || '[]');
+      if (Array.isArray(directory)) directory.forEach(add);
+    } catch (error) {}
+    try { add(JSON.parse(localStorage.getItem('ironfront-local-profile-v1') || 'null')); } catch (error) {}
+    try {
+      const guestName = String(localStorage.getItem('ironfront-offline-player-v1') || '').trim();
+      const key = normalizeProfileName(guestName);
+      if (key) names.set(key, guestName.slice(0, 20));
+    } catch (error) {}
+    return [...names.entries()].map(([key, name]) => ({ key, name }));
+  }
+
   // The offline account list is device-local. It never exposes password hashes or salts.
   window.ironFrontLocalAccountAdmin = {
     listAccounts: function () {
@@ -133,43 +155,75 @@
     },
     lockAllAccounts: function () {
       const accounts = readLocalAccounts();
-      const bans = readLocalAccountBans();
+      const accountBans = readLocalAccountBans();
+      const profileBans = readLocalProfileBans();
       const currentUser = window.ironFrontAuthUser;
       const currentAccount = currentUser && currentUser.localAccount
         ? accounts.find(function (account) { return currentUser.id === 'local-' + String(account.id); })
         : null;
-      let locked = 0;
+      const currentName = currentUser && currentUser.user_metadata
+        ? normalizeProfileName(currentUser.user_metadata.player_name)
+        : '';
+      let lockedAccounts = 0;
+      let lockedProfiles = 0;
+      let skipped = 0;
+      const now = new Date().toISOString();
+
       accounts.forEach(function (account) {
+        if (currentAccount && String(currentAccount.id) === String(account.id)) {
+          skipped += 1;
+          return;
+        }
         const id = String(account.id);
-        bans[id] = {
+        accountBans[id] = {
           email: account.email,
           name: account.name,
-          bannedAt: new Date().toISOString()
+          bannedAt: now
         };
-        locked += 1;
+        lockedAccounts += 1;
       });
-      try {
-        localStorage.setItem(LOCAL_BANS_KEY, JSON.stringify(bans));
-        if (currentAccount) {
-          localStorage.removeItem(LOCAL_SESSION_KEY);
-          setAuthenticatedUser(null);
-          if (window.ironFrontAdminUnlocked && typeof window.ironFrontOpenAdmin === 'function') {
-            window.ironFrontOpenAdmin();
-          }
+
+      const profiles = collectKnownLocalProfileNames();
+      profiles.forEach(function (profile) {
+        if (currentName && profile.key === currentName) {
+          skipped += 1;
+          return;
         }
-        return { ok: true, locked: locked, skipped: 0, total: accounts.length };
+        profileBans[profile.key] = { name: profile.name, bannedAt: now };
+        lockedProfiles += 1;
+      });
+
+      try {
+        localStorage.setItem(LOCAL_BANS_KEY, JSON.stringify(accountBans));
+        localStorage.setItem(LOCAL_PROFILE_BANS_KEY, JSON.stringify(profileBans));
+        return {
+          ok: true,
+          locked: lockedAccounts + lockedProfiles,
+          lockedAccounts: lockedAccounts,
+          lockedProfiles: lockedProfiles,
+          skipped: skipped,
+          total: accounts.length + profiles.length
+        };
       } catch (error) {
-        return { ok: false, message: 'COULD NOT SAVE THE ACCOUNT LOCK LIST.' };
+        return { ok: false, message: 'COULD NOT SAVE THE LOCAL ACCOUNT AND PROFILE LOCK LISTS.' };
       }
     },
     unlockAllAccounts: function () {
       try {
-        const bans = readLocalAccountBans();
-        const unlocked = Object.keys(bans).length;
+        const accountBans = readLocalAccountBans();
+        const profileBans = readLocalProfileBans();
+        const unlockedAccounts = Object.keys(accountBans).length;
+        const unlockedProfiles = Object.keys(profileBans).length;
         localStorage.setItem(LOCAL_BANS_KEY, JSON.stringify({}));
-        return { ok: true, unlocked: unlocked };
+        localStorage.setItem(LOCAL_PROFILE_BANS_KEY, JSON.stringify({}));
+        return {
+          ok: true,
+          unlocked: unlockedAccounts + unlockedProfiles,
+          unlockedAccounts: unlockedAccounts,
+          unlockedProfiles: unlockedProfiles
+        };
       } catch (error) {
-        return { ok: false, message: 'COULD NOT CLEAR THE ACCOUNT LOCK LIST.' };
+        return { ok: false, message: 'COULD NOT CLEAR THE LOCAL ACCOUNT AND PROFILE LOCK LISTS.' };
       }
     }
   };
