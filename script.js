@@ -176,109 +176,64 @@ function getLocalPlayerName(){
 }
 function getModerationState(){
   const byId=new Map();
-  const ownPeerId=String(myPlayerId||(peer&&peer.id)||'').trim();
+  const ownPeerId=String(myPlayerId||(peer&&peer.id)||'').trim().toLowerCase();
   const addPlayer=(id,name,connected,clientId)=>{
     const peerId=String(id||'').trim();
-    if(!peerId||peerId===ownPeerId)return;
-    const previous=byId.get(peerId)||{};
-    byId.set(peerId,{
-      peerId,
-      clientId:String(clientId||previous.clientId||''),
-      name:String(name||previous.name||'PLAYER').trim().slice(0,20)||'PLAYER',
-      connected:!!(connected||previous.connected)
-    });
+    if(!peerId||peerId.toLowerCase()===ownPeerId)return;
+    const key=peerId.toLowerCase(),previous=byId.get(key)||{};
+    byId.set(key,{peerId,clientId:String(clientId||previous.clientId||''),name:String(name||previous.name||'PLAYER').trim().slice(0,20)||'PLAYER',connected:!!(connected||previous.connected)});
   };
-  const addConnection=(id,conn)=>{
-    const peerId=String(id||conn&&conn.peer||'').trim();
-    if(!peerId||!conn||!conn.open)return;
+  const addConnection=(conn,id)=>{
+    if(!conn)return;
+    const peerId=String(conn.peer||id||'').trim();
+    if(!peerId)return;
+    const isOpen=!!conn.open||!!(conn.dataChannel&&conn.dataChannel.readyState==='open');
+    if(!isOpen)return;
     const metadata=conn.metadata||{};
-    const known=teamPlayers[peerId]||{};
+    const known=Object.values(teamPlayers||{}).find(p=>p&&String(p.id||'').toLowerCase()===peerId.toLowerCase())||{};
     addPlayer(peerId,metadata.playerName||known.name||'PLAYER',true,metadata.playerIdentity||known.clientId||'');
   };
-
-  Object.values(teamPlayers||{}).forEach(player=>{
-    if(player&&player.id)addPlayer(player.id,player.name||'PLAYER',true,player.clientId||'');
-  });
-  if(teamConnections instanceof Map)teamConnections.forEach((conn,id)=>addConnection(id,conn));
-  if(peerConn&&peerConn.peer)addConnection(peerConn.peer,peerConn);
+  Object.values(teamPlayers||{}).forEach(p=>{if(p&&p.id)addPlayer(p.id,p.name||'PLAYER',true,p.clientId||'')});
+  if(teamConnections instanceof Map)teamConnections.forEach((conn,id)=>addConnection(conn,id));
+  addConnection(peerConn);
   if(peer&&peer.connections&&typeof peer.connections==='object'){
-    Object.entries(peer.connections).forEach(([id,items])=>{
-      (Array.isArray(items)?items:[items]).forEach(conn=>addConnection(id,conn));
-    });
+    Object.entries(peer.connections).forEach(([id,items])=>(Array.isArray(items)?items:[items]).forEach(conn=>addConnection(conn,id)));
   }
-
-  const self={
-    peerId:ownPeerId,
-    name:getLocalPlayerName(),
-    connected:!!(peer&&peer.open),
-    role:onlineRole==='host'?'HOST':'PLAYER'
-  };
-  const players=[...byId.values()].sort((a,b)=>a.name.localeCompare(b.name));
-  return {isHost:onlineRole==='host',roomCode:roomCodeValue||'',self,players,banned:getBannedPeerIds()};
+  const self={peerId:myPlayerId||String(peer&&peer.id||''),name:getLocalPlayerName(),connected:!!(peer&&peer.open),role:onlineRole==='host'?'HOST':'PLAYER'};
+  return {isHost:onlineRole==='host',roomCode:roomCodeValue||'',self,players:[...byId.values()].sort((a,b)=>a.name.localeCompare(b.name)),banned:getBannedPeerIds()};
 }
 function banPeerById(id){
-  const normalized=String(id||'').trim().toLowerCase();
-  if(!normalized)return {ok:false,message:'SELECT A PLAYER OR ENTER THE PEER ID.'};
+  const requested=String(id||'').trim();
+  if(!requested)return {ok:false,message:'SELECT A PLAYER FIRST.'};
   if(onlineRole!=='host')return {ok:false,message:'ONLY THE ROOM HOST CAN BAN PLAYERS. CREATE THE ROOM FROM THIS DEVICE FIRST.'};
-
-  const targetConnections=[];
-  const addTarget=conn=>{
-    if(conn&&String(conn.peer||'').trim().toLowerCase()===normalized&&!targetConnections.includes(conn))targetConnections.push(conn);
-  };
+  const state=getModerationState();
+  const selected=state.players.find(p=>p.peerId.toLowerCase()===requested.toLowerCase())||state.players.find(p=>p.name.toLowerCase()===requested.toLowerCase());
+  const normalized=(selected?selected.peerId:requested).trim().toLowerCase();
+  const targets=[];
+  const addTarget=conn=>{if(conn&&String(conn.peer||'').trim().toLowerCase()===normalized&&!targets.includes(conn))targets.push(conn)};
   addTarget(peerConn);
-  if(teamConnections instanceof Map)teamConnections.forEach((conn)=>addTarget(conn));
-  if(peer&&peer.connections&&typeof peer.connections==='object'){
-    const items=peer.connections[normalized]||[];
-    (Array.isArray(items)?items:[items]).forEach(addTarget);
-  }
-
+  if(teamConnections instanceof Map)teamConnections.forEach(addTarget);
+  if(peer&&peer.connections&&typeof peer.connections==='object')Object.values(peer.connections).forEach(items=>(Array.isArray(items)?items:[items]).forEach(addTarget));
   const identities=new Set();
-  targetConnections.forEach(conn=>{
-    const identity=String(conn.metadata&&conn.metadata.playerIdentity||'').trim().toLowerCase();
-    if(identity)identities.add(identity);
-  });
-  const knownPlayer=teamPlayers[normalized];
-  if(knownPlayer&&knownPlayer.clientId)identities.add(String(knownPlayer.clientId).toLowerCase());
-
-  const bans=getBannedPeerIds();
-  if(!bans.includes(normalized))bans.push(normalized);
-  const clientBans=getBannedClientIds();
-  identities.forEach(identity=>{if(!clientBans.includes(identity))clientBans.push(identity)});
-  const identityMap=readBanIdentityMap();
-  if(identities.size)identityMap[normalized]=[...identities];
-
-  if(!saveBannedPeerIds(bans)||!saveBannedClientIds(clientBans)){
-    return {ok:false,message:'COULD NOT SAVE THE BAN. CHECK THIS BROWSER STORAGE.'};
-  }
+  targets.forEach(conn=>{const identity=String(conn.metadata&&conn.metadata.playerIdentity||'').trim().toLowerCase();if(identity)identities.add(identity)});
+  const known=Object.values(teamPlayers||{}).find(p=>p&&String(p.id||'').toLowerCase()===normalized);
+  if(known&&known.clientId)identities.add(String(known.clientId).toLowerCase());
+  if(selected&&selected.clientId)identities.add(String(selected.clientId).toLowerCase());
+  const bans=getBannedPeerIds();if(!bans.includes(normalized))bans.push(normalized);
+  const clientBans=getBannedClientIds();identities.forEach(identity=>{if(!clientBans.includes(identity))clientBans.push(identity)});
+  const identityMap=readBanIdentityMap();if(identities.size)identityMap[normalized]=[...identities];
+  if(!saveBannedPeerIds(bans)||!saveBannedClientIds(clientBans))return {ok:false,message:'COULD NOT SAVE THE BAN. CHECK THIS BROWSER STORAGE.'};
   try{localStorage.setItem(BANNED_CLIENT_MAP_KEY,JSON.stringify(identityMap))}catch(e){}
-
   let kicked=false;
-  targetConnections.forEach(conn=>{try{conn.close();kicked=true}catch(e){}});
-  if(peerConn&&String(peerConn.peer||'').trim().toLowerCase()===normalized){
-    peerConn=null;onlineReady=false;remotePlayer=null;
+  targets.forEach(conn=>{try{conn.close();kicked=true}catch(e){}});
+  if(peerConn&&String(peerConn.peer||'').trim().toLowerCase()===normalized){peerConn=null;onlineReady=false;remotePlayer=null}
+  if(teamConnections instanceof Map){
+    let keyToRemove=null;
+    teamConnections.forEach((conn,key)=>{if(String(key).toLowerCase()===normalized||String(conn&&conn.peer||'').toLowerCase()===normalized)keyToRemove=key});
+    if(keyToRemove!==null){teamConnections.delete(keyToRemove);delete teamPlayers[keyToRemove];kicked=true;teamBroadcast({type:'teamRoster',players:teamRoster()});if($('roomStatus'))$('roomStatus').textContent='Players: '+(teamConnections.size+1)+'/10'}
   }
-  if(teamConnections instanceof Map&&teamConnections.has(normalized)){
-    teamConnections.delete(normalized);
-    delete teamPlayers[normalized];
-    kicked=true;
-    teamBroadcast({type:'teamRoster',players:teamRoster()});
-    if($('roomStatus'))$('roomStatus').textContent='Players: '+(teamConnections.size+1)+'/10';
-  }else if(teamConnections instanceof Map){
-    let matchKey=null;
-    teamConnections.forEach((conn,key)=>{if(String(key).toLowerCase()===normalized)matchKey=key});
-    if(matchKey!==null){
-      teamConnections.delete(matchKey);delete teamPlayers[matchKey];kicked=true;
-      teamBroadcast({type:'teamRoster',players:teamRoster()});
-      if($('roomStatus'))$('roomStatus').textContent='Players: '+(teamConnections.size+1)+'/10';
-    }
-  }
-  if(kicked){
-    if($('onlineStatus'))onlineStatus('PLAYER '+normalized+' BANNED AND REMOVED.');
-    if(playing)say('PLAYER BANNED BY ROOM ADMIN');
-  }
-  return {ok:true,message:kicked
-    ?'PLAYER BANNED AND REMOVED. THEIR SAVED PLAYER ID IS ALSO BLOCKED ON THIS HOST.'
-    :'PLAYER ID BLOCKED ON THIS HOST. BAN TAKES EFFECT IF THEY TRY TO REJOIN.'};
+  if(kicked){if($('onlineStatus'))onlineStatus('PLAYER '+(selected?selected.name:normalized)+' BANNED AND REMOVED.');if(playing)say('PLAYER BANNED BY ROOM ADMIN')}
+  return {ok:true,message:kicked?'PLAYER '+(selected?selected.name:normalized)+' BANNED AND REMOVED. FUTURE REJOINS ARE BLOCKED ON THIS HOST.':'PLAYER ID SAVED TO THE BAN LIST. FUTURE CONNECTIONS FROM THIS ID ARE BLOCKED ON THIS HOST.'};
 }
 function unbanPeerById(id){
   const normalized=String(id||'').trim().toLowerCase();
@@ -2549,11 +2504,35 @@ function bindIronFrontMenuAndAdmin(){
   click('adminRecovery',()=>{window.ironFrontAdminApi.recover();if($('adminStatus'))$('adminStatus').textContent='PLAYER, BASE, ARMOR AND AMMO RESTORED.';});
   click('adminGodMode',()=>{const on=!adminGodModeEnabled;window.ironFrontAdminApi.setGodMode(on);const b=$('adminGodMode');if(b)b.textContent='INVULNERABILITY: '+(on?'ON':'OFF');if($('adminStatus'))$('adminStatus').textContent='INVULNERABILITY '+(on?'ENABLED':'DISABLED')+' (LOCAL MATCH).';});
   click('adminEquipPower',()=>{const p=$('adminPowerSelect')?.value||'AEGIS';const ok=window.ironFrontAdminApi.equipPower(p);if($('adminStatus'))$('adminStatus').textContent=ok?p+' EQUIPPED. PRESS Q OR USE POWER DURING A MATCH.':'POWER COULD NOT BE EQUIPPED.';});
-  const refresh=()=>{const state=window.ironFrontAdminApi.getModerationState(),sel=$('adminModerationPlayerSelect');if(sel){sel.innerHTML='';if(!state.players.length){const o=document.createElement('option');o.value='';o.textContent='NO CONNECTED PLAYERS FOUND';sel.append(o)}else state.players.forEach(p=>{const o=document.createElement('option');o.value=p.peerId;o.textContent=(p.name||'PLAYER')+' — '+p.peerId+(p.connected?' (ONLINE)':'');sel.append(o)})}if($('adminModerationList'))$('adminModerationList').textContent='HOST: '+(state.isHost?'YES':'NO')+'\nCONNECTED PLAYERS: '+state.players.length+'\nBANNED IDS: '+(state.banned.length?state.banned.join(', '):'NONE');if($('adminStatus'))$('adminStatus').textContent=state.isHost?'PLAYER LIST UPDATED. HOST CAN BAN.':'PLAYER LIST UPDATED. JOIN/HOST A ROOM TO MODERATE.';};
+  const refresh=(announce=true)=>{
+    const state=window.ironFrontAdminApi.getModerationState();
+    const sel=$('adminModerationPlayerSelect'),live=$('adminConnectedPlayers');
+    if(sel){
+      sel.replaceChildren();
+      const placeholder=document.createElement('option');placeholder.value='';
+      placeholder.textContent=state.players.length?'SELECT A PLAYER':'NO CONNECTED PLAYERS FOUND';sel.append(placeholder);
+      state.players.forEach(p=>{const o=document.createElement('option');o.value=p.peerId;o.textContent=(p.name||'PLAYER')+' — '+p.peerId;sel.append(o)});
+    }
+    if(live){
+      live.replaceChildren();
+      if(!state.players.length)live.textContent=state.isHost?'NO PLAYERS CONNECTED TO THIS ROOM YET.':'CREATE A ROOM HERE TO MODERATE ITS PLAYERS.';
+      else state.players.forEach(p=>{
+        const card=document.createElement('article');card.className='admin-tool';card.style.marginTop='8px';
+        const name=document.createElement('b');name.textContent=p.name||'PLAYER';
+        const idText=document.createElement('p');idText.className='muted';idText.textContent='PEER ID: '+p.peerId;
+        const button=document.createElement('button');button.type='button';button.className='primary';button.textContent='BAN '+(p.name||'PLAYER');button.disabled=!state.isHost;
+        button.addEventListener('click',()=>{const result=window.ironFrontAdminApi.banPlayer(p.peerId);refresh(false);if($('adminStatus'))$('adminStatus').textContent=result.message});
+        card.append(name,idText,button);live.append(card);
+      });
+    }
+    if($('adminModerationList'))$('adminModerationList').textContent='HOST: '+(state.isHost?'YES':'NO')+'\nCONNECTED PLAYERS: '+state.players.length+'\nBANNED IDS: '+(state.banned.length?state.banned.join(', '):'NONE');
+    if(announce&&$('adminStatus'))$('adminStatus').textContent=state.isHost?'PLAYER LIST UPDATED. SELECT BAN TO REMOVE A PLAYER.':'ONLY THIS ROOM HOST CAN BAN PLAYERS.';
+    return state;
+  };
   click('adminRefreshPlayers',refresh);
-  click('adminBanSelected',()=>{const id=$('adminModerationPlayerSelect')?.value;if(!id){if($('adminStatus'))$('adminStatus').textContent='SELECT A CONNECTED PLAYER FIRST.';return}const r=window.ironFrontAdminApi.banPlayer(id);if($('adminStatus'))$('adminStatus').textContent=r.message;refresh();});
-  click('adminBanManual',()=>{const input=$('adminBanPeerId'),r=window.ironFrontAdminApi.banPlayer(input?.value);if($('adminStatus'))$('adminStatus').textContent=r.message;if(r.ok&&input)input.value='';refresh();});
-  click('adminQuickBanButton',()=>{const input=$('adminQuickBanPeerId'),r=window.ironFrontAdminApi.banPlayer(input?.value);if($('adminStatus'))$('adminStatus').textContent=r.message;if(r.ok&&input)input.value='';refresh();});
+  click('adminBanSelected',()=>{const id=$('adminModerationPlayerSelect')?.value;if(!id){if($('adminStatus'))$('adminStatus').textContent='SELECT A CONNECTED PLAYER FIRST.';return}const r=window.ironFrontAdminApi.banPlayer(id);refresh(false);if($('adminStatus'))$('adminStatus').textContent=r.message;});
+  click('adminBanManual',()=>{const input=$('adminBanPeerId'),r=window.ironFrontAdminApi.banPlayer(input?.value);refresh(false);if($('adminStatus'))$('adminStatus').textContent=r.message;if(r.ok&&input)input.value='';});
+  click('adminQuickBanButton',()=>{const input=$('adminQuickBanPeerId'),r=window.ironFrontAdminApi.banPlayer(input?.value);refresh(false);if($('adminStatus'))$('adminStatus').textContent=r.message;if(r.ok&&input)input.value='';});
   click('adminUnbanManual',()=>{const input=$('adminUnbanPeerId'),r=window.ironFrontAdminApi.unbanPlayer(input?.value);if($('adminStatus'))$('adminStatus').textContent=r.message;if(r.ok&&input)input.value='';refresh();});
   click('adminLogout',()=>{window.ironFrontAdminUnlocked=false;show('menu');if($('adminLoginBox'))$('adminLoginBox').classList.remove('hidden');if($('adminControls'))$('adminControls').classList.add('hidden');});
   const openAdmin=()=>{show('admin');if($('adminLoginBox'))$('adminLoginBox').classList.toggle('hidden',!!window.ironFrontAdminUnlocked);if($('adminControls'))$('adminControls').classList.toggle('hidden',!window.ironFrontAdminUnlocked);if(window.ironFrontAdminUnlocked)refresh();};
