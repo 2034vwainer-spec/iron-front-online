@@ -60,18 +60,25 @@
       const account = readLocalAccounts().find(function (item) { return String(item.id) === String(id); });
       if (!account) return { ok: false, message: 'ACCOUNT NOT FOUND ON THIS DEVICE.' };
       const currentUser = window.ironFrontAuthUser;
-      if (currentUser && currentUser.id === 'local-' + String(account.id)) {
-        return { ok: false, message: 'YOU CANNOT BAN THE ACCOUNT CURRENTLY SIGNED IN.' };
-      }
+      const isCurrentAccount = !!(currentUser && currentUser.id === 'local-' + String(account.id));
       const bans = readLocalAccountBans();
       bans[String(account.id)] = { email: account.email, name: account.name, bannedAt: new Date().toISOString() };
-      localStorage.setItem(LOCAL_BANS_KEY, JSON.stringify(bans));
+      try {
+        localStorage.setItem(LOCAL_BANS_KEY, JSON.stringify(bans));
+      } catch (error) {
+        return { ok: false, message: 'COULD NOT SAVE THE ACCOUNT BAN.' };
+      }
+      // A moderator may intentionally ban the account currently signed in.
+      // End that local session but keep the separate Admin panel open.
       if (localStorage.getItem(LOCAL_SESSION_KEY) === account.email) {
         localStorage.removeItem(LOCAL_SESSION_KEY);
         setAuthenticatedUser(null);
-        setStatus('THIS ACCOUNT WAS BANNED ON THIS DEVICE.', true);
+        if (window.ironFrontAdminUnlocked && typeof window.ironFrontOpenAdmin === 'function') {
+          window.ironFrontOpenAdmin();
+        }
+        setStatus('THIS ACCOUNT WAS BANNED ON THIS DEVICE AND SIGNED OUT.', true);
       }
-      return { ok: true };
+      return { ok: true, selfBanned: isCurrentAccount };
     },
     unbanAccount: function (id) {
       const bans = readLocalAccountBans();
