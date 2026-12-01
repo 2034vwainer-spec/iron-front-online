@@ -2529,6 +2529,8 @@ function bindIronFrontMenuAndAdmin(){
     if(announce&&$('adminStatus'))$('adminStatus').textContent=state.isHost?'PLAYER LIST UPDATED. SELECT BAN TO REMOVE A PLAYER.':'ONLY THIS ROOM HOST CAN BAN PLAYERS.';
     return state;
   };
+  window.ironFrontRefreshRoomPlayers=refresh;
+  window.setInterval(()=>{const panel=$('admin');if(panel&&!panel.classList.contains('hidden')&&window.ironFrontAdminUnlocked)refresh(false)},1200);
   click('adminRefreshPlayers',refresh);
   click('adminBanSelected',()=>{const id=$('adminModerationPlayerSelect')?.value;if(!id){if($('adminStatus'))$('adminStatus').textContent='SELECT A CONNECTED PLAYER FIRST.';return}const r=window.ironFrontAdminApi.banPlayer(id);refresh(false);if($('adminStatus'))$('adminStatus').textContent=r.message;});
   click('adminBanManual',()=>{const input=$('adminBanPeerId'),r=window.ironFrontAdminApi.banPlayer(input?.value);refresh(false);if($('adminStatus'))$('adminStatus').textContent=r.message;if(r.ok&&input)input.value='';});
@@ -2561,11 +2563,11 @@ document.addEventListener('click',function(event){
   adminRecovery:function(){window.ironFrontAdminApi.recover();$('adminStatus').textContent='PLAYER RECOVERED.'},
   adminGodMode:function(){adminGodModeEnabled=!adminGodModeEnabled;window.ironFrontAdminApi.setGodMode(adminGodModeEnabled);button.textContent='INVULNERABILITY: '+(adminGodModeEnabled?'ON':'OFF');$('adminStatus').textContent='INVULNERABILITY '+(adminGodModeEnabled?'ON':'OFF')},
   adminEquipPower:function(){const p=$('adminPowerSelect').value;if(window.ironFrontAdminApi.equipPower(p))$('adminStatus').textContent=p+' EQUIPPED. USE Q IN MATCH.'},
-  adminRefreshPlayers:function(){const st=window.ironFrontAdminApi.getModerationState(),sel=$('adminModerationPlayerSelect');sel.innerHTML='';st.players.forEach(p=>{const o=document.createElement('option');o.value=p.peerId;o.textContent=(p.name||'PLAYER')+' — '+p.peerId;sel.append(o)});if(!st.players.length){const o=document.createElement('option');o.value='';o.textContent='NO PLAYERS CONNECTED';sel.append(o)}$('adminModerationList').textContent='HOST: '+(st.isHost?'YES':'NO')+' | PLAYERS: '+st.players.length+' | BANNED: '+st.banned.join(', ')},
-  adminBanSelected:function(){const f=$('adminModerationPlayerSelect'),r=window.ironFrontAdminApi.banPlayer(f&&f.value);$('adminStatus').textContent=r.message;const st=window.ironFrontAdminApi.getModerationState();const sel=$('adminModerationPlayerSelect');if(sel){sel.replaceChildren();if(!st.players.length){const o=document.createElement('option');o.value='';o.textContent='NO CONNECTED PLAYERS';sel.append(o)}else st.players.forEach(p=>{const o=document.createElement('option');o.value=p.peerId;o.textContent=(p.name||'PLAYER')+' — '+p.peerId;sel.append(o)})}$('adminModerationList').textContent='HOST: YES\nCONNECTED PLAYERS: '+st.players.length+'\nBANNED PEER IDS: '+(st.banned.join(', ')||'NONE')},
-  adminBanManual:function(){const f=$('adminBanPeerId'),r=window.ironFrontAdminApi.banPlayer(f&&f.value);$('adminStatus').textContent=r.message;if(r.ok&&f)f.value='';},
-  adminUnbanManual:function(){const f=$('adminUnbanPeerId'),r=window.ironFrontAdminApi.unbanPlayer(f&&f.value);$('adminStatus').textContent=r.message;if(r.ok&&f)f.value='';},
-  adminQuickBanButton:function(){const f=$('adminQuickBanPeerId'),r=window.ironFrontAdminApi.banPlayer(f&&f.value);$('adminStatus').textContent=r.message;if(r.ok&&f)f.value='';},
+  adminRefreshPlayers:function(){if(window.ironFrontRefreshRoomPlayers)window.ironFrontRefreshRoomPlayers(true)},
+  adminBanSelected:function(){const f=$('adminModerationPlayerSelect');if(!f||!f.value){$('adminStatus').textContent='SELECT A CONNECTED PLAYER FIRST.';return}const r=window.ironFrontAdminApi.banPlayer(f.value);if(window.ironFrontRefreshRoomPlayers)window.ironFrontRefreshRoomPlayers(false);$('adminStatus').textContent=r.message},
+  adminBanManual:function(){const f=$('adminBanPeerId'),r=window.ironFrontAdminApi.banPlayer(f&&f.value);if(window.ironFrontRefreshRoomPlayers)window.ironFrontRefreshRoomPlayers(false);$('adminStatus').textContent=r.message;if(r.ok&&f)f.value='';},
+  adminUnbanManual:function(){const f=$('adminUnbanPeerId'),r=window.ironFrontAdminApi.unbanPlayer(f&&f.value);if(window.ironFrontRefreshRoomPlayers)window.ironFrontRefreshRoomPlayers(false);$('adminStatus').textContent=r.message;if(r.ok&&f)f.value='';},
+  adminQuickBanButton:function(){const f=$('adminQuickBanPeerId'),r=window.ironFrontAdminApi.banPlayer(f&&f.value);if(window.ironFrontRefreshRoomPlayers)window.ironFrontRefreshRoomPlayers(false);$('adminStatus').textContent=r.message;if(r.ok&&f)f.value='';},
   adminLogout:function(){window.ironFrontAdminUnlocked=false;show('menu');$('adminLoginBox').classList.remove('hidden');$('adminControls').classList.add('hidden')}
  };
  if(!handlers[id])return;
