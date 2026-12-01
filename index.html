@@ -658,7 +658,8 @@ window.ironFrontLoginComplete = false;
       return;
     }
     try {
-      profile = { name: name, avatar: selectedAvatar };
+      profile = { id: (window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : 'profile-' + Date.now().toString(36) + Math.random().toString(36).slice(2)), name: name, avatar: selectedAvatar, createdAt: new Date().toISOString() };
+      if (typeof window.ironFrontRegisterLocalProfile === 'function') window.ironFrontRegisterLocalProfile(profile);
       if ($('rememberProfile').checked) localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
       else localStorage.removeItem(PROFILE_KEY);
       updateBadge();
@@ -680,7 +681,7 @@ window.ironFrontLoginComplete = false;
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth-config.js?v=2"></script>
 <script src="auth.js?v=local-accounts-ban-20261201-2"></script>
-<script src="admin-accounts-ui.js?v=auto-ban-list-20261201-3"></script>
+<script src="admin-accounts-ui.js?v=account-directory-20261201-4"></script>
 <script>
 (function(){
   const ids=['login','menu','account','admin','online','shop','game','bus','gameover'];
