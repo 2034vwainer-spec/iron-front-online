@@ -67,6 +67,47 @@ Deno.serve(async (req) => {
     return respond({ users, total: users.length });
   }
 
+  if (body.action === "lock_all" || body.action === "unlock_all") {
+    // Lock or unlock every registered Supabase account, including users who are offline.
+    // Never lock the administrator who is running this action.
+    const allUsers = [];
+    const perPage = 1000;
+    let page = 1;
+    while (true) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
+      if (error) return respond({ error: "COULD_NOT_LIST_ACCOUNTS" }, 500);
+      allUsers.push(...data.users);
+      if (data.users.length < perPage) break;
+      page += 1;
+    }
+
+    let updated = 0;
+    let skipped = 0;
+    let failed = 0;
+    const update = body.action === "lock_all"
+      ? { ban_duration: "876000h" }
+      : { ban_duration: "none" };
+
+    for (const user of allUsers) {
+      if (user.id === authData.user.id) {
+        skipped += 1;
+        continue;
+      }
+      const { error } = await admin.auth.admin.updateUserById(user.id, update);
+      if (error) failed += 1;
+      else updated += 1;
+    }
+
+    return respond({
+      ok: failed === 0,
+      action: body.action,
+      total: allUsers.length,
+      updated,
+      skipped,
+      failed,
+    }, failed ? 207 : 200);
+  }
+
   if ((body.action === "ban" || body.action === "unban") && typeof body.userId === "string") {
     const userId = body.userId.trim();
     if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(userId)) return respond({ error: "INVALID_USER_ID" }, 400);
