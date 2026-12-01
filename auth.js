@@ -13,6 +13,7 @@
   const MINIMUM_AGE = 13;
   const LOCAL_ACCOUNTS_KEY = 'ironfront-local-accounts-v1';
   const LOCAL_SESSION_KEY = 'ironfront-local-session-v1';
+  const LOCAL_BANS_KEY = 'ironfront-local-account-bans-v1';
 
   function readLocalAccounts() {
     try {
@@ -26,6 +27,56 @@
   function writeLocalAccounts(accounts) {
     localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
   }
+
+  function readLocalAccountBans() {
+    try {
+      const value = JSON.parse(localStorage.getItem(LOCAL_BANS_KEY) || '{}');
+      return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    } catch (error) {
+      return {};
+    }
+  }
+
+  function localAccountIsBanned(account) {
+    return !!(account && readLocalAccountBans()[String(account.id)]);
+  }
+
+  // The offline account list is device-local. It never exposes password hashes or salts.
+  window.ironFrontLocalAccountAdmin = {
+    listAccounts: function () {
+      const bans = readLocalAccountBans();
+      return readLocalAccounts().map(function (account) {
+        return {
+          id: String(account.id),
+          name: String(account.name || 'PLAYER'),
+          email: String(account.email || ''),
+          createdAt: account.createdAt || null,
+          banned: !!bans[String(account.id)],
+          bannedAt: bans[String(account.id)] ? bans[String(account.id)].bannedAt : null
+        };
+      });
+    },
+    banAccount: function (id) {
+      const account = readLocalAccounts().find(function (item) { return String(item.id) === String(id); });
+      if (!account) return { ok: false, message: 'ACCOUNT NOT FOUND ON THIS DEVICE.' };
+      const bans = readLocalAccountBans();
+      bans[String(account.id)] = { email: account.email, name: account.name, bannedAt: new Date().toISOString() };
+      localStorage.setItem(LOCAL_BANS_KEY, JSON.stringify(bans));
+      if (localStorage.getItem(LOCAL_SESSION_KEY) === account.email) {
+        localStorage.removeItem(LOCAL_SESSION_KEY);
+        setAuthenticatedUser(null);
+        setStatus('THIS ACCOUNT WAS BANNED ON THIS DEVICE.', true);
+      }
+      return { ok: true };
+    },
+    unbanAccount: function (id) {
+      const bans = readLocalAccountBans();
+      if (!bans[String(id)]) return { ok: false, message: 'ACCOUNT IS NOT BANNED ON THIS DEVICE.' };
+      delete bans[String(id)];
+      localStorage.setItem(LOCAL_BANS_KEY, JSON.stringify(bans));
+      return { ok: true };
+    }
+  };
 
   function bytesToHex(bytes) {
     return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
@@ -191,6 +242,10 @@
           setStatus('ACCOUNT NOT FOUND ON THIS DEVICE. CREATE AN ACCOUNT FIRST.', true);
           return;
         }
+        if (localAccountIsBanned(account)) {
+          setStatus('THIS ACCOUNT HAS BEEN BANNED ON THIS DEVICE.', true);
+          return;
+        }
         const checked = await hashLocalPassword(password, account.salt);
         if (checked.hash !== account.hash) {
           setStatus('EMAIL OR PASSWORD NOT RECOGNIZED.', true);
@@ -264,6 +319,7 @@
             : Date.now().toString(36) + Math.random().toString(36).slice(2),
           name,
           email,
+          createdAt: new Date().toISOString(),
           salt: passwordData.salt,
           hash: passwordData.hash
         };
@@ -444,7 +500,10 @@
     $('guestAccessForm').classList.remove('hidden');
     const savedEmail = (() => { try { return localStorage.getItem(LOCAL_SESSION_KEY) || ''; } catch (e) { return ''; } })();
     const savedAccount = savedEmail ? readLocalAccounts().find(item => item.email === savedEmail) : null;
-    if (savedAccount) {
+    if (savedAccount && localAccountIsBanned(savedAccount)) {
+      localStorage.removeItem(LOCAL_SESSION_KEY);
+      setStatus('THIS ACCOUNT HAS BEEN BANNED ON THIS DEVICE.', true);
+    } else if (savedAccount) {
       setAuthenticatedUser(localAccountUser(savedAccount));
     } else {
       const savedName = (() => { try { return localStorage.getItem('ironfront-offline-player-v1') || ''; } catch (e) { return ''; } })();
