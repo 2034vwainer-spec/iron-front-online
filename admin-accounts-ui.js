@@ -16,13 +16,68 @@
     }
   }
 
+  // Recover older profile records from the different local storage formats
+  // used by earlier IRON FRONT versions.
+  function collectSavedProfiles() {
+    const records = readProfiles().slice();
+    const seen = new Set(records.map(item => String(item.id || '').toLowerCase()));
+    const add = (raw, key) => {
+      if (!raw || typeof raw !== 'object') return;
+      const name = String(raw.name || raw.player_name || raw.username ||
+        (raw.user_metadata && raw.user_metadata.player_name) || '').trim().slice(0, 20);
+      if (!name || raw.email) return; // email/password accounts are rendered separately
+      const id = String(raw.id || raw.user_id || ('legacy-' + name.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + key));
+      const signature = id.toLowerCase();
+      if (seen.has(signature)) return;
+      seen.add(signature);
+      records.push({
+        id,
+        name,
+        avatar: String(raw.avatar || '👤'),
+        createdAt: raw.createdAt || raw.created_at || null,
+        type: 'SAVED PLAYER PROFILE'
+      });
+    };
+
+    try {
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i) || '';
+        if (!/iron.?front/i.test(key)) continue;
+        const rawValue = localStorage.getItem(key);
+        if (!rawValue) continue;
+        let parsed;
+        try { parsed = JSON.parse(rawValue); }
+        catch (error) {
+          if (/offline-player/i.test(key)) {
+            const name = rawValue.trim().slice(0, 20);
+            if (name && !records.some(item => item.name.toLowerCase() === name.toLowerCase())) {
+              const id = 'legacy-guest-' + name.toLowerCase().replace(/[^a-z0-9]/g, '-');
+              if (!seen.has(id)) {
+                seen.add(id);
+                records.push({ id, name, avatar: '👤', createdAt: null, type: 'GUEST PROFILE' });
+              }
+            }
+          }
+          continue;
+        }
+        if (Array.isArray(parsed)) parsed.forEach(item => add(item, key));
+        else if (parsed && typeof parsed === 'object') {
+          if (parsed.name || parsed.player_name || parsed.username ||
+              (parsed.user_metadata && parsed.user_metadata.player_name)) add(parsed, key);
+          else if (/offline-player/i.test(key) && typeof parsed.name === 'string') add(parsed, key);
+        }
+      }
+    } catch (error) {}
+    return records;
+  }
+
   function writeProfiles(profiles) {
     try { localStorage.setItem(PROFILE_DIRECTORY_KEY, JSON.stringify(profiles)); } catch (error) {}
   }
 
   function registerProfile(profile) {
     if (!profile || !String(profile.name || '').trim()) return null;
-    const profiles = readProfiles();
+    const profiles = collectSavedProfiles();
     const id = String(profile.id || ('profile-' + Date.now().toString(36) + Math.random().toString(36).slice(2)));
     const record = {
       id,
@@ -253,10 +308,14 @@
   window.setInterval(function () {
     const controls = $('adminControls');
     const adminVisible = !!(controls && !controls.classList.contains('hidden'));
-    if (adminVisible && !adminWasVisible) {
+    if (adminVisible) {
+      // Refresh the browser-local directory while the Admin panel is open.
       renderLocalAccounts();
-      loadAccounts();
+      if (!adminWasVisible) loadAccounts();
     }
     adminWasVisible = adminVisible;
-  }, 500);
+  }, 1000);
+  window.addEventListener('storage', function () {
+    renderLocalAccounts();
+  });
 })();
