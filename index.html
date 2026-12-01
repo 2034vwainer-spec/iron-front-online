@@ -253,6 +253,13 @@
         <button id="adminLoadAccounts" type="button" class="primary">LOAD ALL ACCOUNTS</button>
         <button id="adminReloadAccounts" type="button">REFRESH LIST</button>
       </div>
+      <h4>GLOBAL ACCOUNT LOCK</h4>
+      <p class="muted">Lock or unlock all registered accounts, including players who are offline. The administrator currently signed in is kept unlocked.</p>
+      <div class="admin-power-controls">
+        <button id="adminLockAllAccounts" type="button" class="primary">LOCK ALL ACCOUNTS</button>
+        <button id="adminUnlockAllAccounts" type="button">UNLOCK ALL ACCOUNTS</button>
+      </div>
+      <p id="adminBulkAccountStatus" class="muted" aria-live="polite">ACCOUNT LOCK CONTROLS READY.</p>
       <h4>ACCOUNTS AND PROFILES FOUND ON THIS DEVICE</h4>
       <p id="localAccountsStatus" class="muted" aria-live="polite">LOADING SAVED ACCOUNTS…</p>
       <div class="admin-power-controls">
@@ -680,8 +687,8 @@ window.ironFrontLoginComplete = false;
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth-config.js?v=2"></script>
-<script src="auth.js?v=local-accounts-ban-20261201-2"></script>
-<script src="admin-accounts-ui.js?v=all-offline-accounts-20261201-6"></script>
+<script src="auth.js?v=bulk-account-lock-20261201-1"></script>
+<script src="admin-accounts-ui.js?v=bulk-account-lock-20261201-1"></script>
 <script>
 (function(){
   const ids=['login','menu','account','admin','online','shop','game','bus','gameover'];
