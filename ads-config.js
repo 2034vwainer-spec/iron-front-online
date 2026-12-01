@@ -14,7 +14,7 @@ window.adBreak = window.adConfig = function(options) {
 
 (function loadIronFrontGameAds() {
   const client = String(window.IRON_FRONT_ADSENSE_CLIENT || '').trim();
-  if (!/^ca-pub-\\d+$/.test(client)) return;
+  if (!/^ca-pub-\d+$/.test(client)) return;
 
   const tag = document.createElement('script');
   tag.async = true;
