@@ -43,7 +43,7 @@
   }
 
   function normalizeProfileName(name) {
-    return String(name || '').trim().replace(/\\s+/g, ' ').toLowerCase();
+    return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
   }
 
   function readLocalProfileBans() {
@@ -541,7 +541,7 @@
 
   $('guestAccessForm').addEventListener('submit', (event) => {
     event.preventDefault();
-    const name = $('guestPlayerName').value.trim().replace(/\\s+/g, ' ');
+    const name = $('guestPlayerName').value.trim().replace(/\s+/g, ' ');
     if (name.length < 3 || name.length > 20) {
       setStatus('PLAYER NAME MUST HAVE 3 TO 20 CHARACTERS.', true);
       return;
