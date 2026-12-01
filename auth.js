@@ -14,6 +14,7 @@
   const LOCAL_ACCOUNTS_KEY = 'ironfront-local-accounts-v1';
   const LOCAL_SESSION_KEY = 'ironfront-local-session-v1';
   const LOCAL_BANS_KEY = 'ironfront-local-account-bans-v1';
+  const LOCAL_PROFILE_BANS_KEY = 'ironfront-local-profile-bans-v1';
 
   function readLocalAccounts() {
     try {
@@ -39,6 +40,22 @@
 
   function localAccountIsBanned(account) {
     return !!(account && readLocalAccountBans()[String(account.id)]);
+  }
+
+  function normalizeProfileName(name) {
+    return String(name || '').trim().replace(/\\s+/g, ' ').toLowerCase();
+  }
+
+  function readLocalProfileBans() {
+    try {
+      const value = JSON.parse(localStorage.getItem(LOCAL_PROFILE_BANS_KEY) || '{}');
+      return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    } catch (error) { return {}; }
+  }
+
+  function localProfileIsBanned(name) {
+    const key = normalizeProfileName(name);
+    return !!(key && readLocalProfileBans()[key]);
   }
 
   // The offline account list is device-local. It never exposes password hashes or salts.
@@ -85,6 +102,33 @@
       if (!bans[String(id)]) return { ok: false, message: 'ACCOUNT IS NOT BANNED ON THIS DEVICE.' };
       delete bans[String(id)];
       localStorage.setItem(LOCAL_BANS_KEY, JSON.stringify(bans));
+      return { ok: true };
+    },
+    isProfileBanned: function (name) { return localProfileIsBanned(name); },
+    banProfile: function (name) {
+      const key = normalizeProfileName(name);
+      if (!key) return { ok: false, message: 'PROFILE NAME IS EMPTY.' };
+      const bans = readLocalProfileBans();
+      bans[key] = { name: String(name).trim().slice(0, 20), bannedAt: new Date().toISOString() };
+      try { localStorage.setItem(LOCAL_PROFILE_BANS_KEY, JSON.stringify(bans)); }
+      catch (error) { return { ok: false, message: 'COULD NOT SAVE THE PROFILE BAN.' }; }
+      const current = window.ironFrontAuthUser;
+      const currentName = current && current.user_metadata && current.user_metadata.player_name;
+      if (current && current.offline && normalizeProfileName(currentName) === key) {
+        localStorage.removeItem('ironfront-offline-player-v1');
+        setAuthenticatedUser(null);
+        if (window.ironFrontAdminUnlocked && typeof window.ironFrontOpenAdmin === 'function') window.ironFrontOpenAdmin();
+        setStatus('THIS OFFLINE PROFILE WAS BANNED ON THIS DEVICE.', true);
+      }
+      return { ok: true };
+    },
+    unbanProfile: function (name) {
+      const key = normalizeProfileName(name);
+      const bans = readLocalProfileBans();
+      if (!key || !bans[key]) return { ok: false, message: 'PROFILE IS NOT BANNED ON THIS DEVICE.' };
+      delete bans[key];
+      try { localStorage.setItem(LOCAL_PROFILE_BANS_KEY, JSON.stringify(bans)); }
+      catch (error) { return { ok: false, message: 'COULD NOT UPDATE THE PROFILE BAN LIST.' }; }
       return { ok: true };
     },
     lockAllAccounts: function () {
@@ -502,6 +546,10 @@
       setStatus('PLAYER NAME MUST HAVE 3 TO 20 CHARACTERS.', true);
       return;
     }
+    if (localProfileIsBanned(name)) {
+      setStatus('THIS OFFLINE PROFILE HAS BEEN BANNED ON THIS DEVICE.', true);
+      return;
+    }
     try { localStorage.setItem('ironfront-offline-player-v1', name); } catch (e) {}
     const guest = { id: 'offline-' + String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16), user_metadata: { player_name: name }, offline: true };
     setAuthenticatedUser(guest);
@@ -559,7 +607,10 @@
       setAuthenticatedUser(localAccountUser(savedAccount));
     } else {
       const savedName = (() => { try { return localStorage.getItem('ironfront-offline-player-v1') || ''; } catch (e) { return ''; } })();
-      if (savedName) {
+      if (savedName && localProfileIsBanned(savedName)) {
+        localStorage.removeItem('ironfront-offline-player-v1');
+        setStatus('THIS OFFLINE PROFILE HAS BEEN BANNED ON THIS DEVICE.', true);
+      } else if (savedName) {
         const returningPlayer = {
           id: 'offline-' + String(savedName || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16),
           user_metadata: { player_name: savedName },
