@@ -63,19 +63,69 @@
     });
   }
 
+  function renderLocalAccounts() {
+    const localList = $('localAccountsList');
+    const localStatus = $('localAccountsStatus');
+    if (!localList || !localStatus) return;
+    localList.replaceChildren();
+    const api = window.ironFrontLocalAccountAdmin;
+    if (!api || typeof api.listAccounts !== 'function') {
+      localStatus.textContent = 'LOCAL ACCOUNT LIST IS NOT AVAILABLE. REFRESH THE PAGE.';
+      return;
+    }
+    const accounts = api.listAccounts();
+    localStatus.textContent = accounts.length + ' LOCAL ACCOUNT(S) FOUND ON THIS DEVICE.';
+    if (!accounts.length) {
+      localList.textContent = 'NO SIGN-UP ACCOUNTS HAVE BEEN SAVED IN THIS BROWSER YET.';
+      return;
+    }
+    accounts.forEach((account) => {
+      const card = document.createElement('div');
+      card.className = 'admin-tool';
+      card.style.marginTop = '10px';
+      const title = document.createElement('b');
+      title.textContent = account.name || 'PLAYER';
+      const details = document.createElement('p');
+      details.className = 'muted';
+      details.textContent = (account.email || 'NO EMAIL') + ' · CREATED: ' +
+        (account.createdAt ? new Date(account.createdAt).toLocaleString() : 'DATE NOT SAVED');
+      const state = document.createElement('p');
+      state.className = 'muted';
+      state.textContent = account.banned ? 'STATUS: BANNED ON THIS DEVICE' : 'STATUS: ACTIVE ON THIS DEVICE';
+      const actions = document.createElement('div');
+      actions.className = 'admin-power-controls';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = account.banned ? 'UNBAN ACCOUNT' : 'BAN ACCOUNT';
+      button.addEventListener('click', () => {
+        const result = account.banned
+          ? api.unbanAccount(account.id)
+          : api.banAccount(account.id);
+        localStatus.textContent = result.ok
+          ? (account.banned ? 'ACCOUNT UNBANNED ON THIS DEVICE.' : 'ACCOUNT BANNED ON THIS DEVICE.')
+          : result.message;
+        renderLocalAccounts();
+      });
+      actions.append(button);
+      card.append(title, details, state, actions);
+      localList.append(card);
+    });
+  }
+
   async function loadAccounts() {
     load.disabled = true;
     reload.disabled = true;
-    status.textContent = 'LOADING REGISTERED ACCOUNTS…';
-    list.textContent = '';
+    renderLocalAccounts();
+    status.textContent = 'CHECKING ONLINE ACCOUNT SERVICE…';
+    list.replaceChildren();
     try {
       const data = await call('list');
       const users = Array.isArray(data.users) ? data.users : [];
       render(users);
-      status.textContent = users.length + ' REGISTERED ACCOUNT(S) FOUND.';
+      status.textContent = users.length + ' ONLINE ACCOUNT(S) FOUND.';
     } catch (error) {
-      status.textContent = message(error);
-      list.textContent = '';
+      status.textContent = message(error) + ' ONLINE ACCOUNTS CANNOT BE LISTED YET.';
+      list.textContent = 'THE LOCAL ACCOUNT LIST ABOVE IS AVAILABLE. ONLINE ACCOUNTS REQUIRE THE SUPABASE SERVICE.';
     } finally {
       load.disabled = false;
       reload.disabled = false;
