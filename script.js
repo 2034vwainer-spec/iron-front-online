@@ -164,9 +164,10 @@ function getModerationState(){
   const addConnection=(id,conn)=>{
     const peerId=String(id||conn&&conn.peer||'').trim();
     if(!peerId||!conn)return;
+    if(!conn.open)return;
     const metadata=conn.metadata||{};
     const known=teamPlayers[peerId]||{};
-    addPlayer(peerId,metadata.playerName||known.name||'PLAYER',!!conn.open);
+    addPlayer(peerId,metadata.playerName||known.name||'PLAYER',true);
   };
 
   // The 5v5 roster contains every player connected to this room, even on clients
@@ -447,7 +448,13 @@ function createRoomAttempt(attempt=0){
         }
       });
       conn.on('data',data=>hostTeamData(conn,data));
-      conn.on('close',()=>{teamConnections.delete(conn.peer);if(!teamStarted){delete teamPlayers[conn.peer];teamBroadcast({type:'teamRoster',players:teamRoster()})}});
+      conn.on('close',()=>{
+        teamConnections.delete(conn.peer);
+        delete teamPlayers[conn.peer];
+        teamBroadcast({type:'teamRoster',players:teamRoster()});
+        if($('roomStatus'))$('roomStatus').textContent='Players: '+(teamConnections.size+1)+'/10';
+        onlineStatus('A PLAYER DISCONNECTED — PLAYER LIST UPDATED.');
+      });
       conn.on('error',err=>peerErrorMessage(err,'host'));
     }else{
       if(peerConn){try{conn.close()}catch(e){}return}
