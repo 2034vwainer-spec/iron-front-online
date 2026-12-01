@@ -224,7 +224,7 @@
     <article class="admin-tool admin-moderation-tool">
       <span class="eyebrow">MULTIPLAYER MODERATION</span>
       <h3>KICK / BAN PLAYERS</h3>
-      <p>Room-host tool. Refresh the connected players list, select a player and ban their Peer ID from rooms hosted in this browser.</p>
+      <p>Shows names of accounts currently connected to this 1v1 or 5v5 room. The room host can select a player and ban their Peer ID from rooms hosted in this browser. This is a live room list, not a global list of every person using the website.</p>
       <div class="admin-power-controls">
         <select id="adminModerationPlayerSelect" aria-label="Connected players">
           <option value="">NO CONNECTED PLAYERS FOUND</option>
@@ -500,7 +500,7 @@ window.addEventListener('error',function(e){var m=document.getElementById('messa
 window.addEventListener('unhandledrejection',function(e){var m=document.getElementById('message');if(m)m.textContent='GAME ERROR: '+(e.reason&&e.reason.message||e.reason||'operation failed');});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled){b.style.outline='2px solid #d5a847';setTimeout(function(){b.style.outline='';},350);}},true);
 </script>
-<script src="script.js?v=live-player-list-20261130-7"></script>
+<script src="script.js?v=active-room-accounts-20261201-1"></script>
 <script>
 window.ironFrontLoginComplete = false;
 /* Independent local player profile UI. Kept separate from the game controller. */
@@ -596,15 +596,23 @@ window.ironFrontLoginComplete = false;
     const keepSelected=select.value;
     const state=api.getModerationState();
     select.innerHTML='';
-    if(!state.isHost){
-      const opt=document.createElement('option');opt.value='';opt.textContent='HOST A ROOM TO MODERATE PLAYERS';select.append(opt);
+    const hasRoom=!!(state.roomCode||state.self&&state.self.peerId||state.players.length);
+    select.replaceChildren();
+    if(!hasRoom){
+      const opt=document.createElement('option');opt.value='';opt.textContent='NO ACTIVE ROOM — CREATE OR JOIN 1V1 / 5V5';select.append(opt);
+    }else if(!state.isHost){
+      const opt=document.createElement('option');opt.value='';opt.textContent='ONLY THE ROOM HOST CAN BAN';select.append(opt);
     }else if(!state.players.length){
-      const opt=document.createElement('option');opt.value='';opt.textContent='NO CONNECTED PLAYERS — CLICK REFRESH AFTER THEY JOIN';select.append(opt);
+      const opt=document.createElement('option');opt.value='';opt.textContent='NO OTHER PLAYERS CONNECTED';select.append(opt);
     }else{
-      state.players.forEach(p=>{const opt=document.createElement('option');opt.value=p.peerId;opt.textContent=(p.name||'PLAYER')+' — '+p.peerId+(p.connected?' — CONNECTED':' — CONNECTING');select.append(opt)});
+      state.players.forEach(p=>{const opt=document.createElement('option');opt.value=p.peerId;opt.textContent=(p.name||'PLAYER')+' — '+p.peerId+(p.connected?' — ONLINE':' — CONNECTING');select.append(opt)});
       if(state.players.some(p=>p.peerId===keepSelected))select.value=keepSelected;
     }
-    output.textContent='ROOM ROLE: '+(state.isHost?'HOST':'GUEST')+' · CONNECTED: '+state.players.length+' · BANNED ON THIS DEVICE: '+state.banned.length+(state.players.length?'\nPLAYERS:\n'+state.players.map(p=>(p.name||'PLAYER')+' — '+p.peerId+(p.connected?' [CONNECTED]':' [CONNECTING]')).join('\n'):'')+(state.banned.length?'\nBANNED IDS:\n'+state.banned.join('\n'):'');
+    select.disabled=!state.isHost||!state.players.length;
+    const roomPlayers=(state.self&&state.self.peerId?[{...state.self,connected:state.self.connected,role:'YOU / '+state.self.role}]:[]).concat(state.players);
+    output.textContent='ROOM: '+(state.roomCode||'NOT IN A ROOM')+'\nROLE: '+(state.isHost?'HOST':'PLAYER')+' · ONLINE ACCOUNTS IN THIS ROOM: '+roomPlayers.length+' · BANNED IDS: '+state.banned.length+
+      (roomPlayers.length?'\nCURRENT ROOM ACCOUNTS:\n'+roomPlayers.map(p=>(p.name||'PLAYER')+(p.role?' ['+p.role+']':'')+' — '+(p.peerId||'LOCAL')+(p.connected?' [ONLINE]':' [CONNECTING]')).join('\n'):'')+
+      (state.banned.length?'\nBANNED PEER IDS:\n'+state.banned.join('\n'):'');
   }
   // Keep the moderation list synchronized while the admin console is open.
   window.ironFrontRefreshModeration=adminRefreshModeration;
