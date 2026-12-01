@@ -210,7 +210,29 @@
       addText(card, 'p', 'muted', 'CREATED: ' +
         (profile.createdAt ? new Date(profile.createdAt).toLocaleString() : 'DATE NOT SAVED') +
         (profile.avatar ? ' · AVATAR: ' + profile.avatar : ''));
-      addText(card, 'p', 'muted', 'PROFILE ONLY — NO EMAIL/PASSWORD LOGIN. THIS IS NOT A MODERATABLE AUTH ACCOUNT.');
+      const profileApi = window.ironFrontLocalAccountAdmin;
+      const profileBanned = !!(profileApi && typeof profileApi.isProfileBanned === 'function' && profileApi.isProfileBanned(profile.name));
+      addText(card, 'p', 'muted', profileBanned
+        ? 'STATUS: PROFILE BANNED ON THIS DEVICE'
+        : 'STATUS: LOCAL PROFILE — NOT A CENTRAL ONLINE ACCOUNT');
+      const profileActions = document.createElement('div');
+      profileActions.className = 'admin-power-controls';
+      const profileButton = document.createElement('button');
+      profileButton.type = 'button';
+      profileButton.textContent = profileBanned ? 'UNBAN PROFILE' : 'BAN PROFILE';
+      profileButton.disabled = !profileApi || typeof profileApi.banProfile !== 'function';
+      profileButton.addEventListener('click', () => {
+        if (!profileApi) return;
+        const result = profileBanned
+          ? profileApi.unbanProfile(profile.name)
+          : profileApi.banProfile(profile.name);
+        renderLocalAccounts();
+        localStatus.textContent = result.ok
+          ? (profileBanned ? 'PROFILE UNBANNED ON THIS DEVICE.' : 'PROFILE BANNED ON THIS DEVICE.')
+          : (result.message || 'PROFILE ACTION FAILED.');
+      });
+      profileActions.append(profileButton);
+      card.append(profileActions);
       localList.append(card);
     });
   }
@@ -346,8 +368,8 @@
       const account = (window.ironFrontLocalAccountAdmin?.listAccounts() || []).find(item => item.id === localSelect.value);
       if (account && !account.banned) {
         const result = window.ironFrontLocalAccountAdmin.banAccount(localSelect.value);
-        $('localAccountsStatus').textContent = result.ok ? 'ACCOUNT BANNED ON THIS DEVICE.' : (result.message || 'ACCOUNT ACTION FAILED.');
         renderLocalAccounts();
+        $('localAccountsStatus').textContent = result.ok ? 'ACCOUNT BANNED ON THIS DEVICE.' : (result.message || 'ACCOUNT ACTION FAILED.');
       } else if ($('localAccountsStatus')) $('localAccountsStatus').textContent = 'SELECT AN ACTIVE EMAIL/PASSWORD ACCOUNT.';
     } else if ($('localAccountsStatus')) $('localAccountsStatus').textContent = 'SELECT AN ACCOUNT FIRST.';
   });
@@ -356,8 +378,8 @@
       const account = (window.ironFrontLocalAccountAdmin?.listAccounts() || []).find(item => item.id === localSelect.value);
       if (account && account.banned) {
         const result = window.ironFrontLocalAccountAdmin.unbanAccount(localSelect.value);
-        $('localAccountsStatus').textContent = result.ok ? 'ACCOUNT UNBANNED ON THIS DEVICE.' : (result.message || 'ACCOUNT ACTION FAILED.');
         renderLocalAccounts();
+        $('localAccountsStatus').textContent = result.ok ? 'ACCOUNT UNBANNED ON THIS DEVICE.' : (result.message || 'ACCOUNT ACTION FAILED.');
       } else if ($('localAccountsStatus')) $('localAccountsStatus').textContent = 'SELECT A BANNED EMAIL/PASSWORD ACCOUNT.';
     } else if ($('localAccountsStatus')) $('localAccountsStatus').textContent = 'SELECT AN ACCOUNT FIRST.';
   });
