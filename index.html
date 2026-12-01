@@ -254,7 +254,14 @@
         <button id="adminReloadAccounts" type="button">REFRESH LIST</button>
       </div>
       <h4>ACCOUNTS CREATED ON THIS DEVICE</h4>
-      <p id="localAccountsStatus" class="muted" aria-live="polite">PRESS REFRESH TO LIST SAVED ACCOUNTS.</p>
+      <p id="localAccountsStatus" class="muted" aria-live="polite">LOADING SAVED ACCOUNTS…</p>
+      <div class="admin-power-controls">
+        <select id="localAccountBanSelect" aria-label="Select a local account to moderate">
+          <option value="">SELECT AN ACCOUNT</option>
+        </select>
+        <button id="adminBanLocalAccount" type="button" class="primary">BAN SELECTED</button>
+        <button id="adminUnbanLocalAccount" type="button">UNBAN SELECTED</button>
+      </div>
       <div id="localAccountsList" class="admin-account-list" aria-live="polite"></div>
       <h4>ONLINE ACCOUNTS FROM ALL PLAYERS</h4>
       <p id="globalAccountsStatus" class="muted" aria-live="polite">ONLINE ACCOUNT SERVICE IS NOT CONNECTED.</p>
