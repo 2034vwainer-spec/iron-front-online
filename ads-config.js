@@ -23,10 +23,11 @@ window.adBreak = window.adConfig = function(options) {
     tag.setAttribute('data-adbreak-test', 'on');
   }
   tag.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(client);
+  tag.onload = function() {
+    window.adConfig({
+      sound: 'off',
+      preloadAds: 'on'
+    });
+  };
   document.head.appendChild(tag);
-
-  window.adConfig({
-    sound: 'off',
-    preloadAds: 'on'
-  });
 })();
