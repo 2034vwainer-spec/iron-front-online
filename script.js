@@ -150,28 +150,48 @@ function getLocalPlayerName(){
 }
 function getModerationState(){
   const byId=new Map();
+  const ownPeerId=String(myPlayerId||(peer&&peer.id)||'').trim();
+  const addPlayer=(id,name,connected)=>{
+    const peerId=String(id||'').trim();
+    if(!peerId||peerId===ownPeerId)return;
+    const previous=byId.get(peerId)||{};
+    byId.set(peerId,{
+      peerId,
+      name:String(name||previous.name||'PLAYER').trim().slice(0,20)||'PLAYER',
+      connected:!!(connected||previous.connected)
+    });
+  };
   const addConnection=(id,conn)=>{
     const peerId=String(id||conn&&conn.peer||'').trim();
     if(!peerId||!conn)return;
     const metadata=conn.metadata||{};
     const known=teamPlayers[peerId]||{};
-    const previous=byId.get(peerId)||{};
-    byId.set(peerId,{
-      peerId,
-      name:metadata.playerName||known.name||previous.name||'PLAYER',
-      connected:!!(conn.open||previous.connected)
-    });
+    addPlayer(peerId,metadata.playerName||known.name||'PLAYER',!!conn.open);
   };
+
+  // The 5v5 roster contains every player connected to this room, even on clients
+  // that only have a direct PeerJS connection to the host.
+  Object.values(teamPlayers||{}).forEach(player=>{
+    if(player&&player.id)addPlayer(player.id,player.name||'PLAYER',true);
+  });
   if(teamConnections instanceof Map)teamConnections.forEach((conn,id)=>addConnection(id,conn));
   if(peerConn&&peerConn.peer)addConnection(peerConn.peer,peerConn);
-  // PeerJS also keeps incoming/outgoing room connections in peer.connections.
-  // Read that collection as a fallback so a joining player is visible immediately.
+
+  // Include any other live PeerJS room connection as a fallback.
   if(peer&&peer.connections&&typeof peer.connections==='object'){
     Object.entries(peer.connections).forEach(([id,items])=>{
       (Array.isArray(items)?items:[items]).forEach(conn=>addConnection(id,conn));
     });
   }
-  return {isHost:onlineRole==='host',roomCode:roomCodeValue||'',players:[...byId.values()],banned:getBannedPeerIds()};
+
+  const self={
+    peerId:ownPeerId,
+    name:getLocalPlayerName(),
+    connected:!!(peer&&peer.open),
+    role:onlineRole==='host'?'HOST':'PLAYER'
+  };
+  const players=[...byId.values()].sort((a,b)=>a.name.localeCompare(b.name));
+  return {isHost:onlineRole==='host',roomCode:roomCodeValue||'',self,players,banned:getBannedPeerIds()};
 }
 function banPeerById(id){
   const normalized=String(id||'').trim().toLowerCase();
@@ -399,7 +419,7 @@ function createRoomAttempt(attempt=0){
     // Room creator is host in every online mode, including 1v1.
     onlineRole='host';myPlayerId=thisPeer.id;
     if(onlineMode==='5V5'){
-      const pos=teamSpawn(0);teamPlayers[myPlayerId]={id:myPlayerId,team:'BLUE',x:pos.x,y:pos.y,a:pos.a,hp:100};
+      const pos=teamSpawn(0);teamPlayers[myPlayerId]={id:myPlayerId,name:getLocalPlayerName(),team:'BLUE',x:pos.x,y:pos.y,a:pos.a,hp:100};
       $('roomStatus').textContent='Share this code with 9 friends.';
       onlineStatus('5V5 ROOM READY — WAITING FOR 9 REAL PLAYERS (1/10).');
     }else{
