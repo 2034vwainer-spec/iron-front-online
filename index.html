@@ -155,7 +155,7 @@
   </div>
   <div id="adminLoginBox" class="admin-login-box">
     <p class="muted">Enter the administrator password to open the control room.</p>
-    <form id="adminLoginForm" class="admin-login-form" onsubmit="event.preventDefault();var p=document.getElementById('adminPassword');var ok=!!p&&p.value==='frost123456';window.ironFrontAdminUnlocked=ok;document.getElementById('adminStatus').textContent=ok?'ADMIN ACCESS GRANTED — ALL LOCAL TOOLS AVAILABLE.':'WRONG PASSWORD. ACCESS DENIED.';document.getElementById('adminLoginBox').classList.toggle('hidden',ok);document.getElementById('adminControls').classList.toggle('hidden',!ok);if(p){p.value='';if(!ok)p.focus()}return false;">
+    <form id="adminLoginForm" class="admin-login-form" onsubmit="event.preventDefault();var p=document.getElementById('adminPassword');var ok=!!p&&p.value==='piroquinha123';window.ironFrontAdminUnlocked=ok;document.getElementById('adminStatus').textContent=ok?'ADMIN ACCESS GRANTED — ALL LOCAL TOOLS AVAILABLE.':'WRONG PASSWORD. ACCESS DENIED.';document.getElementById('adminLoginBox').classList.toggle('hidden',ok);document.getElementById('adminControls').classList.toggle('hidden',!ok);if(p){p.value='';if(!ok)p.focus()}return false;">
       <label for="adminPassword">ADMIN PASSWORD</label>
       <input id="adminPassword" type="password" autocomplete="off" maxlength="80" placeholder="Enter administrator password" required>
       <button class="primary" type="submit">UNLOCK ADMIN ACCESS →</button>
