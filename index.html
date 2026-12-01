@@ -27,6 +27,7 @@
 
     @media(max-width:640px){.top{align-items:flex-start;gap:12px;flex-direction:column}.header-actions{justify-content:flex-start}}
   </style>
+  <script src="ads-config.js?v=h5-game-ads-20261201-2"></script>
 </head>
 <body>
 <main class="shell">
@@ -500,8 +501,7 @@ window.addEventListener('error',function(e){var m=document.getElementById('messa
 window.addEventListener('unhandledrejection',function(e){var m=document.getElementById('message');if(m)m.textContent='GAME ERROR: '+(e.reason&&e.reason.message||e.reason||'operation failed');});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled){b.style.outline='2px solid #d5a847';setTimeout(function(){b.style.outline='';},350);}},true);
 </script>
-<script src="ads-config.js?v=h5-game-ads-20261201-1"></script>
-<script src="script.js?v=h5-game-ads-20261201-1"></script>
+<script src="script.js?v=h5-game-ads-20261201-2"></script>
 <script>
 window.ironFrontLoginComplete = false;
 /* Independent local player profile UI. Kept separate from the game controller. */
