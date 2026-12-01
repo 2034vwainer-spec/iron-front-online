@@ -232,6 +232,8 @@
         <button id="adminRefreshPlayers" type="button">REFRESH PLAYERS</button>
         <button id="adminBanSelected" type="button" class="primary">BAN SELECTED</button>
       </div>
+      <h4>PLAYERS ONLINE IN THIS ROOM — BAN BY NAME</h4>
+      <div id="adminConnectedPlayers" class="admin-account-list" aria-live="polite">CREATE A ROOM HERE TO MODERATE ITS PLAYERS.</div>
       <label for="adminBanPeerId">BAN BY PLAYER PEER ID</label>
       <div class="admin-power-controls">
         <input id="adminBanPeerId" type="text" autocomplete="off" placeholder="Paste exact Peer ID">
@@ -507,7 +509,7 @@ window.addEventListener('error',function(e){var m=document.getElementById('messa
 window.addEventListener('unhandledrejection',function(e){var m=document.getElementById('message');if(m)m.textContent='GAME ERROR: '+(e.reason&&e.reason.message||e.reason||'operation failed');});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled){b.style.outline='2px solid #d5a847';setTimeout(function(){b.style.outline='';},350);}},true);
 </script>
-<script src="script.js?v=ban-fix-live-code-20261201-4"></script>
+<script src="script.js?v=room-ban-names-20261201-5"></script>
 <script>
 window.ironFrontLoginComplete = false;
 /* Independent local player profile UI. Kept separate from the game controller. */
