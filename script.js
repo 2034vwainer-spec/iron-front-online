@@ -2444,23 +2444,45 @@ function showInterstitialAd(onDone, placementName='match-start'){
   if(interstitialTimer){clearTimeout(interstitialTimer);interstitialTimer=null}
   if(interstitialCountdownTimer){clearInterval(interstitialCountdownTimer);interstitialCountdownTimer=null}
   overlay.innerHTML=`
-    <div class="wave-ad-card if-promo-card">
-      <div class="if-promo-topline"><span>IRON FRONT / FIELD PROMOTION</span><span>ADVERTISEMENT</span></div>
-      <div class="if-promo-scene" aria-hidden="true">
-        <div class="if-promo-glow"></div>
-        <div class="if-promo-crate"><i></i><i></i><i></i><b>IF</b></div>
-        <div class="if-promo-side-tag">FIELD<br>SUPPLY</div>
-        <div class="if-promo-floor"></div>
+    <div class="wave-ad-card if-promo-card if-planalto-card">
+      <div class="if-promo-topline"><span>IRON FRONT / SPONSORED</span><span>PUBLICIDADE</span></div>
+      <div class="if-transit-scene" role="img" aria-label="Ônibus rodoviário Planalto Transporte em uma estrada">
+        <div class="if-transit-sky"></div>
+        <div class="if-transit-sun"></div>
+        <svg class="if-transit-bus" viewBox="0 0 900 310" aria-hidden="true">
+          <defs>
+            <linearGradient id="planaltoBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8f7ee"/><stop offset=".58" stop-color="#e2e7df"/><stop offset="1" stop-color="#aebbb4"/></linearGradient>
+            <linearGradient id="planaltoGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9db9c0"/><stop offset="1" stop-color="#263e49"/></linearGradient>
+          </defs>
+          <ellipse cx="470" cy="265" rx="365" ry="20" fill="#050a0b" opacity=".58"/>
+          <path d="M108 112 Q116 72 174 67 L670 67 Q732 67 773 112 L812 171 L812 222 Q812 239 791 239 L124 239 Q99 239 99 216 L99 145 Q99 124 108 112Z" fill="url(#planaltoBody)" stroke="#7d8983" stroke-width="5"/>
+          <path d="M672 77 Q728 82 760 119 L793 170 L688 170 L688 81Z" fill="url(#planaltoGlass)" stroke="#52656a" stroke-width="5"/>
+          <path d="M130 103 Q141 83 177 82 L652 82 L652 170 L123 170Z" fill="url(#planaltoGlass)" stroke="#52656a" stroke-width="4"/>
+          <path d="M198 86 V168 M275 86 V168 M352 86 V168 M429 86 V168 M506 86 V168 M583 86 V168" stroke="#87999a" stroke-width="5"/>
+          <path d="M106 183 H805 V211 H106Z" fill="#1d5149"/>
+          <path d="M106 211 H805" stroke="#d5b56e" stroke-width="7"/>
+          <path d="M133 186 H640" stroke="#c5d6cf" stroke-width="2" opacity=".75"/>
+          <text x="385" y="205" text-anchor="middle" fill="#f7f5e9" font-family="Arial,sans-serif" font-size="25" font-weight="800" letter-spacing="3">PLANALTO</text>
+          <text x="385" y="225" text-anchor="middle" fill="#e7d39a" font-family="Arial,sans-serif" font-size="11" font-weight="700" letter-spacing="4">TRANSPORTE</text>
+          <path d="M780 181 H807 V202 H780Z" fill="#e8d9a1" stroke="#5d6c67" stroke-width="3"/>
+          <path d="M103 181 H118 V201 H103Z" fill="#d7e2dc" stroke="#5d6c67" stroke-width="3"/>
+          <path d="M180 233 H249" stroke="#59645f" stroke-width="6"/>
+          <path d="M610 233 H679" stroke="#59645f" stroke-width="6"/>
+          <g><circle cx="230" cy="236" r="38" fill="#101719" stroke="#606b67" stroke-width="7"/><circle cx="230" cy="236" r="19" fill="#bbc4bd" stroke="#303d3a" stroke-width="7"/><circle cx="230" cy="236" r="6" fill="#37433f"/></g>
+          <g><circle cx="690" cy="236" r="38" fill="#101719" stroke="#606b67" stroke-width="7"/><circle cx="690" cy="236" r="19" fill="#bbc4bd" stroke="#303d3a" stroke-width="7"/><circle cx="690" cy="236" r="6" fill="#37433f"/></g>
+          <path d="M118 145 H145 M118 154 H145" stroke="#e9f1e7" stroke-width="4" opacity=".7"/>
+        </svg>
+        <div class="if-transit-road"></div>
       </div>
-      <p class="eyebrow">GEAR UP. MOVE OUT.</p>
-      <h2>UPGRADE YOUR LOADOUT</h2>
-      <p class="if-promo-copy">Visit the IRON FRONT ARMORY to explore weapons, armor and field equipment before your next deployment.</p>
-      <p id="interstitialCountdown" class="wave-ad-countdown">AD ENDS IN 5 SECONDS</p>
-      <button id="interstitialContinue" class="primary" type="button" disabled>CONTINUE</button>
+      <p class="eyebrow">PLANALTO TRANSPORTE</p>
+      <h2>SEU DESTINO COMEÇA AQUI</h2>
+      <p class="if-promo-copy">Planalto Transporte — conectando destinos, levando você mais longe.</p>
+      <p id="interstitialCountdown" class="wave-ad-countdown">ANÚNCIO TERMINA EM 30 SEGUNDOS</p>
+      <button id="interstitialContinue" class="primary" type="button" disabled>CONTINUAR</button>
     </div>`;
   overlay.classList.remove('hidden');
-  overlay.setAttribute('aria-label','IRON FRONT advertisement');
-  let remaining=5;
+  overlay.setAttribute('aria-label','Anúncio patrocinado da Planalto Transporte');
+  let remaining=30;
   const label=$('interstitialCountdown');
   const button=$('interstitialContinue');
   let finished=false;
@@ -2476,12 +2498,12 @@ function showInterstitialAd(onDone, placementName='match-start'){
   if(button)button.onclick=finish;
   interstitialCountdownTimer=setInterval(()=>{
     remaining=Math.max(0,remaining-1);
-    if(label)label.textContent=remaining>0?'AD ENDS IN '+remaining+' SECOND'+(remaining===1?'':'S'):'CONTINUE AVAILABLE';
+    if(label)label.textContent=remaining>0?'ANÚNCIO TERMINA EM '+remaining+' SEGUNDO'+(remaining===1?'':'S'):'ANÚNCIO CONCLUÍDO';
     if(button)button.disabled=remaining>0;
     if(remaining===0){
       clearInterval(interstitialCountdownTimer);
       interstitialCountdownTimer=null;
-      interstitialTimer=setTimeout(finish,1800);
+      interstitialTimer=setTimeout(finish,1500);
     }
   },1000);
 }
