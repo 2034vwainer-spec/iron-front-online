@@ -150,7 +150,8 @@
     localList.replaceChildren();
     const api = window.ironFrontLocalAccountAdmin;
     const authAccounts = api && typeof api.listAccounts === 'function' ? api.listAccounts() : [];
-    const profiles = readProfiles();
+    const profiles = collectSavedProfiles();
+    writeProfiles(profiles);
     const previous = select.value;
 
     select.replaceChildren();
