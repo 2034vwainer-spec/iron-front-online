@@ -13,7 +13,7 @@ function setupCanvasResolution(){
 }
 setupCanvasResolution();
 window.addEventListener('resize',setupCanvasResolution,{passive:true});
-let mode='ATTACK',coins=0,level=1,hp=100,armor=0,weapon='PISTOL',ammo=12,reserve=36,playing=false,paused=false,bus=false,last=0,lastShot=0,keys={},enemies=[],enemyBolts=[],player={x:2.5,y:11.5,a:0},baseHp=100,muzzleFlashUntil=0,emptyMessageAt=0,footstepPhase=0,cameraKick=0,shotFx=null,waveBreakUntil=0,reloadUntil=0,mouseHeld=false,adPlaying=false,waveAdTimer=null,waveAdCountdownTimer=null;
+let mode='ATTACK',coins=0,level=1,hp=100,armor=0,weapon='PISTOL',ammo=12,reserve=36,playing=false,paused=false,bus=false,last=0,lastShot=0,keys={},enemies=[],enemyBolts=[],player={x:2.5,y:11.5,a:0},baseHp=100,muzzleFlashUntil=0,emptyMessageAt=0,footstepPhase=0,cameraKick=0,shotFx=null,waveBreakUntil=0,reloadUntil=0,mouseHeld=false,adPlaying=false,waveAdTimer=null,waveAdCountdownTimer=null,interstitialTimer=null,interstitialCountdownTimer=null;
 const ambientMotes=Array.from({length:58},(_,i)=>({
   x:(i*157.31+37)%900,
   y:(i*89.73+21)%520,
@@ -990,7 +990,7 @@ function advanceWave(now){
   say(mode==='DUEL'?'ROUND '+level+' — ONE OPPONENT':'WAVE '+level+' — '+count+' HOSTILES INCOMING');
   hud();
 }
-function start(){if(mode==='5V5'){onlineMode='5V5';show('online');onlineStatus('CREATE OR JOIN A ROOM — 10 REAL PLAYERS REQUIRED');return}level=1;waveBreakUntil=0;reloadUntil=0;hp=100;baseHp=100;configureMap();player={...(spawnPoints[mode]||spawnPoints.ATTACK)};ammo=gun().clip;reserve=gun().clip*3;bus=mode==='BATTLE ROYALE';if(bus){show('bus');return}spawn(waveSize(1));launch()}
+function start(){if(mode==='5V5'){onlineMode='5V5';show('online');onlineStatus('CREATE OR JOIN A ROOM — 10 REAL PLAYERS REQUIRED');return}level=1;waveBreakUntil=0;reloadUntil=0;hp=100;baseHp=100;configureMap();player={...(spawnPoints[mode]||spawnPoints.ATTACK)};ammo=gun().clip;reserve=gun().clip*3;bus=mode==='BATTLE ROYALE';if(bus){showInterstitialAd(()=>show('bus'));return}spawn(waveSize(1));showInterstitialAd(launch)}
 function launch(){bus=false;playing=true;paused=false;show('game');$('modeLabel').textContent=(mode==='DUEL'?'1V1 DUEL':mode==='5V5'?'5V5 ONLINE':mode)+' / '+currentTheme.label;last=performance.now();hud();say(mode==='DUEL'?'1V1 DUEL — DEFEAT THE OPPONENT':mode==='5V5'?'5V5 ONLINE — BLUE VS RED':'MISSION LIVE — ELIMINATE HOSTILES');requestAnimationFrame(loop)}
 function createBattleLoot(){
   const spots=[];
@@ -2365,9 +2365,18 @@ function finishGameOver(reason){
   $('gameOverWave').textContent=level;
   $('gameOverCredits').textContent=coins;
   $('gameOverMode').textContent=mode;
-  show('gameover');
-  $('gameover').style.display='flex';
-  say('GAME OVER');
+  say('MATCH FINISHED — SPONSOR BREAK');
+  showInterstitialAd(()=>{show('gameover');$('gameover').style.display='flex';say('GAME OVER')});
+}
+function showInterstitialAd(onDone){
+  const overlay=$('waveAd');if(!overlay){if(typeof onDone==='function')onDone();return}
+  if(interstitialTimer){clearTimeout(interstitialTimer);interstitialTimer=null}
+  if(interstitialCountdownTimer){clearInterval(interstitialCountdownTimer);interstitialCountdownTimer=null}
+  overlay.innerHTML='<div class="wave-ad-card"><p class="eyebrow">IRON FRONT / SPONSOR</p><div class="ad-brand-mark" aria-hidden="true">IF</div><h2>SPONSORED BREAK</h2><div class="wave-ad-fallback">ADVERTISEMENT SLOT<br><br>Thanks for supporting IRON FRONT.<br>Sponsored content will appear here when an ad provider is connected.</div><p id="interstitialCountdown" class="wave-ad-countdown">CONTINUE IN 5 SECONDS</p><button id="interstitialContinue" class="primary" type="button" disabled>CONTINUE</button></div>';
+  adPlaying=true;overlay.classList.remove('hidden');let remaining=5;const label=$('interstitialCountdown'),button=$('interstitialContinue');
+  const finish=()=>{if(!adPlaying)return;adPlaying=false;if(interstitialTimer){clearTimeout(interstitialTimer);interstitialTimer=null}if(interstitialCountdownTimer){clearInterval(interstitialCountdownTimer);interstitialCountdownTimer=null}overlay.classList.add('hidden');if(typeof onDone==='function')onDone()};
+  button.onclick=finish;interstitialCountdownTimer=setInterval(()=>{remaining=Math.max(0,remaining-1);if(label)label.textContent=remaining?`CONTINUE IN ${remaining} SECONDS`:'YOU CAN CONTINUE NOW';if(button)button.disabled=remaining>0;if(!remaining){clearInterval(interstitialCountdownTimer);interstitialCountdownTimer=null}},1000);
+  interstitialTimer=setTimeout(finish,5000);
 }
 let knifeSelected=false,knifeLastHit=0;
 function useKnifeTool(){
