@@ -2368,31 +2368,53 @@ function finishGameOver(reason){
   say('GAME OVER — RETURN TO LOBBY WHEN READY');
 }
 function showInterstitialAd(onDone, placementName='match-start'){
-  let completed=false;
+  const overlay=$('waveAd');
+  if(!overlay){if(typeof onDone==='function')onDone();return}
+  if(adPlaying)return;
+  adPlaying=true;
+  if(interstitialTimer){clearTimeout(interstitialTimer);interstitialTimer=null}
+  if(interstitialCountdownTimer){clearInterval(interstitialCountdownTimer);interstitialCountdownTimer=null}
+  overlay.innerHTML=`
+    <div class="wave-ad-card if-promo-card">
+      <div class="if-promo-topline"><span>IRON FRONT / FIELD PROMOTION</span><span>ADVERTISEMENT</span></div>
+      <div class="if-promo-scene" aria-hidden="true">
+        <div class="if-promo-glow"></div>
+        <div class="if-promo-crate"><i></i><i></i><i></i><b>IF</b></div>
+        <div class="if-promo-side-tag">FIELD<br>SUPPLY</div>
+        <div class="if-promo-floor"></div>
+      </div>
+      <p class="eyebrow">GEAR UP. MOVE OUT.</p>
+      <h2>UPGRADE YOUR LOADOUT</h2>
+      <p class="if-promo-copy">Visit the IRON FRONT ARMORY to explore weapons, armor and field equipment before your next deployment.</p>
+      <p id="interstitialCountdown" class="wave-ad-countdown">AD ENDS IN 5 SECONDS</p>
+      <button id="interstitialContinue" class="primary" type="button" disabled>CONTINUE</button>
+    </div>`;
+  overlay.classList.remove('hidden');
+  overlay.setAttribute('aria-label','IRON FRONT advertisement');
+  let remaining=5;
+  const label=$('interstitialCountdown');
+  const button=$('interstitialContinue');
+  let finished=false;
   const finish=()=>{
-    if(completed)return;
-    completed=true;
+    if(finished)return;
+    finished=true;
     adPlaying=false;
+    if(interstitialTimer){clearTimeout(interstitialTimer);interstitialTimer=null}
+    if(interstitialCountdownTimer){clearInterval(interstitialCountdownTimer);interstitialCountdownTimer=null}
+    overlay.classList.add('hidden');
     if(typeof onDone==='function')onDone();
   };
-  const publisher=String(window.IRON_FRONT_ADSENSE_CLIENT||'').trim();
-  if(!/^ca-pub-\d+$/.test(publisher)||typeof window.adBreak!=='function'){
-    finish();
-    return;
-  }
-  adPlaying=true;
-  try{
-    window.adBreak({
-      type:placementName==='lobby-return'?'browse':placementName==='match-start'?'start':'next',
-      name:placementName,
-      beforeAd:()=>{adPlaying=true;mouseHeld=false;if(playing)paused=true;},
-      afterAd:()=>{if(playing){paused=false;last=performance.now();}},
-      adBreakDone:()=>finish()
-    });
-  }catch(error){
-    console.warn('IRON FRONT ad placement failed:',error);
-    finish();
-  }
+  if(button)button.onclick=finish;
+  interstitialCountdownTimer=setInterval(()=>{
+    remaining=Math.max(0,remaining-1);
+    if(label)label.textContent=remaining>0?'AD ENDS IN '+remaining+' SECOND'+(remaining===1?'':'S'):'CONTINUE AVAILABLE';
+    if(button)button.disabled=remaining>0;
+    if(remaining===0){
+      clearInterval(interstitialCountdownTimer);
+      interstitialCountdownTimer=null;
+      interstitialTimer=setTimeout(finish,1800);
+    }
+  },1000);
 }
 let knifeSelected=false,knifeLastHit=0;
 function useKnifeTool(){
