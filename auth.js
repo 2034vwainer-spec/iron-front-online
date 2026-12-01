@@ -59,6 +59,10 @@
     banAccount: function (id) {
       const account = readLocalAccounts().find(function (item) { return String(item.id) === String(id); });
       if (!account) return { ok: false, message: 'ACCOUNT NOT FOUND ON THIS DEVICE.' };
+      const currentUser = window.ironFrontAuthUser;
+      if (currentUser && currentUser.id === 'local-' + String(account.id)) {
+        return { ok: false, message: 'YOU CANNOT BAN THE ACCOUNT CURRENTLY SIGNED IN.' };
+      }
       const bans = readLocalAccountBans();
       bans[String(account.id)] = { email: account.email, name: account.name, bannedAt: new Date().toISOString() };
       localStorage.setItem(LOCAL_BANS_KEY, JSON.stringify(bans));
