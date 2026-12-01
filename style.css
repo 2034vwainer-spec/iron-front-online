@@ -800,3 +800,22 @@ button.primary:hover {
 .ad-message{color:#e0bd69;font:900 clamp(19px,4vw,28px) 'Barlow Condensed',sans-serif;letter-spacing:1px;margin:8px 0}
 .ad-submessage{color:#aebbb3;font-size:11px;line-height:1.6}
 .wave-ad-countdown{font:800 12px 'Roboto Mono',monospace;color:#e0bd69;letter-spacing:1px;margin-top:16px}
+
+/* IRON FRONT in-game promotional interstitial */
+.if-promo-card{max-width:680px!important;border:1px solid #b68d45!important;background:radial-gradient(ellipse at 50% 0%,#263b3d 0%,#111b1d 56%,#0b1113 100%)!important;padding:clamp(18px,4vw,30px)!important}
+.if-promo-topline{display:flex;justify-content:space-between;gap:12px;color:#c8b47d;font:800 10px 'Roboto Mono',monospace;letter-spacing:1.2px}
+.if-promo-scene{height:clamp(150px,28vh,230px);margin:18px 0;position:relative;overflow:hidden;border:1px solid #647267;border-radius:7px;background:linear-gradient(180deg,#304a50 0%,#18292c 66%,#0c1415 100%)}
+.if-promo-glow{position:absolute;width:230px;height:160px;left:50%;top:5%;transform:translateX(-50%);background:radial-gradient(ellipse,#e3bd6c44 0%,#73b8b044 38%,transparent 72%)}
+.if-promo-crate{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%) perspective(300px) rotateX(5deg);width:min(42%,220px);height:112px;border:3px solid #b49a63;border-radius:7px;background:linear-gradient(135deg,#65765a,#354637 55%,#1e302a);box-shadow:0 20px 35px #0009,inset 0 0 0 7px #182a24}
+.if-promo-crate:before,.if-promo-crate:after{content:"";position:absolute;top:0;bottom:0;width:10px;background:#c3a66b;opacity:.8}
+.if-promo-crate:before{left:18%}.if-promo-crate:after{right:18%}
+.if-promo-crate i{position:absolute;left:0;right:0;height:5px;background:#b49a63}
+.if-promo-crate i:first-child{top:18px}.if-promo-crate i:nth-child(2){bottom:18px}
+.if-promo-crate b{position:absolute;inset:0;display:grid;place-items:center;color:#e7d5a1;font:900 42px 'Barlow Condensed',sans-serif;text-shadow:0 2px 8px #000}
+.if-promo-side-tag{position:absolute;right:12%;top:30%;padding:8px 12px;border-left:2px solid #e3bd6c;color:#e4d2a2;text-align:left;font:900 12px 'Roboto Mono',monospace;letter-spacing:2px;transform:rotate(5deg)}
+.if-promo-floor{position:absolute;left:-10%;right:-10%;bottom:-42px;height:85px;background:linear-gradient(180deg,#2e3933,#111816);transform:skewY(-4deg);border-top:1px solid #829079}
+.if-promo-card h2{font-size:clamp(25px,5vw,40px);letter-spacing:1.5px;margin:8px 0;color:#e2bd68}
+.if-promo-copy{max-width:470px;margin:0 auto;color:#bec8bd;font-size:13px;line-height:1.7}
+.if-promo-card .wave-ad-countdown{margin:18px 0 0}
+.if-promo-card button{min-width:180px}
+@media(max-width:520px){.if-promo-topline{font-size:8px}.if-promo-side-tag{right:5%;font-size:9px}.if-promo-crate{width:46%;height:90px}}
