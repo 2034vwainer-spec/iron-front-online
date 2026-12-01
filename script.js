@@ -2376,7 +2376,7 @@ function showInterstitialAd(onDone, placementName='match-start'){
     if(typeof onDone==='function')onDone();
   };
   const publisher=String(window.IRON_FRONT_ADSENSE_CLIENT||'').trim();
-  if(!/^ca-pub-\\d+$/.test(publisher)||typeof window.adBreak!=='function'){
+  if(!/^ca-pub-\d+$/.test(publisher)||typeof window.adBreak!=='function'){
     finish();
     return;
   }
