@@ -248,7 +248,7 @@
       card.className = 'admin-tool';
       card.style.marginTop = '10px';
       addText(card, 'b', '', (user.name || 'PLAYER') + ' — ONLINE ACCOUNT');
-      addText(card, 'p', 'muted', (user.email || 'NO EMAIL') + ' · CREATED: ' +
+      addText(card, 'p', 'muted', 'CREATED: ' +
         (user.createdAt ? new Date(user.createdAt).toLocaleString() : 'UNKNOWN') +
         ' · LAST SIGN IN: ' + (user.lastSignInAt ? new Date(user.lastSignInAt).toLocaleString() : 'NEVER'));
       addText(card, 'p', 'muted', user.bannedUntil
