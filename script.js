@@ -2468,6 +2468,7 @@ function showInterstitialAd(onDone, placementName='match-start'){
     },{once:true});
     video.addEventListener('error',()=>{
       video.style.display='none';
+      if(fallback)fallback.style.opacity='1';
       if(status)status.textContent='VÍDEO ORIGINAL NÃO ENCONTRADO NO PROJETO. EXIBINDO A PEÇA PROMOCIONAL DE RESERVA.';
     },{once:true});
     const playAttempt=video.play();
