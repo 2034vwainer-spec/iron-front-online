@@ -62,7 +62,9 @@ Deno.serve(async (req) => {
       name: String(u.user_metadata?.player_name ?? "PLAYER").slice(0, 20),
       createdAt: u.created_at,
       lastSignInAt: u.last_sign_in_at ?? null,
-      bannedUntil: u.banned_until ?? null,
+      bannedUntil: u.banned_until && new Date(u.banned_until).getTime() > Date.now()
+        ? u.banned_until
+        : null,
     }));
     return respond({ users, total: users.length });
   }
@@ -122,7 +124,7 @@ Deno.serve(async (req) => {
       "permanent": "876000h",
     };
     const selectedDuration = typeof body.banDuration === "string" ? body.banDuration : "permanent";
-    if (body.action === "ban" && !allowedDurations[selectedDuration]) {
+    if (body.action === "ban" && !Object.prototype.hasOwnProperty.call(allowedDurations, selectedDuration)) {
       return respond({ error: "INVALID_BAN_DURATION" }, 400);
     }
 
