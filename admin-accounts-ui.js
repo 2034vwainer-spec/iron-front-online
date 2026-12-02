@@ -258,10 +258,18 @@
     status.textContent = 'CHECKING ONLINE ACCOUNT SERVICE…';
     list.replaceChildren();
     try {
+      // Import this browser's older saved accounts before asking the server for
+      // the complete central directory. Other players' browsers sync on their login.
+      if (typeof window.ironFrontSyncLegacyAccounts === 'function') {
+        await window.ironFrontSyncLegacyAccounts();
+      }
       const data = await call('list');
       const users = Array.isArray(data.users) ? data.users : [];
       renderOnline(users);
-      status.textContent = users.length + ' ONLINE ACCOUNT(S) FOUND IN THE CENTRAL ACCOUNT DATABASE.';
+      const onlineCount = Number(data.onlineAccounts ?? users.filter(user => !user.accountType || user.accountType === 'ONLINE ACCOUNT').length);
+      const legacyCount = Number(data.importedLegacyAccounts ?? (users.length - onlineCount));
+      status.textContent = users.length + ' TOTAL PLAYER RECORD(S): ' +
+        onlineCount + ' CENTRAL ONLINE ACCOUNT(S) + ' + legacyCount + ' IMPORTED LEGACY ACCOUNT/PROFILE(S).';
     } catch (error) {
       const raw = error && error.message ? error.message : String(error || '');
       status.textContent = message(error) + ' THE LOCAL LIST ABOVE IS STILL AVAILABLE.';
@@ -281,14 +289,14 @@
   function renderOnline(users) {
     list.replaceChildren();
     if (!users.length) {
-      list.textContent = 'NO CENTRAL ONLINE ACCOUNTS YET. THE NEW CENTRAL DATABASE STARTED EMPTY; OLD ACCOUNTS SAVED ONLY IN OTHER BROWSERS ARE NOT IMPORTED AUTOMATICALLY.';
+      list.textContent = 'NO PLAYER ACCOUNTS HAVE BEEN REGISTERED OR IMPORTED YET. OLD BROWSER-SAVED ACCOUNTS APPEAR AFTER THAT PLAYER OPENS THE GAME AND SIGNS IN FROM THE BROWSER WHERE THE OLD ACCOUNT WAS SAVED.';
       return;
     }
     users.forEach((user) => {
       const card = document.createElement('div');
       card.className = 'admin-tool';
       card.style.marginTop = '10px';
-      addText(card, 'b', '', (user.name || 'PLAYER') + ' — ONLINE ACCOUNT');
+      addText(card, 'b', '', (user.name || 'PLAYER') + ' — ' + (user.accountType || 'ONLINE ACCOUNT'));
       addText(card, 'p', 'muted', 'CREATED: ' +
         (user.createdAt ? new Date(user.createdAt).toLocaleString() : 'UNKNOWN') +
         ' · LAST SIGN IN: ' + (user.lastSignInAt ? new Date(user.lastSignInAt).toLocaleString() : 'NEVER'));
