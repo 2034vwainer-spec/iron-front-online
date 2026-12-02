@@ -164,6 +164,35 @@
   <div id="adminControls" class="hidden">
     <div class="admin-status-row"><span class="admin-status-dot"></span><b>ADMIN SESSION ACTIVE</b><span>LOCAL GAME CONTROL</span></div>
     <p class="muted">Administrator tools for this browser session and this game save.</p>
+    <article class="admin-tool" id="globalAccountsTool">
+      <span class="eyebrow">GLOBAL ACCOUNT MODERATION</span>
+      <h3>GLOBAL PLAYER BAN CENTER</h3>
+      <p>All player accounts registered through the online account system appear here, even when their owners are offline. Each player card has its own ban-duration selector and ban button. Accounts saved only on another device outside the online system cannot be listed.</p>
+      <div class="admin-power-controls">
+        <button id="adminLoadAccounts" type="button" class="primary">LOAD PLAYER ACCOUNTS</button>
+        <button id="adminReloadAccounts" type="button">REFRESH LIST</button>
+      </div>
+      <h4>GLOBAL ACCOUNT LOCK</h4>
+      <p class="muted">Lock or unlock all registered accounts, including players who are offline. The administrator currently signed in is kept unlocked.</p>
+      <div class="admin-power-controls">
+        <button id="adminLockAllAccounts" type="button" class="primary">LOCK ALL ACCOUNTS</button>
+        <button id="adminUnlockAllAccounts" type="button">UNLOCK ALL ACCOUNTS</button>
+      </div>
+      <p id="adminBulkAccountStatus" class="muted" aria-live="polite">ACCOUNT LOCK CONTROLS READY.</p>
+      <h4>ACCOUNTS AND PROFILES FOUND ON THIS DEVICE</h4>
+      <p id="localAccountsStatus" class="muted" aria-live="polite">LOADING SAVED ACCOUNTS…</p>
+      <div class="admin-power-controls">
+        <select id="localAccountBanSelect" aria-label="Select a local account to moderate">
+          <option value="">SELECT AN ACCOUNT</option>
+        </select>
+        <button id="adminBanLocalAccount" type="button" class="primary">BAN SELECTED</button>
+        <button id="adminUnbanLocalAccount" type="button">UNBAN SELECTED</button>
+      </div>
+      <div id="localAccountsList" class="admin-account-list" aria-live="polite"></div>
+      <h4>REGISTERED ONLINE PLAYER ACCOUNTS — BAN EACH PLAYER BELOW</h4>
+      <p id="globalAccountsStatus" class="muted" aria-live="polite">ONLINE ACCOUNT SERVICE IS NOT CONNECTED.</p>
+      <div id="globalAccountsList" class="admin-account-list" aria-live="polite"></div>
+    </article>
     <div class="admin-grid">
       <article class="admin-tool">
         <span class="eyebrow">INVENTORY</span>
@@ -247,35 +276,7 @@
       <p id="adminModerationList" class="muted" aria-live="polite">BAN LIST IS EMPTY ON THIS DEVICE.</p>
       <p class="muted">Bans are stored on this host browser and block that Peer ID when it reconnects to rooms hosted here. They are not global account bans.</p>
     </article>
-    <article class="admin-tool" id="globalAccountsTool">
-      <span class="eyebrow">ACCOUNT MODERATION</span>
-      <h3>IRON FRONT ACCOUNT DIRECTORY</h3>
-      <p>Lists saved email/password accounts and player profiles found on this browser. Accounts from other computers appear only when the central online account service is connected.</p>
-      <div class="admin-power-controls">
-        <button id="adminLoadAccounts" type="button" class="primary">LOAD ALL ACCOUNTS</button>
-        <button id="adminReloadAccounts" type="button">REFRESH LIST</button>
-      </div>
-      <h4>GLOBAL ACCOUNT LOCK</h4>
-      <p class="muted">Lock or unlock all registered accounts, including players who are offline. The administrator currently signed in is kept unlocked.</p>
-      <div class="admin-power-controls">
-        <button id="adminLockAllAccounts" type="button" class="primary">LOCK ALL ACCOUNTS</button>
-        <button id="adminUnlockAllAccounts" type="button">UNLOCK ALL ACCOUNTS</button>
-      </div>
-      <p id="adminBulkAccountStatus" class="muted" aria-live="polite">ACCOUNT LOCK CONTROLS READY.</p>
-      <h4>ACCOUNTS AND PROFILES FOUND ON THIS DEVICE</h4>
-      <p id="localAccountsStatus" class="muted" aria-live="polite">LOADING SAVED ACCOUNTS…</p>
-      <div class="admin-power-controls">
-        <select id="localAccountBanSelect" aria-label="Select a local account to moderate">
-          <option value="">SELECT AN ACCOUNT</option>
-        </select>
-        <button id="adminBanLocalAccount" type="button" class="primary">BAN SELECTED</button>
-        <button id="adminUnbanLocalAccount" type="button">UNBAN SELECTED</button>
-      </div>
-      <div id="localAccountsList" class="admin-account-list" aria-live="polite"></div>
-      <h4>ONLINE ACCOUNTS FROM ALL PLAYERS</h4>
-      <p id="globalAccountsStatus" class="muted" aria-live="polite">ONLINE ACCOUNT SERVICE IS NOT CONNECTED.</p>
-      <div id="globalAccountsList" class="admin-account-list" aria-live="polite"></div>
-    </article>
+
     <div class="admin-footer-actions">
       <p id="adminStatus" class="online-status" aria-live="polite">ADMIN CONTROLS READY.</p>
       <button id="adminLogout" type="button">END ADMIN SESSION</button>
@@ -690,7 +691,7 @@ window.ironFrontLoginComplete = false;
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth-config.js?v=iron-front-supabase-20261202-1"></script>
 <script src="auth.js?v=secure-admin-check-20261202-3"></script>
-<script src="admin-accounts-ui.js?v=ban-errors-20261202-4"></script>
+<script src="admin-accounts-ui.js?v=global-ban-center-20261202-5"></script>
 <script>
 (function(){
   const ids=['login','menu','account','admin','online','shop','game','bus','gameover'];
