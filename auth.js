@@ -142,17 +142,18 @@
   }
 
   let legacySyncInFlight = false;
-  let legacySyncUserId = '';
+  let legacySyncSignature = '';
   async function syncLegacyBrowserAccounts() {
     if (!client || legacySyncInFlight) return null;
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
     if (sessionError) throw sessionError;
     const session = sessionData && sessionData.session;
     if (!session || !session.user) return null;
-    if (legacySyncUserId === session.user.id) return window.ironFrontLegacySyncResult || null;
     const accounts = collectLegacyAccountsForSync();
+    const signature = session.user.id + ':' + JSON.stringify(accounts);
+    if (legacySyncSignature === signature) return window.ironFrontLegacySyncResult || null;
     if (!accounts.length) {
-      legacySyncUserId = session.user.id;
+      legacySyncSignature = signature;
       return { ok: true, received: 0, imported: 0, skippedExistingAuth: 0 };
     }
     legacySyncInFlight = true;
@@ -163,7 +164,7 @@
       if (error) throw error;
       if (!data || data.ok !== true) throw new Error((data && data.error) || 'LEGACY_IMPORT_NOT_CONFIRMED');
       window.ironFrontLegacySyncResult = data;
-      legacySyncUserId = session.user.id;
+      legacySyncSignature = signature;
       return data;
     } finally {
       legacySyncInFlight = false;
