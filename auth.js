@@ -165,6 +165,11 @@
       if (!data || data.ok !== true) throw new Error((data && data.error) || 'LEGACY_IMPORT_NOT_CONFIRMED');
       window.ironFrontLegacySyncResult = data;
       legacySyncSignature = signature;
+      if (data.blocked) {
+        await client.auth.signOut().catch(() => {});
+        setAuthenticatedUser(null);
+        setStatus('THIS PLAYER ACCOUNT MATCHES A BANNED LEGACY RECORD. ACCESS IS BLOCKED.', true);
+      }
       return data;
     } finally {
       legacySyncInFlight = false;
