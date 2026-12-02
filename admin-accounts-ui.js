@@ -292,9 +292,12 @@
       addText(card, 'p', 'muted', 'CREATED: ' +
         (user.createdAt ? new Date(user.createdAt).toLocaleString() : 'UNKNOWN') +
         ' · LAST SIGN IN: ' + (user.lastSignInAt ? new Date(user.lastSignInAt).toLocaleString() : 'NEVER'));
-      addText(card, 'p', 'muted', user.bannedUntil
-        ? 'STATUS: BANNED UNTIL ' + new Date(user.bannedUntil).toLocaleString()
-        : 'STATUS: ACTIVE');
+      const isCurrentAdmin = !!(window.ironFrontAuthUser && window.ironFrontAuthUser.id === user.id);
+      addText(card, 'p', 'muted', isCurrentAdmin
+        ? 'STATUS: YOUR ADMIN ACCOUNT — SELF-BAN DISABLED'
+        : user.bannedUntil
+          ? 'STATUS: BANNED UNTIL ' + new Date(user.bannedUntil).toLocaleString()
+          : 'STATUS: ACTIVE');
       const actions = document.createElement('div');
       actions.className = 'admin-power-controls';
 
@@ -305,7 +308,12 @@
       durationLabel.style.letterSpacing = '1px';
 
       const duration = document.createElement('select');
+      duration.id = 'ban-duration-' + user.id;
       duration.setAttribute('aria-label', 'Ban duration for ' + (user.name || 'player'));
+      duration.style.minWidth = '150px';
+      duration.style.width = '100%';
+      duration.style.padding = '10px';
+      durationLabel.htmlFor = duration.id;
       [
         ['1h', '1 HOUR'],
         ['1d', '1 DAY'],
@@ -319,11 +327,15 @@
         duration.append(option);
       });
       duration.value = '1d';
-      duration.disabled = !!user.bannedUntil;
+      duration.disabled = !!user.bannedUntil || isCurrentAdmin;
 
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = user.bannedUntil ? 'UNBAN ACCOUNT' : 'BAN ACCOUNT';
+      button.textContent = isCurrentAdmin
+        ? 'YOUR ADMIN ACCOUNT'
+        : user.bannedUntil ? 'UNBAN ACCOUNT' : 'BAN ACCOUNT';
+      button.disabled = isCurrentAdmin;
+      button.style.width = '100%';
       button.addEventListener('click', async () => {
         button.disabled = true;
         duration.disabled = true;
@@ -340,7 +352,7 @@
         } catch (error) {
           status.textContent = message(error);
           button.disabled = false;
-          duration.disabled = !!user.bannedUntil;
+          duration.disabled = !!user.bannedUntil || isCurrentAdmin;
         }
       });
       actions.append(durationLabel, duration, button);
