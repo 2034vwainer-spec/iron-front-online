@@ -578,15 +578,29 @@
     if (sessionError) throw sessionError;
     if (!sessionData.session) throw new Error('AUTH_REQUIRED');
 
-    // Fetch the current user from Auth so role changes are checked against the server,
-    // rather than trusting stale browser state or a locally unlocked admin panel.
-    const { data: currentData, error: currentError } =
-      await client.auth.getUser(sessionData.session.access_token);
+    // Account roles are stored in app_metadata. A browser session created before
+    // the admin role was granted can contain an old JWT, so refresh it once before
+    // rejecting the administrator. The Edge Function performs the final server check.
+    let token = sessionData.session.access_token;
+    let { data: currentData, error: currentError } = await client.auth.getUser(token);
     if (currentError) throw currentError;
     if (!currentData.user) throw new Error('INVALID_SESSION');
+
+    if (currentData.user.app_metadata?.role !== 'admin') {
+      const { data: refreshed, error: refreshError } = await client.auth.refreshSession();
+      if (refreshError) throw refreshError;
+      if (!refreshed || !refreshed.session) throw new Error('AUTH_REQUIRED');
+      token = refreshed.session.access_token;
+      const checked = await client.auth.getUser(token);
+      if (checked.error) throw checked.error;
+      currentData = checked.data;
+      if (!currentData.user) throw new Error('INVALID_SESSION');
+    }
+
     if (currentData.user.app_metadata?.role !== 'admin') {
       throw new Error('ADMIN_REQUIRED');
     }
+    setAuthenticatedUser(currentData.user);
 
     const { data, error } = await client.functions.invoke('admin-accounts', { body: payload });
     if (error) {
