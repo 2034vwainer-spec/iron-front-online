@@ -570,15 +570,41 @@
     }
   }
 
-  // Secure global account moderation uses the authenticated Supabase session.
+  // Global account moderation is allowed only for a server-authorized Supabase admin.
+  // The local "nada" panel password only opens the UI; it never grants server privileges.
   window.ironFrontCallAdminAccounts = async function (payload) {
     if (!client) throw new Error('ONLINE ACCOUNT SERVICE IS NOT CONNECTED.');
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
     if (sessionError) throw sessionError;
-    if (!sessionData.session) throw new Error('SIGN IN WITH YOUR ONLINE ADMIN ACCOUNT FIRST.');
+    if (!sessionData.session) throw new Error('AUTH_REQUIRED');
+
+    // Fetch the current user from Auth so role changes are checked against the server,
+    // rather than trusting stale browser state or a locally unlocked admin panel.
+    const { data: currentData, error: currentError } =
+      await client.auth.getUser(sessionData.session.access_token);
+    if (currentError) throw currentError;
+    if (!currentData.user) throw new Error('INVALID_SESSION');
+    if (currentData.user.app_metadata?.role !== 'admin') {
+      throw new Error('ADMIN_REQUIRED');
+    }
+
     const { data, error } = await client.functions.invoke('admin-accounts', { body: payload });
-    if (error) throw error;
+    if (error) {
+      // Supabase wraps non-2xx function responses in FunctionsHttpError.
+      // Read the server's JSON error so the Admin panel can show the actual cause.
+      const response = error.context;
+      if (response && typeof response.clone === 'function') {
+        const body = await response.clone().json().catch(() => null);
+        if (body && body.error) {
+          throw new Error(String(body.error) + (body.detail ? ': ' + String(body.detail) : ''));
+        }
+      }
+      throw error;
+    }
     if (data && data.error) throw new Error(data.error);
+    if (payload && (payload.action === 'ban' || payload.action === 'unban') && (!data || data.ok !== true)) {
+      throw new Error('ACCOUNT_ACTION_NOT_CONFIRMED');
+    }
     return data;
   };
 
