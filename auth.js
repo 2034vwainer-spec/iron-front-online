@@ -38,8 +38,16 @@
     }
   }
 
+  function localAccountBanRecord(account) {
+    if (!account) return null;
+    const bans = readLocalAccountBans();
+    const idKey = String(account.id || '');
+    const emailKey = 'email:' + String(account.email || '').trim().toLowerCase();
+    return bans[idKey] || (emailKey !== 'email:' ? bans[emailKey] : null) || null;
+  }
+
   function localAccountIsBanned(account) {
-    return !!(account && readLocalAccountBans()[String(account.id)]);
+    return !!localAccountBanRecord(account);
   }
 
   function normalizeProfileName(name) {
@@ -90,8 +98,8 @@
           name: String(account.name || 'PLAYER'),
           email: String(account.email || ''),
           createdAt: account.createdAt || null,
-          banned: !!bans[String(account.id)],
-          bannedAt: bans[String(account.id)] ? bans[String(account.id)].bannedAt : null
+          banned: !!localAccountBanRecord(account),
+          bannedAt: localAccountBanRecord(account) ? localAccountBanRecord(account).bannedAt : null
         };
       });
     },
@@ -101,7 +109,9 @@
       const currentUser = window.ironFrontAuthUser;
       const isCurrentAccount = !!(currentUser && currentUser.id === 'local-' + String(account.id));
       const bans = readLocalAccountBans();
-      bans[String(account.id)] = { email: account.email, name: account.name, bannedAt: new Date().toISOString() };
+      const banRecord = { email: account.email, name: account.name, bannedAt: new Date().toISOString() };
+      bans[String(account.id)] = banRecord;
+      if (account.email) bans['email:' + String(account.email).trim().toLowerCase()] = banRecord;
       try {
         localStorage.setItem(LOCAL_BANS_KEY, JSON.stringify(bans));
       } catch (error) {
@@ -120,9 +130,14 @@
       return { ok: true, selfBanned: isCurrentAccount };
     },
     unbanAccount: function (id) {
+      const account = readLocalAccounts().find(function (item) { return String(item.id) === String(id); });
       const bans = readLocalAccountBans();
-      if (!bans[String(id)]) return { ok: false, message: 'ACCOUNT IS NOT BANNED ON THIS DEVICE.' };
+      const emailKey = account && account.email ? 'email:' + String(account.email).trim().toLowerCase() : '';
+      if (!bans[String(id)] && !(emailKey && bans[emailKey])) {
+        return { ok: false, message: 'ACCOUNT IS NOT BANNED ON THIS DEVICE.' };
+      }
       delete bans[String(id)];
+      if (emailKey) delete bans[emailKey];
       localStorage.setItem(LOCAL_BANS_KEY, JSON.stringify(bans));
       return { ok: true };
     },
