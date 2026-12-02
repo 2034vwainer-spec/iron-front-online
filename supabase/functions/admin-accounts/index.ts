@@ -112,10 +112,30 @@ Deno.serve(async (req) => {
     const userId = body.userId.trim();
     if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(userId)) return respond({ error: "INVALID_USER_ID" }, 400);
     if (userId === authData.user.id) return respond({ error: "CANNOT_BAN_SELF" }, 400);
-    const update = body.action === "ban" ? { ban_duration: "876000h" } : { ban_duration: "none" };
+
+    // Accept only the durations offered by the Admin UI; never accept arbitrary input.
+    const allowedDurations: Record<string, string> = {
+      "1h": "1h",
+      "1d": "1d",
+      "7d": "7d",
+      "30d": "30d",
+      "permanent": "876000h",
+    };
+    const selectedDuration = typeof body.banDuration === "string" ? body.banDuration : "permanent";
+    if (body.action === "ban" && !allowedDurations[selectedDuration]) {
+      return respond({ error: "INVALID_BAN_DURATION" }, 400);
+    }
+
+    const update = body.action === "ban"
+      ? { ban_duration: allowedDurations[selectedDuration] }
+      : { ban_duration: "none" };
     const { error } = await admin.auth.admin.updateUserById(userId, update);
     if (error) return respond({ error: "ACCOUNT_ACTION_FAILED" }, 400);
-    return respond({ ok: true, action: body.action });
+    return respond({
+      ok: true,
+      action: body.action,
+      banDuration: body.action === "ban" ? selectedDuration : null
+    });
   }
 
   return respond({ error: "UNKNOWN_ACTION" }, 400);
