@@ -131,16 +131,6 @@ Deno.serve(async (req: Request) => {
       String(row.display_name).trim().replace(/\s+/g, " ").toLowerCase() === currentName)
   );
 
-  if (currentBan) {
-    const remainingMs = new Date(currentBan.banned_until).getTime() - Date.now();
-    const remainingHours = Math.max(1, Math.min(876000, Math.ceil(remainingMs / 3600000)));
-    const { error: applyBanError } = await admin.auth.admin.updateUserById(
-      authData.user.id,
-      { ban_duration: `${remainingHours}h` },
-    );
-    if (applyBanError) return respond({ error: "LEGACY_BAN_ENFORCEMENT_FAILED" }, 500);
-  }
-
   return respond({
     ok: true,
     received: body.accounts.length,
