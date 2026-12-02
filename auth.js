@@ -88,6 +88,89 @@
     return [...names.entries()].map(([key, name]) => ({ key, name }));
   }
 
+  // Collect only public account-directory fields. Never upload password hashes or salts.
+  function collectLegacyAccountsForSync() {
+    const rows = new Map();
+    const add = function (raw, fallbackKind) {
+      if (!raw || typeof raw !== 'object') return;
+      const name = String(raw.name || raw.player_name || raw.username ||
+        (raw.user_metadata && raw.user_metadata.player_name) || '').trim().replace(/\s+/g, ' ').slice(0, 20);
+      if (name.length < 3) return;
+      const email = String(raw.email || '').trim().toLowerCase();
+      const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      const kind = validEmail ? 'email' : (fallbackKind || (raw.type === 'GUEST PROFILE' ? 'guest' : 'profile'));
+      const identity = validEmail ? 'email:' + email : kind + ':' + name.toLowerCase();
+      if (!rows.has(identity)) {
+        rows.set(identity, {
+          name,
+          ...(validEmail ? { email } : {}),
+          createdAt: raw.createdAt || raw.created_at || null,
+          kind
+        });
+      }
+    };
+
+    readLocalAccounts().forEach((account) => add(account, 'email'));
+    try {
+      const directory = JSON.parse(localStorage.getItem('ironfront-profile-accounts-v1') || '[]');
+      if (Array.isArray(directory)) directory.forEach((profile) => add(profile, profile && profile.type === 'GUEST PROFILE' ? 'guest' : 'profile'));
+    } catch (error) {}
+    try { add(JSON.parse(localStorage.getItem('ironfront-local-profile-v1') || 'null'), 'profile'); } catch (error) {}
+
+    // Recover older formats used by previous IRON FRONT builds.
+    try {
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i) || '';
+        if (!/iron.?front/i.test(key) || key === LOCAL_ACCOUNTS_KEY) continue;
+        const rawValue = localStorage.getItem(key);
+        if (!rawValue) continue;
+        let parsed;
+        try { parsed = JSON.parse(rawValue); } catch (error) {
+          if (/offline-player/i.test(key)) add({ name: rawValue.trim() }, 'guest');
+          continue;
+        }
+        if (Array.isArray(parsed)) parsed.forEach((entry) => add(entry, 'profile'));
+        else if (parsed && typeof parsed === 'object') add(parsed, /offline-player/i.test(key) ? 'guest' : 'profile');
+      }
+    } catch (error) {}
+
+    try {
+      const guestName = String(localStorage.getItem('ironfront-offline-player-v1') || '').trim();
+      if (guestName) add({ name: guestName }, 'guest');
+    } catch (error) {}
+    return Array.from(rows.values()).slice(0, 500);
+  }
+
+  let legacySyncInFlight = false;
+  let legacySyncUserId = '';
+  async function syncLegacyBrowserAccounts() {
+    if (!client || legacySyncInFlight) return null;
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    const session = sessionData && sessionData.session;
+    if (!session || !session.user) return null;
+    if (legacySyncUserId === session.user.id) return window.ironFrontLegacySyncResult || null;
+    const accounts = collectLegacyAccountsForSync();
+    if (!accounts.length) {
+      legacySyncUserId = session.user.id;
+      return { ok: true, received: 0, imported: 0, skippedExistingAuth: 0 };
+    }
+    legacySyncInFlight = true;
+    try {
+      const { data, error } = await client.functions.invoke('legacy-account-sync', {
+        body: { action: 'sync', accounts }
+      });
+      if (error) throw error;
+      if (!data || data.ok !== true) throw new Error((data && data.error) || 'LEGACY_IMPORT_NOT_CONFIRMED');
+      window.ironFrontLegacySyncResult = data;
+      legacySyncUserId = session.user.id;
+      return data;
+    } finally {
+      legacySyncInFlight = false;
+    }
+  }
+  window.ironFrontSyncLegacyAccounts = syncLegacyBrowserAccounts;
+
   // The offline account list is device-local. It never exposes password hashes or salts.
   window.ironFrontLocalAccountAdmin = {
     listAccounts: function () {
@@ -352,6 +435,16 @@
   function setAuthenticatedUser(user) {
     window.ironFrontAuthUser = user || null;
     window.ironFrontLoginComplete = !!user;
+
+    if (user && !user.offline && !user.localAccount && client) {
+      syncLegacyBrowserAccounts().then((result) => {
+        if (result && typeof window.ironFrontRefreshAccounts === 'function') {
+          window.ironFrontRefreshAccounts();
+        }
+      }).catch((error) => {
+        window.ironFrontLegacySyncError = error && error.message ? error.message : String(error);
+      });
+    }
 
     if (typeof window.ironFrontUpdatePlayerBadge === 'function') {
       window.ironFrontUpdatePlayerBadge();
