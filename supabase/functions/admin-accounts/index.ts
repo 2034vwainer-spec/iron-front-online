@@ -116,9 +116,9 @@ Deno.serve(async (req) => {
     // Accept only the durations offered by the Admin UI; never accept arbitrary input.
     const allowedDurations: Record<string, string> = {
       "1h": "1h",
-      "1d": "1d",
-      "7d": "7d",
-      "30d": "30d",
+      "1d": "24h",
+      "7d": "168h",
+      "30d": "720h",
       "permanent": "876000h",
     };
     const selectedDuration = typeof body.banDuration === "string" ? body.banDuration : "permanent";
