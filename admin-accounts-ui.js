@@ -260,8 +260,16 @@
     try {
       // Import this browser's older saved accounts before asking the server for
       // the complete central directory. Other players' browsers sync on their login.
+      let migrationNote = '';
       if (typeof window.ironFrontSyncLegacyAccounts === 'function') {
-        await window.ironFrontSyncLegacyAccounts();
+        try {
+          const migration = await window.ironFrontSyncLegacyAccounts();
+          if (migration && migration.imported) {
+            migrationNote = ' ' + migration.imported + ' OLD BROWSER RECORD(S) JUST IMPORTED.';
+          }
+        } catch (migrationError) {
+          migrationNote = ' LEGACY SYNC FAILED: ' + message(migrationError);
+        }
       }
       const data = await call('list');
       const users = Array.isArray(data.users) ? data.users : [];
@@ -269,7 +277,7 @@
       const onlineCount = Number(data.onlineAccounts ?? users.filter(user => !user.accountType || user.accountType === 'ONLINE ACCOUNT').length);
       const legacyCount = Number(data.importedLegacyAccounts ?? (users.length - onlineCount));
       status.textContent = users.length + ' TOTAL PLAYER RECORD(S): ' +
-        onlineCount + ' CENTRAL ONLINE ACCOUNT(S) + ' + legacyCount + ' IMPORTED LEGACY ACCOUNT/PROFILE(S).';
+        onlineCount + ' CENTRAL ONLINE ACCOUNT(S) + ' + legacyCount + ' IMPORTED LEGACY ACCOUNT/PROFILE(S).' + migrationNote;
     } catch (error) {
       const raw = error && error.message ? error.message : String(error || '');
       status.textContent = message(error) + ' THE LOCAL LIST ABOVE IS STILL AVAILABLE.';
