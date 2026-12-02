@@ -524,6 +524,55 @@
       setAuthenticatedUser(result.data.user);
       $('authLoginForm').reset();
     } catch (error) {
+      // Older builds kept email/password accounts only in this browser. When the
+      // central Auth account does not exist yet, verify the entered password
+      // against that legacy record, then create the same account centrally.
+      const legacyAccount = readLocalAccounts().find((item) =>
+        String(item.email || '').trim().toLowerCase() === email
+      );
+      const rawError = error && error.message ? error.message : String(error || '');
+      if (client && legacyAccount && /invalid login credentials/i.test(rawError)) {
+        try {
+          if (localAccountIsBanned(legacyAccount)) {
+            setStatus('THIS LEGACY ACCOUNT IS BANNED ON THIS DEVICE.', true);
+            return;
+          }
+          const checked = await hashLocalPassword(password, legacyAccount.salt);
+          if (checked.hash !== legacyAccount.hash) {
+            setStatus('EMAIL OR PASSWORD NOT RECOGNIZED.', true);
+            return;
+          }
+          const migrated = await client.auth.signUp({
+            email,
+            password,
+            options: {
+              data: { player_name: String(legacyAccount.name || 'PLAYER').slice(0, 20) },
+              emailRedirectTo: window.location.origin + window.location.pathname
+            }
+          });
+          if (migrated.error) {
+            if (/user already registered/i.test(migrated.error.message || '')) {
+              setStatus('THIS EMAIL IS ALREADY REGISTERED ONLINE. SIGN IN WITH ITS ONLINE PASSWORD OR RESET IT.', true);
+            } else {
+              setStatus(niceError(migrated.error), true);
+            }
+            return;
+          }
+          if (migrated.data && migrated.data.session && migrated.data.user) {
+            setAuthenticatedUser(migrated.data.user);
+            $('authLoginForm').reset();
+            setStatus('OLD LOCAL ACCOUNT MIGRATED TO THE CENTRAL ACCOUNT SYSTEM.', false);
+          } else {
+            switchForm('login');
+            $('loginEmail').value = email;
+            setStatus('OLD ACCOUNT VERIFIED AND MIGRATED. CHECK YOUR EMAIL TO CONFIRM, THEN SIGN IN.', false);
+          }
+          return;
+        } catch (migrationError) {
+          setStatus(niceError(migrationError), true);
+          return;
+        }
+      }
       setStatus(niceError(error), true);
     } finally {
       setBusy(false);
