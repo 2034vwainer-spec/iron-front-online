@@ -128,9 +128,13 @@
     return raw.toUpperCase();
   }
 
-  async function call(action, userId) {
+  async function call(action, userId, banDuration) {
     if (typeof window.ironFrontCallAdminAccounts !== 'function') throw new Error('ACCOUNT SERVICE NOT READY.');
-    return window.ironFrontCallAdminAccounts({ action, ...(userId ? { userId } : {}) });
+    return window.ironFrontCallAdminAccounts({
+      action,
+      ...(userId ? { userId } : {}),
+      ...(banDuration ? { banDuration } : {})
+    });
   }
 
   function addText(parent, tag, className, value) {
@@ -263,7 +267,7 @@
   function renderOnline(users) {
     list.replaceChildren();
     if (!users.length) {
-      list.textContent = 'NO ONLINE ACCOUNTS WERE RETURNED BY THE CENTRAL DATABASE.';
+      list.textContent = 'NO CENTRAL ONLINE ACCOUNTS YET. THE NEW CENTRAL DATABASE STARTED EMPTY; OLD ACCOUNTS SAVED ONLY IN OTHER BROWSERS ARE NOT IMPORTED AUTOMATICALLY.';
       return;
     }
     users.forEach((user) => {
@@ -279,21 +283,53 @@
         : 'STATUS: ACTIVE');
       const actions = document.createElement('div');
       actions.className = 'admin-power-controls';
+
+      const durationLabel = document.createElement('label');
+      durationLabel.textContent = 'BAN DURATION';
+      durationLabel.style.color = 'var(--gold)';
+      durationLabel.style.fontSize = '10px';
+      durationLabel.style.letterSpacing = '1px';
+
+      const duration = document.createElement('select');
+      duration.setAttribute('aria-label', 'Ban duration for ' + (user.name || 'player'));
+      [
+        ['1h', '1 HOUR'],
+        ['1d', '1 DAY'],
+        ['7d', '7 DAYS'],
+        ['30d', '30 DAYS'],
+        ['permanent', 'PERMANENT']
+      ].forEach(([value, label]) => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = label;
+        duration.append(option);
+      });
+      duration.value = '1d';
+      duration.disabled = !!user.bannedUntil;
+
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = user.bannedUntil ? 'UNBAN ACCOUNT' : 'BAN ACCOUNT';
       button.addEventListener('click', async () => {
         button.disabled = true;
+        duration.disabled = true;
         try {
-          await call(user.bannedUntil ? 'unban' : 'ban', user.id);
-          status.textContent = user.bannedUntil ? 'ACCOUNT UNBANNED.' : 'ACCOUNT BANNED.';
+          if (user.bannedUntil) {
+            await call('unban', user.id);
+            status.textContent = 'ACCOUNT UNBANNED.';
+          } else {
+            await call('ban', user.id, duration.value);
+            const selectedLabel = duration.options[duration.selectedIndex].textContent;
+            status.textContent = 'ACCOUNT BANNED FOR ' + selectedLabel + '.';
+          }
           await loadAccounts();
         } catch (error) {
           status.textContent = message(error);
           button.disabled = false;
+          duration.disabled = !!user.bannedUntil;
         }
       });
-      actions.append(button);
+      actions.append(durationLabel, duration, button);
       card.append(actions);
       list.append(card);
     });
