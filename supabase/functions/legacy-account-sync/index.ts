@@ -100,6 +100,20 @@ Deno.serve(async (req: Request) => {
     });
   }
 
+  // Always check the current signed-in identity too. This lets an old imported
+  // email/name ban apply even when this browser no longer has the old local record.
+  if (authData.user.email) {
+    const currentEmailHash = await sha256(authData.user.email.trim().toLowerCase());
+    knownIds.add(`legacy-email-${currentEmailHash}`);
+  }
+  const currentPlayerName = String(authData.user.user_metadata?.player_name ?? "")
+    .trim().replace(/\s+/g, " ").toLowerCase();
+  if (currentPlayerName) {
+    const currentNameHash = await sha256(currentPlayerName);
+    knownIds.add(`legacy-profile-${currentNameHash}`);
+    knownIds.add(`legacy-guest-${currentNameHash}`);
+  }
+
   const rows = Array.from(unique.values());
   if (rows.length) {
     const { error } = await admin.from("legacy_player_accounts")
