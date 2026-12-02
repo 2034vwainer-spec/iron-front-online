@@ -2404,22 +2404,48 @@ function showInterstitialAd(onDone, placementName='match-start'){
   adPlaying=true;
   if(interstitialTimer){clearTimeout(interstitialTimer);interstitialTimer=null}
   if(interstitialCountdownTimer){clearInterval(interstitialCountdownTimer);interstitialCountdownTimer=null}
-  overlay.innerHTML=`
-    <div class="wave-ad-card if-promo-card if-planalto-card">
-      <div class="if-promo-topline"><span>IRON FRONT / SPONSORED</span><span>PUBLICIDADE</span></div>
-      <video id="planaltoAdVideo" class="if-planalto-video" style="display:block;width:100%;max-height:340px;aspect-ratio:16/9;object-fit:contain;background:#050a0b;border:1px solid #647267;border-radius:7px;margin:18px 0" autoplay muted playsinline preload="auto" disablepictureinpicture controlslist="nodownload noplaybackrate nofullscreen" aria-label="Anúncio de 30 segundos da Planalto Transporte">
-        <source src="planalto-ad.mp4" type="video/mp4">
-        Seu navegador não conseguiu carregar o vídeo do anúncio.
-      </video>
-      <p class="eyebrow">PLANALTO TRANSPORTE</p>
-      <h2>SEU DESTINO COMEÇA AQUI</h2>
-      <p class="if-promo-copy">Planalto Transporte — conectando destinos, levando você mais longe.</p>
-      <p id="interstitialCountdown" class="wave-ad-countdown">ANÚNCIO TERMINA EM 30 SEGUNDOS</p>
-      <p id="interstitialVideoStatus" class="ad-submessage" aria-live="polite"></p>
-    </div>`;
+  overlay.innerHTML=[
+    '<div class="wave-ad-card if-promo-card if-planalto-card">',
+      '<div class="if-promo-topline"><span>IRON FRONT / SPONSORED</span><span>PUBLICIDADE</span></div>',
+      '<div id="planaltoAdFrame" style="position:relative;width:100%;height:clamp(200px,34vh,340px);min-height:180px;overflow:hidden;background:linear-gradient(180deg,#91b4c1 0%,#d6d7c7 58%,#425c53 59%,#172521 100%);border:1px solid #71827a;border-radius:7px;margin:18px 0">',
+        '<div id="planaltoAdFallback" role="img" aria-label="Imagem promocional da Planalto Transporte" style="position:absolute;inset:0;z-index:1;transition:opacity .25s">',
+          '<svg viewBox="0 0 800 340" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">',
+            '<defs><linearGradient id="ifAdSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#78a5b8"/><stop offset="1" stop-color="#e2dfc5"/></linearGradient><linearGradient id="ifAdBus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f0df"/><stop offset="1" stop-color="#b9c8c3"/></linearGradient></defs>',
+            '<rect width="800" height="340" fill="url(#ifAdSky)"/>',
+            '<circle cx="650" cy="72" r="42" fill="#f6dda0" opacity=".9"/>',
+            '<path d="M0 190 L130 104 L245 190 L360 120 L500 205 L620 132 L800 205 L800 340 L0 340Z" fill="#657f72"/>',
+            '<path d="M0 220 Q170 185 325 225 T800 210 L800 340 L0 340Z" fill="#344e43"/>',
+            '<path d="M0 300 L800 265 L800 340 L0 340Z" fill="#303b3a"/>',
+            '<path d="M0 316 L800 282" stroke="#e8d8a4" stroke-width="5" stroke-dasharray="34 28" opacity=".85"/>',
+            '<g transform="translate(155 115)">',
+              '<rect x="0" y="20" width="505" height="138" rx="22" fill="#172b32" opacity=".28"/>',
+              '<rect x="8" y="0" width="490" height="142" rx="21" fill="url(#ifAdBus)" stroke="#42565a" stroke-width="6"/>',
+              '<path d="M28 25 Q28 13 43 13 H454 Q479 13 479 36 V77 H28Z" fill="#24434d"/>',
+              '<g fill="#9fc2c8"><rect x="42" y="25" width="80" height="42" rx="5"/><rect x="133" y="25" width="80" height="42" rx="5"/><rect x="224" y="25" width="80" height="42" rx="5"/><rect x="315" y="25" width="80" height="42" rx="5"/><rect x="406" y="25" width="58" height="42" rx="5"/></g>',
+              '<path d="M15 94 H490" stroke="#bd8c3d" stroke-width="9"/>',
+              '<text x="254" y="119" text-anchor="middle" fill="#20343a" font-family="Arial,sans-serif" font-size="23" font-weight="700" letter-spacing="3">PLANALTO TRANSPORTE</text>',
+              '<circle cx="105" cy="143" r="25" fill="#172226" stroke="#b8bcb6" stroke-width="6"/><circle cx="105" cy="143" r="9" fill="#9da9a5"/>',
+              '<circle cx="404" cy="143" r="25" fill="#172226" stroke="#b8bcb6" stroke-width="6"/><circle cx="404" cy="143" r="9" fill="#9da9a5"/>',
+            '</g>',
+            '<text x="28" y="42" fill="#173139" font-family="Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="4">CONECTANDO DESTINOS</text>',
+          '</svg>',
+        '</div>',
+        '<video id="planaltoAdVideo" playsinline autoplay muted loop preload="auto" disablepictureinpicture controlslist="nodownload noplaybackrate nofullscreen" aria-label="Anúncio da Planalto Transporte" style="position:absolute;inset:0;z-index:2;display:block;width:100%;height:100%;max-height:none;object-fit:contain;background:transparent;border:0;border-radius:0;opacity:0;transition:opacity .25s">',
+          '<source src="./planalto-ad.mp4" type="video/mp4">',
+          'Seu navegador não conseguiu carregar o vídeo do anúncio.',
+        '</video>',
+      '</div>',
+      '<p class="eyebrow">PLANALTO TRANSPORTE</p>',
+      '<h2>SEU DESTINO COMEÇA AQUI</h2>',
+      '<p class="if-promo-copy">Planalto Transporte — conectando destinos, levando você mais longe.</p>',
+      '<p id="interstitialCountdown" class="wave-ad-countdown">ANÚNCIO TERMINA EM 30 SEGUNDOS</p>',
+      '<p id="interstitialVideoStatus" class="ad-submessage" aria-live="polite">PUBLICIDADE PLANALTO TRANSPORTE</p>',
+    '</div>'
+  ].join('');
   overlay.classList.remove('hidden');
   overlay.setAttribute('aria-label','Anúncio patrocinado da Planalto Transporte');
   const video=$('planaltoAdVideo');
+  const fallback=$('planaltoAdFallback');
   const label=$('interstitialCountdown');
   const status=$('interstitialVideoStatus');
   const deadline=Date.now()+30000;
@@ -2430,21 +2456,28 @@ function showInterstitialAd(onDone, placementName='match-start'){
     adPlaying=false;
     if(interstitialTimer){clearTimeout(interstitialTimer);interstitialTimer=null}
     if(interstitialCountdownTimer){clearInterval(interstitialCountdownTimer);interstitialCountdownTimer=null}
-    if(video){video.pause();video.removeAttribute('src');video.load()}
+    if(video){video.pause();video.removeAttribute('src');video.querySelectorAll('source').forEach(source=>source.remove());video.load()}
     overlay.classList.add('hidden');
     if(typeof onDone==='function')onDone();
   };
   if(video){
-    video.addEventListener('ended',finish,{once:true});
+    video.addEventListener('playing',()=>{
+      video.style.opacity='1';
+      if(fallback)fallback.style.opacity='0';
+      if(status)status.textContent='';
+    },{once:true});
     video.addEventListener('error',()=>{
-      if(status)status.textContent='VÍDEO NÃO ENCONTRADO: adicione o arquivo planalto-ad.mp4 ao repositório.';
+      video.style.display='none';
+      if(status)status.textContent='VÍDEO ORIGINAL NÃO ENCONTRADO NO PROJETO. EXIBINDO A PEÇA PROMOCIONAL DE RESERVA.';
     },{once:true});
     const playAttempt=video.play();
     if(playAttempt&&typeof playAttempt.catch==='function'){
-      playAttempt.catch(()=>{if(status)status.textContent='Toque na tela para iniciar o vídeo. O anúncio continuará sem opção de pular.';});
+      playAttempt.catch(()=>{
+        if(status)status.textContent='VÍDEO INDISPONÍVEL OU BLOQUEADO. EXIBINDO A PEÇA PROMOCIONAL DE RESERVA.';
+      });
     }
     overlay.addEventListener('click',()=>{
-      if(video.paused&&video.currentTime===0)video.play().catch(()=>{});
+      if(video.paused&&video.style.display!=='none')video.play().catch(()=>{});
     },{once:true});
   }
   let remaining=30;
@@ -2459,7 +2492,6 @@ function showInterstitialAd(onDone, placementName='match-start'){
   },200);
   interstitialTimer=setTimeout(finish,30200);
 }
-
 let knifeSelected=false,knifeLastHit=0;
 function useKnifeTool(){
   if(!playing||paused||!knifeSelected)return;
