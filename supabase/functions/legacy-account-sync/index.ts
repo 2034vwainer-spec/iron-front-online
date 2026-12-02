@@ -61,17 +61,13 @@ Deno.serve(async (req: Request) => {
   }
 
   const unique = new Map<string, Record<string, unknown>>();
+  const knownIds = new Set<string>();
   let skippedExistingAuth = 0;
   for (const raw of body.accounts) {
     const name = String(raw.name ?? raw.player_name ?? "").trim().replace(/\s+/g, " ").slice(0, 20);
     if (name.length < 3) continue;
     const email = String(raw.email ?? "").trim().toLowerCase();
     const hasEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-    if (hasEmail && authEmails.has(email)) {
-      skippedExistingAuth += 1;
-      continue;
-    }
-
     const accountType = hasEmail
       ? "legacy_email"
       : raw.kind === "guest" || raw.type === "GUEST PROFILE"
@@ -80,6 +76,13 @@ Deno.serve(async (req: Request) => {
     const identityValue = hasEmail ? email : name.toLowerCase();
     const identityHash = await sha256(identityValue);
     const id = `legacy-${accountType.replace("legacy_", "")}-${identityHash}`;
+    knownIds.add(id);
+    if (hasEmail && authEmails.has(email)) {
+      // Do not duplicate central Auth accounts, but still look up an older
+      // imported ban for the same email so a migrated account cannot bypass it.
+      skippedExistingAuth += 1;
+      continue;
+    }
     const createdValue = String(raw.createdAt ?? raw.created_at ?? "");
     const parsedCreated = createdValue ? new Date(createdValue) : null;
     const createdAt = parsedCreated && Number.isFinite(parsedCreated.getTime())
@@ -104,14 +107,38 @@ Deno.serve(async (req: Request) => {
     if (error) return respond({ error: "LEGACY_IMPORT_FAILED", detail: error.message }, 500);
   }
 
-  const ids = rows.map((row) => String(row.id));
+  const ids = Array.from(knownIds);
   let imported = [];
   if (ids.length) {
     const { data, error } = await admin.from("legacy_player_accounts")
-      .select("id, display_name, account_type, created_at, banned_until")
+      .select("id, display_name, account_type, identity_hash, created_at, banned_until")
       .in("id", ids);
     if (error) return respond({ error: "LEGACY_IMPORT_VERIFY_FAILED" }, 500);
     imported = data ?? [];
+  }
+
+  const activeBans = imported.filter((row) =>
+    row.banned_until && new Date(row.banned_until).getTime() > Date.now()
+  );
+  const currentEmailHash = authData.user.email
+    ? await sha256(authData.user.email.trim().toLowerCase())
+    : "";
+  const currentName = String(authData.user.user_metadata?.player_name ?? "")
+    .trim().replace(/\s+/g, " ").toLowerCase();
+  const currentBan = authData.user.app_metadata?.role === "admin" ? null : activeBans.find((row) =>
+    (row.account_type === "legacy_email" && currentEmailHash && row.identity_hash === currentEmailHash) ||
+    (row.account_type !== "legacy_email" && currentName &&
+      String(row.display_name).trim().replace(/\s+/g, " ").toLowerCase() === currentName)
+  );
+
+  if (currentBan) {
+    const remainingMs = new Date(currentBan.banned_until).getTime() - Date.now();
+    const remainingHours = Math.max(1, Math.min(876000, Math.ceil(remainingMs / 3600000)));
+    const { error: applyBanError } = await admin.auth.admin.updateUserById(
+      authData.user.id,
+      { ban_duration: `${remainingHours}h` },
+    );
+    if (applyBanError) return respond({ error: "LEGACY_BAN_ENFORCEMENT_FAILED" }, 500);
   }
 
   return respond({
@@ -119,7 +146,12 @@ Deno.serve(async (req: Request) => {
     received: body.accounts.length,
     imported: rows.length,
     skippedExistingAuth,
-    banned: imported.filter((row) => row.banned_until && new Date(row.banned_until).getTime() > Date.now())
-      .map((row) => ({ id: row.id, name: row.display_name, bannedUntil: row.banned_until })),
+    blocked: !!currentBan,
+    banned: activeBans.map((row) => ({
+      id: row.id,
+      name: row.display_name,
+      accountType: row.account_type,
+      bannedUntil: row.banned_until,
+    })),
   });
 });
