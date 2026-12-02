@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
   // Admin status is assigned securely in Supabase Auth app_metadata, never from browser input.
   if (authData.user.app_metadata?.role !== "admin") return respond({ error: "ADMIN_REQUIRED" }, 403);
 
-  let body: { action?: string; userId?: string };
+  let body: { action?: string; userId?: string; banDuration?: string };
   try { body = await req.json(); } catch { return respond({ error: "INVALID_JSON" }, 400); }
 
   const admin = createClient(url, serviceKey, {
@@ -131,12 +131,36 @@ Deno.serve(async (req) => {
     const update = body.action === "ban"
       ? { ban_duration: allowedDurations[selectedDuration] }
       : { ban_duration: "none" };
-    const { error } = await admin.auth.admin.updateUserById(userId, update);
-    if (error) return respond({ error: "ACCOUNT_ACTION_FAILED" }, 400);
+    const { error: updateError } = await admin.auth.admin.updateUserById(userId, update);
+    if (updateError) {
+      return respond({ error: "ACCOUNT_ACTION_FAILED", detail: updateError.message }, 400);
+    }
+
+    // Read the account back from Auth. Do not tell the Admin UI that the action
+    // succeeded until the ban state stored by Supabase matches the requested action.
+    const { data: verifiedData, error: verifyError } = await admin.auth.admin.getUserById(userId);
+    if (verifyError || !verifiedData.user) {
+      return respond({
+        error: "BAN_VERIFY_FAILED",
+        detail: verifyError?.message ?? "ACCOUNT_NOT_FOUND_AFTER_UPDATE"
+      }, 502);
+    }
+    const verifiedBanUntil = verifiedData.user.banned_until ?? null;
+    const isCurrentlyBanned = !!verifiedBanUntil &&
+      new Date(verifiedBanUntil).getTime() > Date.now();
+
+    if (body.action === "ban" && !isCurrentlyBanned) {
+      return respond({ error: "BAN_NOT_CONFIRMED" }, 502);
+    }
+    if (body.action === "unban" && isCurrentlyBanned) {
+      return respond({ error: "UNBAN_NOT_CONFIRMED" }, 502);
+    }
+
     return respond({
       ok: true,
       action: body.action,
-      banDuration: body.action === "ban" ? selectedDuration : null
+      banDuration: body.action === "ban" ? selectedDuration : null,
+      bannedUntil: isCurrentlyBanned ? verifiedBanUntil : null
     });
   }
 
