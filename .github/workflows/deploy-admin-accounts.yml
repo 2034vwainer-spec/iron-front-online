@@ -2,11 +2,6 @@ name: Deploy IRON FRONT admin account service
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "supabase/functions/admin-accounts/**"
 
 jobs:
   deploy-admin-accounts:
