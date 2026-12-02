@@ -263,8 +263,15 @@
       renderOnline(users);
       status.textContent = users.length + ' ONLINE ACCOUNT(S) FOUND IN THE CENTRAL ACCOUNT DATABASE.';
     } catch (error) {
+      const raw = error && error.message ? error.message : String(error || '');
       status.textContent = message(error) + ' THE LOCAL LIST ABOVE IS STILL AVAILABLE.';
-      list.textContent = 'ONLINE ACCOUNTS FROM OTHER DEVICES ARE NOT AVAILABLE UNTIL THE CENTRAL SUPABASE ACCOUNT SERVICE IS CONFIGURED.';
+      if (/ADMIN_REQUIRED/i.test(raw)) {
+        list.textContent = 'GLOBAL ACCOUNT LIST LOCKED: THE ONLINE FROST ACCOUNT MUST HAVE THE SERVER ADMIN ROLE. THE LOCAL PANEL PASSWORD ONLY OPENS LOCAL GAME TOOLS.';
+      } else if (/AUTH_REQUIRED/i.test(raw)) {
+        list.textContent = 'GLOBAL ACCOUNT LIST LOCKED: SIGN IN TO THE GAME WITH THE ONLINE FROST ADMIN ACCOUNT, THEN RELOAD THIS LIST.';
+      } else {
+        list.textContent = 'ONLINE ACCOUNT LIST COULD NOT LOAD. CHECK THE ERROR ABOVE; LOCAL BROWSER ACCOUNTS ARE SHOWN SEPARATELY.';
+      }
     } finally {
       load.disabled = false;
       reload.disabled = false;
