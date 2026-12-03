@@ -1717,7 +1717,7 @@ function render(){
       const fx=wx-Math.floor(wx),fy=wy-Math.floor(wy);
       const seam=!road&&(fx<.035||fy<.035);
       const noise=Math.abs(Math.sin(Math.floor(wx*23.7)*127.1+Math.floor(wy*19.3)*311.7)*43758.5453)%1;
-      const aggregate=Math.sin(wx*41.7+wy*19.3)*Math.cos(wx*13.1-wy*29.7);
+      const aggregate=(noise-.5)*4;
       const wornPatch=road&&noise>.92?-7.5:0;
       const grit=(noise-.35)*18+(Math.floor(wx*13+wy*31)%7)*1.1+aggregate*2.4+wornPatch;
       const variation=seam?.65:1;
@@ -1872,6 +1872,9 @@ function render(){
     if(Math.abs(a)>.66||d<.2)return;
     const sx=450+a/1.25*900;
     if(sx<0||sx>=900||d>depth[Math.floor(sx)]||blocked(player.x,player.y,e.x,e.y))return;
+    // Distant soldiers lose contrast naturally into the battlefield haze.
+    ctx.save();
+    ctx.globalAlpha=Math.max(.48,1-Math.max(0,d-5)*.024);
     if(e.pegasus){
       const size=Math.min(285,410/d),y=horizon-size*.55;
       ctx.save();ctx.translate(sx,y+size*.56);
@@ -1890,6 +1893,7 @@ function render(){
       ctx.fillStyle='#fff';ctx.font='bold 12px monospace';ctx.fillText('PEGASUS — FINAL BOSS',sx-73,y-24);
       ctx.fillStyle='#090d12';ctx.fillRect(sx-size*.38,y-15,size*.76,8);
       ctx.fillStyle='#e6c66d';ctx.fillRect(sx-size*.37,y-14,size*.74*Math.max(0,e.hp/e.max),6);
+      ctx.restore();
       return;
     }
     const size=Math.min(245,360/d*(e.boss?1.4:1)),y=horizon-size*.55,bodyW=size*.48;
@@ -2011,16 +2015,16 @@ function render(){
      ctx.fillRect(-blasterLength*.34,-blasterHeight*.34,blasterLength*.68,blasterHeight*.68);
      ctx.fillStyle='#1c2a25';
      ctx.fillRect(-blasterLength*.20,blasterHeight*.34,blasterLength*.18,blasterHeight*.70);
-     ctx.fillStyle=e.boss?'#ffb45b':'#75e4d3';
+     ctx.fillStyle=e.boss?'#9b7456':'#586b5d';
      ctx.shadowBlur=Math.max(4,blasterLength*.14);
-     ctx.shadowColor=e.boss?'#ff9d42':'#49e6d2';
+     ctx.shadowColor=e.boss?'#8d6247':'#49594d';
      ctx.fillRect(-blasterLength*.08,-blasterHeight*.18,blasterLength*.27,blasterHeight*.36);
      ctx.shadowBlur=0;
      ctx.fillStyle='#c8d7c5';
      ctx.fillRect(blasterLength*.20,-blasterHeight*.25,blasterLength*.34,blasterHeight*.50);
      ctx.fillStyle='#17231f';
      ctx.fillRect(blasterLength*.47,-blasterHeight*.16,blasterLength*.15,blasterHeight*.32);
-     ctx.fillStyle=e.boss?'#ffcf78':'#a4fff2';
+     ctx.fillStyle=e.boss?'#c6a06e':'#9aa78d';
      ctx.beginPath();ctx.arc(blasterLength*.58,0,Math.max(2,blasterHeight*.38),0,Math.PI*2);ctx.fill();
      ctx.fillStyle='#26342d';
      ctx.fillRect(-blasterLength*.04,blasterHeight*.25,blasterLength*.14,blasterHeight*.56);
@@ -2062,7 +2066,7 @@ function render(){
     ctx.fillStyle='#080d0b';ctx.fillRect(sx-size*.31,y-13,size*.62,7);
     ctx.fillStyle='#ce5146';ctx.fillRect(sx-size*.30,y-12,size*.60*Math.max(0,e.hp/e.max),5);
     if(e.boss&&!e.pegasus){ctx.fillStyle='#fff';ctx.font='bold 11px monospace';ctx.fillText('BOSS',sx-17,y-20)}
-    
+    ctx.restore();
   });
   // Draw other real players in the 5v5 match.
   if(mode==='5V5'&&onlineReady){
@@ -2301,7 +2305,7 @@ function render(){
       ctx.fillStyle='#9ba58a';ctx.fillRect(44,-6,21,3);
       ctx.fillStyle='#17221c';ctx.fillRect(4,5,14,14);
       ctx.fillStyle='#a3b4a1';ctx.fillRect(58,-4,14,7);
-      ctx.fillStyle='#79e5d5';ctx.shadowBlur=8;ctx.shadowColor='#50ddc9';
+      ctx.fillStyle='#89977a';ctx.shadowBlur=3;ctx.shadowColor='#778b70';
       ctx.beginPath();ctx.arc(73,0,4,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
       ctx.restore();
     }
