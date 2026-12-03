@@ -1611,6 +1611,52 @@ function drawFieldFinish(now,horizon){
   ctx.restore();
 }
 
+const filmGrainCanvas=document.createElement('canvas');
+filmGrainCanvas.width=filmGrainCanvas.height=128;
+const filmGrainCtx=filmGrainCanvas.getContext('2d');
+const filmGrainImage=filmGrainCtx.createImageData(128,128);
+let filmSeed=0x51f15e;
+for(let i=0;i<filmGrainImage.data.length;i+=4){
+  filmSeed=(filmSeed*1664525+1013904223)>>>0;
+  const value=92+((filmSeed>>>24)%76);
+  filmGrainImage.data[i]=value;
+  filmGrainImage.data[i+1]=value+((filmSeed>>>20)&3);
+  filmGrainImage.data[i+2]=value-((filmSeed>>>18)&3);
+  filmGrainImage.data[i+3]=255;
+}
+filmGrainCtx.putImageData(filmGrainImage,0,0);
+const filmGrainPattern=ctx.createPattern(filmGrainCanvas,'repeat');
+
+function drawPhotographicFinish(now,horizon){
+  ctx.save();
+  // A restrained horizon bloom ties distant geometry into the sky.
+  const keyLightX=mode==='SURVIVAL'?170:mode==='ADVANCE'?700:620;
+  const horizonBloom=ctx.createRadialGradient(keyLightX,horizon-35,4,keyLightX,horizon-35,245);
+  horizonBloom.addColorStop(0,'rgba(224,220,191,.065)');
+  horizonBloom.addColorStop(.45,'rgba(194,204,185,.025)');
+  horizonBloom.addColorStop(1,'rgba(160,178,166,0)');
+  ctx.fillStyle=horizonBloom;ctx.fillRect(0,Math.max(0,horizon-210),900,260);
+
+  // Fine sensor grain breaks up clean vector edges without obscuring targets or HUD.
+  if(filmGrainPattern){
+    ctx.save();
+    ctx.globalCompositeOperation='soft-light';
+    ctx.globalAlpha=.105;
+    ctx.translate(-((now*.013)%128),-((now*.009)%128));
+    ctx.fillStyle=filmGrainPattern;
+    ctx.fillRect(0,0,1028,648);
+    ctx.restore();
+  }
+
+  // Gentle edge fall-off simulates a real lens; keep the centre clear for aiming.
+  const lens=ctx.createRadialGradient(450,250,185,450,250,590);
+  lens.addColorStop(0,'rgba(1,5,4,0)');
+  lens.addColorStop(.72,'rgba(2,6,5,.035)');
+  lens.addColorStop(1,'rgba(2,6,5,.19)');
+  ctx.fillStyle=lens;ctx.fillRect(0,0,900,520);
+  ctx.restore();
+}
+
 function render(){
   const now=performance.now();
   if(initThreeRenderer()){
@@ -1653,29 +1699,40 @@ function render(){
     for(let i=0;i<18;i++){const x=i*57+12,ht=14+(i*17%33);ctx.fillRect(x,horizon-ht,5,ht);ctx.beginPath();ctx.arc(x+2,horizon-ht,11,Math.PI,Math.PI*2);ctx.fill()}
   }
   ctx.globalAlpha=1;
-  // Perspective ground is sampled from the compound's actual roads and yards
-  for(let y=Math.ceil(horizon+3);y<520;y+=3){
+  // Higher-resolution ground sampling softens the old chunky floor pattern.
+  // Perspective rays are precomputed per column to keep the extra detail inexpensive.
+  const floorRays=[];
+  for(let x=0;x<900;x+=3){
+    const angle=player.a+(x/900-.5)*1.25;
+    floorRays.push({x,ca:Math.cos(angle),sa:Math.sin(angle)});
+  }
+  for(let y=Math.ceil(horizon+3);y<520;y+=2){
     const dist=Math.min(22,390*.58/(y-horizon));
-    for(let x=0;x<900;x+=4){
-      const angle=player.a+(x/900-.5)*1.25,wx=player.x+Math.cos(angle)*dist,wy=player.y+Math.sin(angle)*dist;
+    const shade=Math.max(.34,1-dist*.033);
+    for(const ray of floorRays){
+      const wx=player.x+ray.ca*dist,wy=player.y+ray.sa*dist;
       const road=currentTheme.roadAxis==='none'?false:currentTheme.roadAxis==='horizontal'?Math.abs(wy-11.5)<1.35:(Math.abs(wy-11.5)<1.2||Math.abs(wx-11.5)<1.2);
       const grass=((Math.floor(wx*1.7)+Math.floor(wy*1.3)*3)%13===0)&&!road;
       let base=road?currentTheme.road:grass?currentTheme.grass:currentTheme.ground;
       const fx=wx-Math.floor(wx),fy=wy-Math.floor(wy);
       const seam=!road&&(fx<.035||fy<.035);
       const noise=Math.abs(Math.sin(Math.floor(wx*23.7)*127.1+Math.floor(wy*19.3)*311.7)*43758.5453)%1;
-      const grit=(noise-.35)*18+(Math.floor(wx*13+wy*31)%7)*1.1;
-      const shade=Math.max(.34,1-dist*.033);
+      const aggregate=Math.sin(wx*41.7+wy*19.3)*Math.cos(wx*13.1-wy*29.7);
+      const wornPatch=road&&noise>.92?-7.5:0;
+      const grit=(noise-.35)*18+(Math.floor(wx*13+wy*31)%7)*1.1+aggregate*2.4+wornPatch;
       const variation=seam?.65:1;
       const r=Math.max(0,Math.min(255,(base[0]+grit)*shade*variation));
       const g=Math.max(0,Math.min(255,(base[1]+grit)*shade*variation));
       const b=Math.max(0,Math.min(255,(base[2]+grit)*shade*variation));
-      ctx.fillStyle='rgb('+Math.floor(r)+','+Math.floor(g)+','+Math.floor(b)+')';ctx.fillRect(x,y,4,3);
-      if(dist<8&&noise>.965){ctx.fillStyle='rgba(25,29,23,'+(1-dist*.085)+')';ctx.fillRect(x+1,y+1,1,1)}
-      // Broken yellow road markings at the broad crossroad
+      ctx.fillStyle='rgb('+Math.floor(r)+','+Math.floor(g)+','+Math.floor(b)+')';
+      ctx.fillRect(ray.x,y,3,2);
+      if(dist<8&&noise>.965){ctx.fillStyle='rgba(25,29,23,'+(1-dist*.085)+')';ctx.fillRect(ray.x+1,y,1,1)}
+      // Broken, weathered lane paint rather than uninterrupted arcade stripes.
       const laneCenter=currentTheme.roadAxis==='none'?99:currentTheme.roadAxis==='horizontal'?Math.abs(wy-11.5):Math.min(Math.abs(wy-11.5),Math.abs(wx-11.5));
-      if(road&&laneCenter<.045&&Math.abs((wx%3)-1.5)<.65&&dist<13){
-        ctx.fillStyle=mode==='ADVANCE'?'#d4bc82':'#d8c77d';ctx.globalAlpha=Math.max(.15,.65-dist*.035);ctx.fillRect(x,y,5,3);ctx.globalAlpha=1;
+      if(road&&laneCenter<.045&&Math.abs((wx%3)-1.5)<.65&&dist<13&&noise>.18){
+        ctx.fillStyle=mode==='ADVANCE'?'#d4bc82':'#d8c77d';
+        ctx.globalAlpha=Math.max(.12,.58-dist*.032)*(noise>.72?.48:1);
+        ctx.fillRect(ray.x,y,3,2);ctx.globalAlpha=1;
       }
     }
   }
@@ -1708,6 +1765,14 @@ function render(){
     }
     // Material-anchored surface detail: panel seams, fasteners, wear and fine grain.
     const wallNoise=Math.abs(Math.sin(Math.floor(hit.u*83)*127.1+Math.floor(hit.x*17+hit.y*29)*311.7)*43758.5453)%1;
+    // Rain run-off, soot and fine mineral streaks make the wall surfaces less uniform.
+    const runoff=Math.abs(Math.sin(hit.u*47.3+Math.floor((hit.side?hit.x:hit.y)*5.1)*12.9898));
+    if(runoff>.94&&h>34){
+      const stainY=.18+(.58*runoff);
+      ctx.fillStyle='rgba(7,12,10,.16)';
+      ctx.fillRect(x,top+h*stainY,1,Math.max(2,h*(.035+(runoff-.94)*.75)));
+      if(runoff>.978){ctx.fillStyle='rgba(196,201,181,.10)';ctx.fillRect(x+1,top+h*stainY,1,Math.max(1,h*.025))}
+    }
     if(hit.material==='2'){
       const seam=Math.abs((hit.u*4)-Math.round(hit.u*4));
       if(seam<.018){ctx.fillStyle='rgba(7,14,16,.42)';ctx.fillRect(x,top,2,h);ctx.fillStyle='rgba(205,215,202,.14)';ctx.fillRect(x+1,top,1,h)}
@@ -2336,6 +2401,7 @@ function render(){
   vignette.addColorStop(0,'#00000000');vignette.addColorStop(1,'#050a08aa');
   ctx.fillStyle=vignette;ctx.fillRect(0,0,900,520);
   drawFieldFinish(now,horizon);
+  drawPhotographicFinish(now,horizon);
   // Minimap: player position plus live enemy positions
   const mm=150,mx=900-mm-18,my=18,cell=mm/map[0].length;
   ctx.save();ctx.fillStyle='#08110ed9';ctx.fillRect(mx-7,my-7,mm+14,mm+14);
