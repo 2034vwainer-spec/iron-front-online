@@ -1801,6 +1801,8 @@ function render(){
     if(sx<0||sx>=900||d>depth[ix]||blocked(player.x,player.y,p.x,p.y))return;
     const scale=Math.min(150,270/d),base=horizon+195/d;
     ctx.save();
+    // Props fade gently into atmospheric perspective with the same depth response as soldiers.
+    ctx.globalAlpha=Math.max(.48,1-Math.max(0,d-5)*.022);
     if(p.type==='crate'){
       const w=scale*.56,h=scale*.58,x=sx-w/2,y=base-h;
       ctx.fillStyle='#263b2c';ctx.fillRect(x+5,y+5,w,h);
