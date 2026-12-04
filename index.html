@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IRON FRONT</title>
-<link rel="stylesheet" href="style.css?v=snooker-realism-20261204-2">
+<link rel="stylesheet" href="style.css?v=snooker-official-rules-20261204-3">
 
   <style>
     .header-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
@@ -742,7 +742,7 @@ window.ironFrontLoginComplete = false;
  const W=900,H=500,R=7.2,table={l:54,r:846,t:48,b:452},pockets=[[54,48],[450,43],[846,48],[54,452],[450,457],[846,452]],friction=.991;
  const values={red:1,yellow:2,green:3,brown:4,blue:5,pink:6,black:7,cue:0};
  const colors={red:'#c92f2b',yellow:'#f2d13d',green:'#25834b',brown:'#75452d',blue:'#2876c8',pink:'#e98cb8',black:'#17191b',cue:'#f7f4e8'};
- let balls=[],turn='ADMIN',scores={ADMIN:0,BOT:0},busy=false,drag=null,aim=null,gameOver=false,redsRemaining=15,phase='reds',onColor=false,currentBreak=0,shotStart=null,lastStatus='Quebre acertando uma bola vermelha primeiro.';
+ let balls=[],turn='ADMIN',scores={ADMIN:0,BOT:0},busy=false,drag=null,aim=null,gameOver=false,redsRemaining=15,phase='reds',onColor=false,currentBreak=0,shotStart=null,cueInHand=false,lastStatus='Quebre acertando uma bola vermelha primeiro.';
  let order=['yellow','green','brown','blue','pink','black'];
  const spots={yellow:[250,330],green:[250,170],brown:[250,250],blue:[450,250],pink:[575,250],black:[735,250]};
  function add(type,x,y){balls.push({type,x,y,vx:0,vy:0,pocketed:false});}
@@ -750,7 +750,7 @@ window.ironFrontLoginComplete = false;
   order=['yellow','green','brown','blue','pink','black'];phase='reds';onColor=false;redsRemaining=15;balls=[];add('cue',200,250);
   for(let row=0;row<5;row++)for(let col=0;col<=row;col++)add('red',610+row*15.5,250+(col-row/2)*15.8);
   Object.entries(spots).forEach(([type,[x,y]])=>add(type,x,y));
-  turn='ADMIN';busy=false;drag=aim=null;gameOver=false;redsRemaining=15;phase='reds';onColor=false;currentBreak=0;lastStatus='Sua vez: acerte uma vermelha. Vermelha vale 1 ponto.';
+  turn='ADMIN';busy=false;drag=aim=null;gameOver=false;cueInHand=false;redsRemaining=15;phase='reds';onColor=false;currentBreak=0;lastStatus='Sua vez: acerte uma vermelha. Vermelha vale 1 ponto.';
   update();draw();
  }
  function ballValue(type){return values[type]||0}
@@ -771,7 +771,7 @@ window.ironFrontLoginComplete = false;
   const shade=ctx.createRadialGradient(440,245,80,450,250,510);shade.addColorStop(0,'#ffffff00');shade.addColorStop(1,'#00170d55');ctx.fillStyle=shade;ctx.fillRect(54,48,792,404);
   ctx.strokeStyle='#d3ad78';ctx.lineWidth=2;ctx.strokeRect(34,32,832,436);
   ctx.fillStyle='#d9c49c';for(let x=125;x<846;x+=90){ctx.beginPath();ctx.moveTo(x,31);ctx.lineTo(x+4,36);ctx.lineTo(x,41);ctx.lineTo(x-4,36);ctx.fill();ctx.beginPath();ctx.moveTo(x,459);ctx.lineTo(x+4,464);ctx.lineTo(x,469);ctx.lineTo(x-4,464);ctx.fill()}
-  ctx.strokeStyle='#c9b58e';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(250,48);ctx.lineTo(250,452);ctx.stroke();ctx.beginPath();ctx.arc(250,330,54,-Math.PI/2,Math.PI/2);ctx.stroke();
+  ctx.strokeStyle='#c9b58e';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(250,48);ctx.lineTo(250,452);ctx.stroke();ctx.beginPath();ctx.arc(250,250,54,Math.PI/2,Math.PI*1.5);ctx.stroke();
   ctx.fillStyle='#d5c09b';Object.values(spots).forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill()});
   pockets.forEach(([x,y])=>{const pg=ctx.createRadialGradient(x-2,y-3,2,x,y,18);pg.addColorStop(0,'#020403');pg.addColorStop(.72,'#080b09');pg.addColorStop(1,'#4a2d1c');ctx.fillStyle=pg;ctx.beginPath();ctx.arc(x,y,17,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#c2945c';ctx.lineWidth=2;ctx.stroke()});
   balls.forEach(b=>{if(b.pocketed)return;ctx.save();ctx.fillStyle='#00140d66';ctx.beginPath();ctx.ellipse(b.x+2,b.y+3,R+2,R*.78,0,0,Math.PI*2);ctx.fill();ctx.shadowColor='#0009';ctx.shadowBlur=5;ctx.shadowOffsetY=2;const base=b.type==='cue'?'#f4f0df':b.type==='red'?'#c9232c':b.type==='yellow'?'#f2d23c':b.type==='green'?'#23854b':b.type==='brown'?'#75432b':b.type==='blue'?'#2777c9':b.type==='pink'?'#e78db7':'#151719';const grad=ctx.createRadialGradient(b.x-R*.38,b.y-R*.45,1,b.x,b.y,R*1.18);grad.addColorStop(0,'#fff');grad.addColorStop(.13,base);grad.addColorStop(.72,base);grad.addColorStop(1,'#090c0b');ctx.fillStyle=grad;ctx.beginPath();ctx.arc(b.x,b.y,R,0,Math.PI*2);ctx.fill();ctx.restore()});
@@ -781,29 +781,47 @@ window.ironFrontLoginComplete = false;
  function respot(b){const p=spots[b.type];if(!p)return false;let candidates=[p,[p[0]-14,p[1]],[p[0]+14,p[1]],[p[0],p[1]-14],[p[0],p[1]+14],[p[0]-14,p[1]-14],[p[0]+14,p[1]+14]];for(const [x,y] of candidates){if(!balls.some(o=>!o.pocketed&&o!==b&&Math.hypot(o.x-x,o.y-y)<R*2.05)){b.x=x;b.y=y;b.vx=b.vy=0;b.pocketed=false;return true}}return false}
  function finishShot(){
   busy=false;
-  const first=balls.find(b=>b.firstHitThisShot),potted=balls.filter(b=>b.pottedThisShot),legal=first&&legalTypes().includes(first.type);
-  const foul=!legal||potted.some(b=>b.type==='cue'||!legalTypes().includes(b.type));
+  const on=legalTypes().slice();
+  const first=balls.find(b=>b.firstHitThisShot);
+  const potted=balls.filter(b=>b.pottedThisShot);
+  const objectPotted=potted.filter(b=>b.type!=='cue');
+  const wrongPot=objectPotted.some(b=>!on.includes(b.type));
+  const multipleColors=on[0]!=='red'&&objectPotted.length>1;
+  const foul=!first||!on.includes(first.type)||wrongPot||multipleColors||potted.some(b=>b.type==='cue');
   if(foul){
    const vals={red:1,yellow:2,green:3,brown:4,blue:5,pink:6,black:7,cue:4};
-   const penalty=Math.max(4,first?(vals[first.type]||4):4,...potted.map(b=>vals[b.type]||4));
-   score[turn==='ADMIN'?'BOT':'ADMIN']+=penalty;potted.filter(b=>b.type==='red').forEach(()=>{redsRemaining=Math.max(0,redsRemaining-1)});lastStatus='FALTA! +'+penalty+' pontos para o adversário.';
-   const cue=balls[0];cue.pocketed=false;cue.x=200;cue.y=250;cue.vx=cue.vy=0;
+   const penalty=Math.max(4,ballValue(on[0]),first?(vals[first.type]||4):4,...potted.map(b=>vals[b.type]||4));
+   scores[turn==='ADMIN'?'BOT':'ADMIN']+=penalty;
+   potted.filter(b=>b.type==='red').forEach(()=>{redsRemaining=Math.max(0,redsRemaining-1)});
+   if(potted.some(b=>b.type==='red'))onColor=true;
+   lastStatus='FALTA! +'+penalty+' pontos para o adversário. Coloque a branca dentro do D.';
+   const cue=balls.find(b=>b.type==='cue');cue.pocketed=false;cue.x=200;cue.y=250;cue.vx=cue.vy=0;cueInHand=true;
    potted.forEach(b=>{if(b.type!=='red'&&b.type!=='cue')respot(b)});
    turn=turn==='ADMIN'?'BOT':'ADMIN';currentBreak=0;
   }else{
    let gained=0;
-   potted.forEach(b=>{
-    if(b.type==='cue')return;
-    if(b.type==='red'){gained+=1;redsRemaining--;onColor=true;}
-    else if(phase==='reds'){gained+=ballValue(b.type);respot(b);onColor=false;}
-    else{gained+=ballValue(b.type);order.shift();}
-   });
-   score[turn]+=gained;
-   if(gained>0){currentBreak+=gained;lastStatus='BOA! +'+gained+' pontos. Continua a jogar.';}
-   else{currentBreak=0;turn=turn==='ADMIN'?'BOT':'ADMIN';lastStatus='Sem encaçapar bola válida. A vez passa.';}
-   if(phase==='reds'&&redsRemaining===0&&potted.some(b=>b.type!=='red'&&b.type!=='cue')){phase='clearance';onColor=false;lastStatus+=' Agora siga a ordem: amarela, verde, marrom, azul, rosa e preta.';}
-   else if(phase==='reds'&&redsRemaining===0){lastStatus+=' A última cor ainda deve ser encaçapada.';}
-   if(phase==='clearance'&&order.length===0){gameOver=true;lastStatus='FIM DE JOGO: '+(score.ADMIN===score.BOT?'EMPATE':score.ADMIN>score.BOT?'ADMIN VENCEU':'BOT VENCEU')+'.';}
+   if(on[0]==='red'){
+    const reds=potted.filter(b=>b.type==='red');
+    gained+=reds.length;redsRemaining=Math.max(0,redsRemaining-reds.length);
+    if(reds.length)onColor=true;
+   }else if(phase==='reds'){
+    const color=objectPotted[0];
+    if(color){gained+=ballValue(color.type);respot(color);onColor=false;}
+   }else{
+    const color=objectPotted[0];
+    if(color){gained+=ballValue(color.type);order.shift();}
+   }
+   scores[turn]+=gained;
+   if(gained>0){currentBreak+=gained;lastStatus='BOA! +'+gained+' pontos. Você continua na mesa.';}
+   else{currentBreak=0;turn=turn==='ADMIN'?'BOT':'ADMIN';lastStatus='Nenhuma bola válida encaçapada. A vez passa.';}
+   if(phase==='reds'&&redsRemaining===0&&!onColor){
+    phase='clearance';
+    lastStatus+=' Fase final: amarela, verde, marrom, azul, rosa e preta.';
+   }
+   if(phase==='clearance'&&order.length===0){
+    gameOver=true;
+    lastStatus='FIM DE JOGO: '+(scores.ADMIN===scores.BOT?'EMPATE — PARTIDA DECIDIDA':'ADMIN '+(scores.ADMIN>scores.BOT?'VENCEU':'PERDEU'))+'.';
+   }
   }
   balls.forEach(b=>{delete b.pottedThisShot;delete b.firstHitThisShot});
   update();draw();if(turn==='BOT'&&!gameOver)setTimeout(botShot,700);
@@ -820,14 +838,15 @@ window.ironFrontLoginComplete = false;
  function strike(dx,dy,player='ADMIN'){if(busy||gameOver)return;const d=Math.hypot(dx,dy);if(d<5)return;const cue=balls.find(b=>b.type==='cue');cue.vx=dx/d*Math.min(12,d*.075);cue.vy=dy/d*Math.min(12,d*.075);balls.forEach(b=>{delete b.pottedThisShot;delete b.firstHitThisShot});busy=true;requestAnimationFrame(physics)}
  function botShot(){
   if(gameOver||turn!=='BOT'||busy)return;
-  const cue=balls.find(b=>b.type==='cue'),targets=balls.filter(b=>!b.pocketed&&legalTypes().includes(b.type));
+  const cue=balls.find(b=>b.type==='cue');if(cueInHand){cue.x=200;cue.y=250;cue.pocketed=false;cueInHand=false;}
+  const targets=balls.filter(b=>!b.pocketed&&legalTypes().includes(b.type));
   if(!targets.length){turn='ADMIN';update();return}
   let best=null,bestCost=Infinity;
-  for(const b of targets)for(const [px,py] of pockets){const d=Math.hypot(px-b.x,py-b.y)+Math.hypot(b.x-cue.x,b.y-cue.y)*.7;if(d<bestCost){bestCost=d;best={x:b.x,y:b.y}}}
+  for(const b of targets)for(const [px,py] of pockets){const vx=b.x-px,vy=b.y-py,n=Math.hypot(vx,vy)||1,tx=b.x+vx/n*(R*2.1),ty=b.y+vy/n*(R*2.1);const d=Math.hypot(tx-cue.x,ty-cue.y)+Math.hypot(px-b.x,py-b.y)*.55;if(d<bestCost){bestCost=d;best={x:tx,y:ty}}}
   const dx=best.x-cue.x,dy=best.y-cue.y;strike(dx,dy,'BOT');
  }
  function pointerPos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
- canvas.addEventListener('pointerdown',e=>{if(!window.ironFrontAdminUnlocked||turn!=='ADMIN'||busy||gameOver)return;const p=pointerPos(e),cue=balls.find(b=>b.type==='cue');if(Math.hypot(cue.x-p.x,cue.y-p.y)<38){drag=p;aim={x:cue.x,y:cue.y};canvas.setPointerCapture(e.pointerId)}});
+ canvas.addEventListener('pointerdown',e=>{if(!window.ironFrontAdminUnlocked||turn!=='ADMIN'||busy||gameOver)return;const p=pointerPos(e),cue=balls.find(b=>b.type==='cue');if(cueInHand){if(p.x<=250&&Math.hypot(p.x-250,p.y-250)<=54){cue.x=p.x;cue.y=p.y;cue.pocketed=false;cueInHand=false;lastStatus='Branca posicionada no D. Sua tacada.';update();draw()}else{lastStatus='Após a falta, posicione a branca dentro do D.';update()}return;}if(Math.hypot(cue.x-p.x,cue.y-p.y)<38){drag=p;aim={x:cue.x,y:cue.y};canvas.setPointerCapture(e.pointerId)}});
  canvas.addEventListener('pointermove',e=>{if(!drag)return;drag=pointerPos(e);draw()});
  canvas.addEventListener('pointerup',()=>{if(!drag)return;const cue=balls.find(b=>b.type==='cue'),dx=cue.x-drag.x,dy=cue.y-drag.y;drag=aim=null;strike(dx,dy);});
  $('adminBilliards').addEventListener('click',()=>{if(!window.ironFrontAdminUnlocked){$('adminStatus').textContent='ADMIN ACCESS REQUIRED.';return}showRoom('adminBilliardsRoom');rack()});
