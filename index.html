@@ -947,7 +947,7 @@ window.ironFrontLoginComplete = false;
  canvas.addEventListener('pointermove',e=>{if(!drag)return;drag=pointerPos(e);draw()});
  canvas.addEventListener('pointerup',()=>{if(!drag)return;const cue=balls.find(b=>b.type==='cue'),dx=cue.x-drag.x,dy=cue.y-drag.y;drag=null;strike(dx,dy)});
  $('billiardsMissPlay').addEventListener('click',()=>{if(!missPending)return;missPending=false;showMissChoices(false);lastStatus='Você escolheu jogar da posição atual.';update();draw();if(turn==='BOT')setTimeout(botShot,650)});
- $('billiardsMissRestore').addEventListener('click',()=>{if(!missPending||!shotSnapshot)return;const offender=shotSnapshot.turn;restoreSnapshot(shotSnapshot);turn=offender;missPending=false;showMissChoices(false);update();draw();if(turn==='BOT')setTimeout(botShot,650)});
+ $('billiardsMissRestore').addEventListener('click',()=>{if(!missPending||!shotSnapshot)return;const offender=shotSnapshot.turn;restoreSnapshot(shotSnapshot);shotSnapshot=null;turn=offender;missPending=false;showMissChoices(false);update();draw();if(turn==='BOT')setTimeout(botShot,650)});
  $('adminBilliards').addEventListener('click',()=>{if(!window.ironFrontAdminUnlocked){$('adminStatus').textContent='ADMIN ACCESS REQUIRED.';return}showRoom('adminBilliardsRoom');rack()});
  const ids=['login','menu','admin','account','online','shop','game','bus','gameover','adminBilliardsRoom'];
  function showRoom(id){ids.forEach(x=>{const el=$(x);if(el)el.classList.toggle('hidden',x!==id)})}
