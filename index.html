@@ -287,11 +287,11 @@
 
 <section id="adminBilliardsRoom" class="panel hidden">
   <div class="section-head"><div><p class="eyebrow">IRON FRONT / ADMIN ONLY</p><h2>SNOOKER <span>VS BOT</span></h2></div><button id="billiardsBack" type="button">← BACK TO ADMIN</button></div>
-  <p class="muted">Private admin mini-game. Drag from the white cue ball to aim and set shot power, then release.</p>
-  <div class="billiards-score"><b id="billiardsTurn">YOUR TURN</b><span id="billiardsScore">ADMIN 0 — BOT 0</span><span id="billiardsStatus">POCKET YOUR BALLS, THEN THE BLACK</span></div>
+  <p class="muted">Sinuca inglesa (snooker): 15 vermelhas + 6 cores. Arraste a partir da bola branca para mirar; distância define a força.</p>
+  <div class="billiards-score"><b id="billiardsTurn">YOUR TURN</b><span id="billiardsScore">ADMIN 0 — BOT 0</span><span id="billiardsStatus">SNOOKER: REDS, THEN COLOURS</span></div>
   <canvas id="billiardsCanvas" width="900" height="500" aria-label="Pool table game"></canvas>
   <div class="billiards-actions"><button id="billiardsReset" class="primary" type="button">NEW MATCH</button><button id="billiardsExit" type="button">EXIT SNOOKER</button></div>
-  <p class="footnote">Only the signed-in administrator can open this game. The bot plays automatically after your shot.</p>
+  <p class="footnote">Regras: vermelha = 1; depois uma cor (2–7); repita até acabar as vermelhas e finalize as cores na ordem. Faltas dão no mínimo 4 pontos ao adversário.</p>
 </section>
 
 <section id="account" class="panel hidden">
@@ -732,48 +732,97 @@ window.ironFrontLoginComplete = false;
 <script>
 (function(){
  'use strict';
- const $=id=>document.getElementById(id),canvas=$('billiardsCanvas'),ctx=canvas.getContext('2d'),W=900,H=500,R=13;
- const bounds={l:45,r:855,t:45,b:455},pockets=[[45,45],[450,39],[855,45],[45,455],[450,461],[855,455]];
- let balls=[],aim=null,drag=null,turn='ADMIN',busy=false,score={ADMIN:0,BOT:0},gameOver=false;
+ const $=id=>document.getElementById(id),canvas=$('billiardsCanvas'),ctx=canvas.getContext('2d');
+ const W=900,H=500,R=7.2,table={l:54,r:846,t:48,b:452},pockets=[[54,48],[450,43],[846,48],[54,452],[450,457],[846,452]],friction=.991;
+ const values={red:1,yellow:2,green:3,brown:4,blue:5,pink:6,black:7,cue:0};
+ const colors={red:'#c92f2b',yellow:'#f2d13d',green:'#25834b',brown:'#75452d',blue:'#2876c8',pink:'#e98cb8',black:'#17191b',cue:'#f7f4e8'};
+ let balls=[],turn='ADMIN',scores={ADMIN:0,BOT:0},busy=false,drag=null,aim=null,gameOver=false,redsRemaining=15,phase='reds',currentBreak=0,shotStart=null,lastStatus='Quebre acertando uma bola vermelha primeiro.';
+ const order=['yellow','green','brown','blue','pink','black'];
+ const spots={yellow:[250,330],green:[250,170],brown:[250,250],blue:[450,250],pink:[575,250],black:[735,250]};
+ function add(type,x,y){balls.push({type,x,y,vx:0,vy:0,pocketed:false});}
+ function rack(){
+  balls=[];add('cue',250,330);
+  for(let row=0;row<5;row++)for(let col=0;col<=row;col++)add('red',610+row*15.5,250+(col-row/2)*15.8);
+  Object.entries(spots).forEach(([type,[x,y]])=>add(type,x,y));
+  turn='ADMIN';busy=false;drag=aim=null;gameOver=false;redsRemaining=15;phase='reds';currentBreak=0;lastStatus='Sua vez: acerte uma vermelha. Vermelha vale 1 ponto.';
+  update();draw();
+ }
+ function ballValue(type){return values[type]||0}
+ function legalTypes(){if(phase==='reds')return ['red'];if(phase==='colors')return ['yellow','green','brown','blue','pink','black'];return [order[0]]}
+ function onBall(){return legalTypes()[0]}
+ function update(){
+  $('billiardsTurn').textContent=gameOver?'PARTIDA ENCERRADA':turn==='ADMIN'?'SUA VEZ':'BOT PENSANDO…';
+  $('billiardsScore').textContent='ADMIN '+scores.ADMIN+' — BOT '+scores.BOT+'  |  BREAK '+currentBreak;
+  $('billiardsStatus').textContent=lastStatus+' Vermelhas: '+redsRemaining;
+ }
+ function draw(){
+  ctx.clearRect(0,0,W,H);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1b6245');g.addColorStop(.5,'#0e4a34');g.addColorStop(1,'#083522');
+  ctx.fillStyle='#34251a';ctx.fillRect(15,12,870,476);ctx.fillStyle='#795331';ctx.fillRect(26,24,848,452);ctx.fillStyle=g;ctx.fillRect(table.l,table.t,table.r-table.l,table.b-table.t);
+  ctx.strokeStyle='#a87948';ctx.lineWidth=3;ctx.strokeRect(31,29,838,442);
+  ctx.strokeStyle='#c8b18a';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(250,48);ctx.lineTo(250,452);ctx.stroke();ctx.beginPath();ctx.arc(250,330,54,-Math.PI/2,Math.PI/2);ctx.stroke();
+  ctx.fillStyle='#d5c09b';Object.values(spots).forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill()});
+  pockets.forEach(([x,y])=>{ctx.fillStyle='#090b09';ctx.beginPath();ctx.arc(x,y,15,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#b48a57';ctx.lineWidth=2;ctx.stroke();});
+  balls.forEach(b=>{if(b.pocketed)return;ctx.save();ctx.shadowColor='#000a';ctx.shadowBlur=5;ctx.shadowOffsetY=2;const grad=ctx.createRadialGradient(b.x-2.7,b.y-3.2,1,b.x,b.y,R+1);grad.addColorStop(0,'#fff');grad.addColorStop(.2,colors[b.type]);grad.addColorStop(1,b.type==='cue'?'#c9c7bd':'#101714');ctx.fillStyle=grad;ctx.beginPath();ctx.arc(b.x,b.y,R,0,Math.PI*2);ctx.fill();ctx.restore();});
+  if(aim&&drag&&!busy){ctx.save();ctx.setLineDash([6,5]);ctx.strokeStyle='#f5e5bd';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(aim.x,aim.y);ctx.lineTo(aim.x+(aim.x-drag.x)*2,aim.y+(aim.y-drag.y)*2);ctx.stroke();ctx.restore()}
+ }
+ function moving(){return balls.some(b=>!b.pocketed&&Math.hypot(b.vx,b.vy)>.08)}
+ function respot(b){const p=spots[b.type];if(!p)return false;let candidates=[p,[p[0]-14,p[1]],[p[0]+14,p[1]],[p[0],p[1]-14],[p[0],p[1]+14],[p[0]-14,p[1]-14],[p[0]+14,p[1]+14]];for(const [x,y] of candidates){if(!balls.some(o=>!o.pocketed&&o!==b&&Math.hypot(o.x-x,o.y-y)<R*2.05)){b.x=x;b.y=y;b.vx=b.vy=0;b.pocketed=false;return true}}return false}
+ function finishShot(){
+  busy=false;
+  const potted=balls.filter(b=>b.pottedThisShot);const first=balls.find(b=>b.firstHitThisShot);
+  const legal=first&&legalTypes().includes(first.type);
+  const foul=!legal||potted.some(b=>b.type==='cue'||(b.type!=='red'&&!legalTypes().includes(b.type))&&phase!=='final');
+  if(foul){
+   const penalty=Math.max(4,ballValue(first?.type||'cue'),...potted.map(b=>ballValue(b.type)));
+   scores[turn==='ADMIN'?'BOT':'ADMIN']+=penalty;lastStatus='FALTA! '+penalty+' pontos para o adversário. A bola branca volta à mão.';
+   const cue=balls.find(b=>b.type==='cue');cue.pocketed=false;cue.x=250;cue.y=330;cue.vx=cue.vy=0;
+   potted.forEach(b=>{if(b.type!=='red')respot(b)});
+   currentBreak=0;turn=turn==='ADMIN'?'BOT':'ADMIN';
+  } else {
+   let gained=0;
+   potted.forEach(b=>{if(b.type==='red'){gained+=1;redsRemaining--;}else if(b.type!=='cue'){gained+=ballValue(b.type);if(phase==='reds'||phase==='colors')respot(b);}});
+   scores[turn]+=gained;
+   if(gained){currentBreak+=gained;lastStatus='Boa! +'+gained+' pontos. Você continua na mesa.';}else{currentBreak=0;lastStatus='Nenhuma bola válida encaçapada. Troca de vez.';turn=turn==='ADMIN'?'BOT':'ADMIN';}
+   if(phase==='reds'&&redsRemaining===0){phase='colors';lastStatus+=' Agora encaçape as cores na ordem.';}
+   else if(phase==='colors'){phase='final';}
+   else if(phase==='final'){const next=order.find(t=>balls.some(b=>b.type===t&&!b.pocketed));if(next)order.splice(0,order.length, next,...order.filter(t=>t!==next));}
+  }
+  balls.forEach(b=>{delete b.pottedThisShot;delete b.firstHitThisShot});
+  const remaining=balls.filter(b=>!b.pocketed&&b.type!=='cue');
+  if(!remaining.length||(!balls.some(b=>!b.pocketed&&b.type==='black'))){gameOver=true;lastStatus=scores.ADMIN===scores.BOT?'Empate!':scores.ADMIN>scores.BOT?'Administrador venceu!':'Bot venceu!';}
+  update();draw();if(turn==='BOT'&&!gameOver)setTimeout(botShot,850);
+ }
+ function physics(){
+  let active=false;
+  balls.forEach(b=>{if(b.pocketed)return;b.x+=b.vx;b.y+=b.vy;b.vx*=friction;b.vy*=friction;if(Math.hypot(b.vx,b.vy)<.08)b.vx=b.vy=0;if(b.vx||b.vy)active=true;
+   if(b.x<table.l+R){b.x=table.l+R;b.vx=Math.abs(b.vx)*.94}if(b.x>table.r-R){b.x=table.r-R;b.vx=-Math.abs(b.vx)*.94}if(b.y<table.t+R){b.y=table.t+R;b.vy=Math.abs(b.vy)*.94}if(b.y>table.b-R){b.y=table.b-R;b.vy=-Math.abs(b.vy)*.94}
+   if(pockets.some(([x,y])=>Math.hypot(b.x-x,b.y-y)<18)){b.pocketed=true;b.vx=b.vy=0;b.pottedThisShot=true;}
+  });
+  for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){const a=balls[i],b=balls[j];if(a.pocketed||b.pocketed)continue;let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>0&&d<R*2){let nx=dx/d,ny=dy/d,over=R*2-d;a.x-=nx*over/2;a.y-=ny*over/2;b.x+=nx*over/2;b.y+=ny*over/2;let rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(rel>0){a.vx-=rel*nx;a.vy-=rel*ny;b.vx+=rel*nx;b.vy+=rel*ny;}if(a.type==='cue'&&!b.firstHitThisShot)b.firstHitThisShot=true;if(b.type==='cue'&&!a.firstHitThisShot)a.firstHitThisShot=true;}}
+  draw();if(active||moving())requestAnimationFrame(physics);else if(busy)finishShot();
+ }
+ function strike(dx,dy,player='ADMIN'){if(busy||gameOver)return;const d=Math.hypot(dx,dy);if(d<5)return;const cue=balls.find(b=>b.type==='cue');cue.vx=dx/d*Math.min(12,d*.075);cue.vy=dy/d*Math.min(12,d*.075);balls.forEach(b=>{delete b.pottedThisShot;delete b.firstHitThisShot});busy=true;requestAnimationFrame(physics)}
+ function botShot(){
+  if(gameOver||turn!=='BOT'||busy)return;
+  const cue=balls.find(b=>b.type==='cue'),targets=balls.filter(b=>!b.pocketed&&legalTypes().includes(b.type));
+  if(!targets.length){turn='ADMIN';update();return}
+  let best=null,bestCost=Infinity;
+  for(const b of targets)for(const [px,py] of pockets){const d=Math.hypot(px-b.x,py-b.y)+Math.hypot(b.x-cue.x,b.y-cue.y)*.7;if(d<bestCost){bestCost=d;best={x:b.x,y:b.y}}}
+  const dx=best.x-cue.x,dy=best.y-cue.y;strike(dx,dy,'BOT');
+ }
+ function pointerPos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+ canvas.addEventListener('pointerdown',e=>{if(!window.ironFrontAdminUnlocked||turn!=='ADMIN'||busy||gameOver)return;const p=pointerPos(e),cue=balls.find(b=>b.type==='cue');if(Math.hypot(cue.x-p.x,cue.y-p.y)<38){drag=p;aim={x:cue.x,y:cue.y};canvas.setPointerCapture(e.pointerId)}});
+ canvas.addEventListener('pointermove',e=>{if(!drag)return;drag=pointerPos(e);draw()});
+ canvas.addEventListener('pointerup',()=>{if(!drag)return;const cue=balls.find(b=>b.type==='cue'),dx=cue.x-drag.x,dy=cue.y-drag.y;drag=aim=null;strike(dx,dy);});
+ $('adminBilliards').addEventListener('click',()=>{if(!window.ironFrontAdminUnlocked){$('adminStatus').textContent='ADMIN ACCESS REQUIRED.';return}showRoom('adminBilliardsRoom');rack()});
  const ids=['login','menu','admin','account','online','shop','game','bus','gameover','adminBilliardsRoom'];
  function showRoom(id){ids.forEach(x=>{const el=$(x);if(el)el.classList.toggle('hidden',x!==id)})}
- function makeRack(){
-  balls=[{id:0,type:'cue',x:260,y:250,vx:0,vy:0,pocketed:false}];
-  const types=['red','yellow','red','yellow','red','yellow','red','yellow','red','yellow','red','yellow','red','yellow','black'];let n=0;
-  for(let row=0;row<5;row++)for(let col=0;col<=row;col++){balls.push({id:n+1,type:types[n],x:610+row*24,y:250+(col-row/2)*27,vx:0,vy:0,pocketed:false});n++}
-  turn='ADMIN';busy=false;gameOver=false;aim=null;updateLabels();draw();
- }
- function updateLabels(){ $('billiardsTurn').textContent=gameOver?'MATCH FINISHED':turn==='ADMIN'?'YOUR TURN':'BOT THINKING…';$('billiardsScore').textContent='ADMIN '+score.ADMIN+' — BOT '+score.BOT;$('billiardsStatus').textContent=gameOver?(score.ADMIN>score.BOT?'ADMIN WINS!':'BOT WINS!'):'POCKET THE OBJECT BALLS';}
- function draw(){
-  ctx.clearRect(0,0,W,H);ctx.fillStyle='#18563b';ctx.fillRect(20,20,860,460);ctx.strokeStyle='#7b5735';ctx.lineWidth=4;ctx.strokeRect(34,34,832,432);
-  ctx.strokeStyle='#8fc19b';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(300,46);ctx.lineTo(300,454);ctx.stroke();ctx.beginPath();ctx.arc(300,250,75,-Math.PI/2,Math.PI/2);ctx.stroke();
-  pockets.forEach(([x,y])=>{ctx.fillStyle='#080d0b';ctx.beginPath();ctx.arc(x,y,23,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#a9824d';ctx.lineWidth=3;ctx.stroke()});
-  balls.forEach(b=>{if(b.pocketed)return;ctx.save();ctx.shadowColor='#0009';ctx.shadowBlur=7;ctx.shadowOffsetY=3;ctx.fillStyle=b.type==='cue'?'#f5f2e7':b.type==='red'?'#c83c35':b.type==='yellow'?'#e6c94e':'#141414';ctx.beginPath();ctx.arc(b.x,b.y,R,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.arc(b.x-4,b.y-5,3.5,0,Math.PI*2);ctx.fill();ctx.restore()});
-  if(aim&&!busy&&!gameOver&&drag){ctx.save();ctx.setLineDash([7,6]);ctx.strokeStyle='#fff2c8';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(aim.x,aim.y);ctx.lineTo(aim.x+(aim.x-drag.x)*1.6,aim.y+(aim.y-drag.y)*1.6);ctx.stroke();ctx.restore()}
- }
- function moving(){return balls.some(b=>!b.pocketed&&Math.hypot(b.vx,b.vy)>.12)}
- function pocketBall(b){b.pocketed=true;b.vx=b.vy=0;if(b.type!=='cue')score[turn]++}
- function step(){
-  let any=false;
-  balls.forEach(b=>{if(b.pocketed)return;b.x+=b.vx;b.y+=b.vy;b.vx*=.986;b.vy*=.986;if(Math.hypot(b.vx,b.vy)<.12)b.vx=b.vy=0;if(b.vx||b.vy)any=true;
-   if(b.x<bounds.l+R||b.x>bounds.r-R)b.vx*=-.94;if(b.y<bounds.t+R||b.y>bounds.b-R)b.vy*=-.94;b.x=Math.max(bounds.l+R,Math.min(bounds.r-R,b.x));b.y=Math.max(bounds.t+R,Math.min(bounds.b-R,b.y));
-   if(pockets.some(([x,y])=>Math.hypot(b.x-x,b.y-y)<23)){if(b.type==='cue'){b.x=260;b.y=250;b.vx=b.vy=0}else pocketBall(b)}
-  });
-  for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){const a=balls[i],b=balls[j];if(a.pocketed||b.pocketed)continue;let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>0&&d<2*R){let nx=dx/d,ny=dy/d,over=2*R-d;a.x-=nx*over/2;a.y-=ny*over/2;b.x+=nx*over/2;b.y+=ny*over/2;let rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(rel>0){a.vx-=rel*nx;a.vy-=rel*ny;b.vx+=rel*nx;b.vy+=rel*ny}}}
-  draw();
-  if(!any&&!moving()&&busy){busy=false;if(balls.filter(b=>!b.pocketed&&b.type!=='cue').length===0){gameOver=true;updateLabels()}else{turn=turn==='ADMIN'?'BOT':'ADMIN';updateLabels();if(turn==='BOT')setTimeout(botShot,650)}}
-  if(any||moving())requestAnimationFrame(step);
- }
- function shoot(dx,dy){if(busy||gameOver||turn!=='ADMIN')return;const power=Math.min(16,Math.hypot(dx,dy)*.16);if(power<1)return;const cue=balls[0];cue.vx=dx/Math.hypot(dx,dy)*power;cue.vy=dy/Math.hypot(dx,dy)*power;busy=true;requestAnimationFrame(step)}
- function botShot(){if(gameOver||turn!=='BOT')return;const cue=balls[0],targets=balls.filter(b=>!b.pocketed&&b.type!=='cue'&&b.type!=='black'),target=targets[Math.floor(Math.random()*targets.length)]||balls.find(b=>!b.pocketed&&b.type==='black');if(!target)return;let dx=target.x-cue.x,dy=target.y-cue.y,d=Math.hypot(dx,dy)||1;cue.vx=dx/d*(5+Math.random()*4);cue.vy=dy/d*(5+Math.random()*4);busy=true;requestAnimationFrame(step)}
- canvas.addEventListener('pointerdown',e=>{if(!window.ironFrontAdminUnlocked||turn!=='ADMIN'||busy||gameOver)return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height,cue=balls[0];if(Math.hypot(cue.x-x,cue.y-y)<55){drag={x,y};aim={x:cue.x,y:cue.y};canvas.setPointerCapture(e.pointerId)}});
- canvas.addEventListener('pointermove',e=>{if(!drag)return;const r=canvas.getBoundingClientRect();drag={x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};draw()});
- canvas.addEventListener('pointerup',()=>{if(!drag)return;const cue=balls[0],dx=cue.x-drag.x,dy=cue.y-drag.y;drag=null;aim=null;shoot(dx,dy)});
- $('adminBilliards').addEventListener('click',()=>{if(!window.ironFrontAdminUnlocked){$('adminStatus').textContent='ADMIN ACCESS REQUIRED.';return}showRoom('adminBilliardsRoom');makeRack()});
  $('billiardsBack').addEventListener('click',()=>showRoom(window.ironFrontAdminUnlocked?'admin':'menu'));
  $('billiardsExit').addEventListener('click',()=>showRoom(window.ironFrontAdminUnlocked?'admin':'menu'));
- $('billiardsReset').addEventListener('click',()=>{score={ADMIN:0,BOT:0};makeRack()});
- makeRack();
+ $('billiardsReset').addEventListener('click',()=>{scores={ADMIN:0,BOT:0};rack()});
+ makeRackSafe();
+ function makeRackSafe(){rack()}
 })();
 </script>
 
