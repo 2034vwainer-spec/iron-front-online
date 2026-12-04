@@ -758,7 +758,7 @@ function activateEquippedPower(){
   }else{say('NO POWER EQUIPPED — OPEN ADMIN AND EQUIP ONE')}
   hud();
 }
-function show(id){if(id!=='login'&&id!=='admin'&&!window.ironFrontLoginComplete)id='login';['login','menu','admin','account','online','shop','game','bus','gameover'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='gameover'){$('gameover').classList.remove('hidden');$('gameover').scrollIntoView({block:'center',behavior:'instant'})}}
+function show(id){if(id!=='login'&&id!=='admin'&&!window.ironFrontLoginComplete)id='login';['login','menu','admin','account','online','shop','game','bus','gameover','adminBilliardsRoom'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='gameover'){$('gameover').classList.remove('hidden');$('gameover').scrollIntoView({block:'center',behavior:'instant'})}}
 function say(s){$('message').textContent=s}
 function hud(){
   $('coins').textContent=coins;$('gameCoins').textContent=coins;$('level').textContent=level;
