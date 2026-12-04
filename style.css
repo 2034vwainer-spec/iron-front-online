@@ -834,3 +834,10 @@ button.primary:hover {
 .if-planalto-card .wave-ad-countdown{margin:14px 0 0}
 .if-planalto-card button{min-width:190px}
 @media(max-width:520px){.if-transit-scene{height:175px}.if-transit-bus{width:112%;left:-6%;height:90%}.if-planalto-card .if-promo-topline{font-size:8px}}
+
+/* Admin-only pool mini-game */
+.billiards-score{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;margin:14px 0;background:#0b1418;border:1px solid var(--line);border-radius:7px;font-size:11px}
+.billiards-score b{color:var(--gold)}
+#billiardsCanvas{display:block;width:100%;height:auto;max-height:65vh;aspect-ratio:9/5;background:#173c2d;border:12px solid #573b27;border-radius:12px;box-shadow:inset 0 0 0 5px #a47742,0 16px 36px #0008;touch-action:none;cursor:crosshair}
+.billiards-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+@media(max-width:600px){.billiards-score{font-size:9px}#billiardsCanvas{border-width:7px}}
