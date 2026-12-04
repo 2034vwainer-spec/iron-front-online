@@ -849,3 +849,11 @@ button.primary:hover {
 .snooker-rule-grid b{color:#f0dfb0;font-size:12px}
 #billiardsCanvas{background:#15583c;border:0;max-height:70vh;box-shadow:0 18px 42px #000a;touch-action:none}
 @media(max-width:600px){.snooker-rule-grid{grid-template-columns:1fr}.snooker-rules{padding:12px}}
+
+/* Snooker ball key and foul/miss decision controls */
+.snooker-ball-legend{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:12px 2px 16px;padding:12px;background:#0a1510;border:1px solid #34483b;border-radius:7px}
+.snooker-ball-legend span{display:inline-flex;align-items:center;gap:6px;color:#d4dfd7;font-size:11px;white-space:nowrap}
+.snooker-ball-legend i{display:inline-block;width:13px;height:13px;border-radius:50%;border:1px solid #ffffff66;box-shadow:inset -2px -2px 3px #0007,0 1px 3px #0008}
+#billiardsMissChoices{align-items:center;padding:12px;background:#261c13;border:1px solid #9c7544;border-radius:7px}
+#billiardsMissChoices span{color:#f0d49b;font-size:11px;font-weight:800;letter-spacing:.5px}
+@media(max-width:600px){.snooker-ball-legend{gap:7px 10px}.snooker-ball-legend span{font-size:10px}}
