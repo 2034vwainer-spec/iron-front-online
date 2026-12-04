@@ -876,7 +876,7 @@ window.ironFrontLoginComplete = false;
    if(phase==='deciding'&&order.length===0){gameOver=true;lastStatus='PRETA DECISIVA ENCAÇAPADA. '+(scores.ADMIN>scores.BOT?'ADMIN VENCEU':'BOT VENCEU')+'.';}
   }
   balls.forEach(b=>{delete b.pottedThisShot});
-  shotSnapshot=null;shotFirstHit=null;shotOn=[];
+  if(!missPending)shotSnapshot=null;shotFirstHit=null;shotOn=[];
   update();draw();
   if(turn==='BOT'&&!gameOver&&!missPending)setTimeout(botShot,750);
  }
