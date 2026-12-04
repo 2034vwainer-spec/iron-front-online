@@ -287,9 +287,11 @@
 
 <section id="adminBilliardsRoom" class="panel hidden">
   <div class="section-head"><div><p class="eyebrow">IRON FRONT / ADMIN ONLY</p><h2>SNOOKER <span>VS BOT</span></h2></div><button id="billiardsBack" type="button">← BACK TO ADMIN</button></div>
-  <p class="muted">Sinuca inglesa (snooker): 15 vermelhas + 6 cores. Arraste a partir da bola branca para mirar; distância define a força.</p>
+  <p class="muted">Snooker: 15 vermelhas, seis cores e branca. Arraste a partir da branca para mirar; arraste mais longe para aumentar a força. Após uma falta sem contato, o adversário pode escolher jogar ou pedir a reposição da mesa.</p>
   <div class="billiards-score"><b id="billiardsTurn">YOUR TURN</b><span id="billiardsScore">ADMIN 0 — BOT 0</span><span id="billiardsStatus">SNOOKER: REDS, THEN COLOURS</span></div>
-  <canvas id="billiardsCanvas" width="900" height="500" aria-label="Pool table game"></canvas>
+  <canvas id="billiardsCanvas" width="900" height="500" aria-label="Mesa de snooker. Arraste a partir da bola branca para mirar."></canvas>
+  <div class="snooker-ball-legend"><span><i style="background:#f5f1df"></i>Branca · tacadeira</span><span><i style="background:#c51f2a"></i>Vermelha · 1</span><span><i style="background:#f3d12f"></i>Amarela · 2</span><span><i style="background:#168747"></i>Verde · 3</span><span><i style="background:#754329"></i>Marrom · 4</span><span><i style="background:#246cc5"></i>Azul · 5</span><span><i style="background:#e985b3"></i>Rosa · 6</span><span><i style="background:#101214"></i>Preta · 7</span></div>
+  <div id="billiardsMissChoices" class="billiards-actions hidden"><span>FALTA E ERRO: escolha a continuação</span><button id="billiardsMissPlay" type="button">JOGAR DESTA POSIÇÃO</button><button id="billiardsMissRestore" type="button">RESTAURAR E REPETIR</button></div>
   <div class="snooker-rules"><h3>REGRAS DO SNOOKER</h3><div class="snooker-rule-grid">
 <p><b>1. Abertura</b><br>São 15 vermelhas. Acerte uma vermelha primeiro; cada uma vale 1 ponto.</p>
 <p><b>2. Alternância</b><br>Depois de uma vermelha, jogue uma cor: amarela 2, verde 3, marrom 4, azul 5, rosa 6 e preta 7 pontos.</p>
@@ -739,128 +741,222 @@ window.ironFrontLoginComplete = false;
 (function(){
  'use strict';
  const $=id=>document.getElementById(id),canvas=$('billiardsCanvas'),ctx=canvas.getContext('2d');
- const W=900,H=500,R=7.2,table={l:54,r:846,t:48,b:452},pockets=[[54,48],[450,43],[846,48],[54,452],[450,457],[846,452]],friction=.991;
+ const W=900,H=500,R=7.2,table={l:54,r:846,t:48,b:452};
+ const pockets=[[54,48],[450,43],[846,48],[54,452],[450,457],[846,452]];
+ const friction=.988, cushion=.91, ballRestitution=.965;
  const values={red:1,yellow:2,green:3,brown:4,blue:5,pink:6,black:7,cue:0};
- const colors={red:'#c92f2b',yellow:'#f2d13d',green:'#25834b',brown:'#75452d',blue:'#2876c8',pink:'#e98cb8',black:'#17191b',cue:'#f7f4e8'};
- let balls=[],turn='ADMIN',scores={ADMIN:0,BOT:0},busy=false,drag=null,aim=null,gameOver=false,redsRemaining=15,phase='reds',onColor=false,currentBreak=0,shotStart=null,cueInHand=false,lastStatus='Quebre acertando uma bola vermelha primeiro.';
+ const names={red:'Vermelha',yellow:'Amarela',green:'Verde',brown:'Marrom',blue:'Azul',pink:'Rosa',black:'Preta',cue:'Branca'};
+ let balls=[],turn='ADMIN',scores={ADMIN:0,BOT:0},busy=false,drag=null,gameOver=false;
+ let redsRemaining=15,phase='reds',onColor=false,currentBreak=0,cueInHand=false;
+ let shotOn=[],shotFirstHit=null,shotSnapshot=null,missPending=false,lastStatus='Acerte uma vermelha primeiro.';
  let order=['yellow','green','brown','blue','pink','black'];
  const spots={yellow:[250,330],green:[250,170],brown:[250,250],blue:[450,250],pink:[575,250],black:[735,250]};
+ const baseColors={red:'#c51f2a',yellow:'#f3d12f',green:'#168747',brown:'#754329',blue:'#246cc5',pink:'#e985b3',black:'#101214',cue:'#f5f1df'};
  function add(type,x,y){balls.push({type,x,y,vx:0,vy:0,pocketed:false});}
  function rack(){
-  order=['yellow','green','brown','blue','pink','black'];phase='reds';onColor=false;redsRemaining=15;balls=[];add('cue',200,250);
+  order=['yellow','green','brown','blue','pink','black'];phase='reds';onColor=false;redsRemaining=15;balls=[];
+  add('cue',200,250);
   for(let row=0;row<5;row++)for(let col=0;col<=row;col++)add('red',610+row*15.5,250+(col-row/2)*15.8);
-  Object.entries(spots).forEach(([type,[x,y]])=>add(type,x,y));
-  turn='ADMIN';busy=false;drag=aim=null;gameOver=false;cueInHand=false;redsRemaining=15;phase='reds';onColor=false;currentBreak=0;lastStatus='Sua vez: acerte uma vermelha. Vermelha vale 1 ponto.';
-  update();draw();
+  Object.entries(spots).forEach(([type,p])=>add(type,p[0],p[1]));
+  turn='ADMIN';scores={ADMIN:0,BOT:0};busy=false;drag=null;gameOver=false;cueInHand=false;currentBreak=0;shotFirstHit=null;shotSnapshot=null;missPending=false;
+  lastStatus='Sua vez: acerte uma vermelha. Vermelha vale 1 ponto.';
+  update();draw();showMissChoices(false);
  }
  function ballValue(type){return values[type]||0}
  function legalTypes(){if(phase==='reds')return onColor?['yellow','green','brown','blue','pink','black']:['red'];return [order[0]]}
- function onBall(){return legalTypes()[0]}
+ function ballOnValue(){return Math.max(4,...legalTypes().map(ballValue))}
  function update(){
   $('billiardsTurn').textContent=gameOver?'PARTIDA ENCERRADA':turn==='ADMIN'?'SUA VEZ':'BOT PENSANDO…';
   $('billiardsScore').textContent='ADMIN '+scores.ADMIN+' — BOT '+scores.BOT+'  |  BREAK '+currentBreak;
-  $('billiardsStatus').textContent=lastStatus+' Vermelhas: '+redsRemaining;
+  const on=legalTypes().map(x=>names[x]+' ('+ballValue(x)+')').join(' / ');
+  $('billiardsStatus').textContent=lastStatus+' | Na bola: '+(on||'fim de partida')+' | Vermelhas: '+redsRemaining;
  }
+ function showMissChoices(show){const el=$('billiardsMissChoices');if(el)el.classList.toggle('hidden',!show)}
  function draw(){
   ctx.clearRect(0,0,W,H);
-  const wood=ctx.createLinearGradient(0,8,0,492);wood.addColorStop(0,'#b17b48');wood.addColorStop(.2,'#58351f');wood.addColorStop(.5,'#92613a');wood.addColorStop(.8,'#422718');wood.addColorStop(1,'#ad7847');
-  ctx.fillStyle=wood;ctx.fillRect(10,8,880,484);ctx.fillStyle='#21160f';ctx.fillRect(24,22,852,456);
-  const rail=ctx.createLinearGradient(0,25,0,475);rail.addColorStop(0,'#c2945c');rail.addColorStop(.3,'#684327');rail.addColorStop(.7,'#382318');rail.addColorStop(1,'#9a6a40');ctx.fillStyle=rail;ctx.fillRect(28,26,844,448);
-  const g=ctx.createLinearGradient(0,48,0,452);g.addColorStop(0,'#1b7650');g.addColorStop(.5,'#126141');g.addColorStop(1,'#08432f');ctx.fillStyle=g;ctx.fillRect(table.l,table.t,table.r-table.l,table.b-table.t);
-  for(let y=58;y<448;y+=7){ctx.fillStyle=y%14===0?'#ffffff06':'#001b1008';ctx.fillRect(56,y,788,1)}
-  const shade=ctx.createRadialGradient(440,245,80,450,250,510);shade.addColorStop(0,'#ffffff00');shade.addColorStop(1,'#00170d55');ctx.fillStyle=shade;ctx.fillRect(54,48,792,404);
-  ctx.strokeStyle='#d3ad78';ctx.lineWidth=2;ctx.strokeRect(34,32,832,436);
-  ctx.fillStyle='#d9c49c';for(let x=125;x<846;x+=90){ctx.beginPath();ctx.moveTo(x,31);ctx.lineTo(x+4,36);ctx.lineTo(x,41);ctx.lineTo(x-4,36);ctx.fill();ctx.beginPath();ctx.moveTo(x,459);ctx.lineTo(x+4,464);ctx.lineTo(x,469);ctx.lineTo(x-4,464);ctx.fill()}
-  ctx.strokeStyle='#c9b58e';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(250,48);ctx.lineTo(250,452);ctx.stroke();ctx.beginPath();ctx.arc(250,250,54,Math.PI/2,Math.PI*1.5);ctx.stroke();
+  const wood=ctx.createLinearGradient(0,0,0,H);wood.addColorStop(0,'#c18a50');wood.addColorStop(.18,'#674023');wood.addColorStop(.52,'#3b2418');wood.addColorStop(.82,'#754a2a');wood.addColorStop(1,'#c08a50');
+  ctx.fillStyle=wood;ctx.fillRect(7,5,886,490);
+  ctx.fillStyle='#20140e';ctx.fillRect(22,19,856,462);
+  const rail=ctx.createLinearGradient(0,25,0,475);rail.addColorStop(0,'#c99b62');rail.addColorStop(.25,'#694528');rail.addColorStop(.55,'#3b2418');rail.addColorStop(.85,'#775033');rail.addColorStop(1,'#bd8b55');
+  ctx.fillStyle=rail;ctx.fillRect(29,26,842,448);
+  const cloth=ctx.createLinearGradient(0,48,0,452);cloth.addColorStop(0,'#19734e');cloth.addColorStop(.45,'#0e5b3d');cloth.addColorStop(1,'#08412d');
+  ctx.fillStyle=cloth;ctx.fillRect(table.l,table.t,table.r-table.l,table.b-table.t);
+  for(let y=52;y<452;y+=3){ctx.fillStyle=y%6===0?'#ffffff05':'#001b1007';ctx.fillRect(55,y,790,1)}
+  const light=ctx.createRadialGradient(420,205,20,450,250,560);light.addColorStop(0,'#ffffff13');light.addColorStop(.65,'#ffffff00');light.addColorStop(1,'#00170d70');ctx.fillStyle=light;ctx.fillRect(54,48,792,404);
+  ctx.strokeStyle='#d5b17e';ctx.lineWidth=2;ctx.strokeRect(34,32,832,436);
+  ctx.fillStyle='#d7c39e';
+  for(let x=125;x<846;x+=90){for(const y of [36,464]){ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+4,y);ctx.lineTo(x,y+4);ctx.lineTo(x-4,y);ctx.closePath();ctx.fill()}}
+  ctx.strokeStyle='#d3bd98';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(250,48);ctx.lineTo(250,452);ctx.stroke();
+  ctx.beginPath();ctx.arc(250,250,54,Math.PI/2,Math.PI*1.5);ctx.stroke();
   ctx.fillStyle='#d5c09b';Object.values(spots).forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill()});
-  pockets.forEach(([x,y])=>{const pg=ctx.createRadialGradient(x-2,y-3,2,x,y,18);pg.addColorStop(0,'#020403');pg.addColorStop(.72,'#080b09');pg.addColorStop(1,'#4a2d1c');ctx.fillStyle=pg;ctx.beginPath();ctx.arc(x,y,17,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#c2945c';ctx.lineWidth=2;ctx.stroke()});
-  balls.forEach(b=>{if(b.pocketed)return;ctx.save();ctx.fillStyle='#00140d66';ctx.beginPath();ctx.ellipse(b.x+2,b.y+3,R+2,R*.78,0,0,Math.PI*2);ctx.fill();ctx.shadowColor='#0009';ctx.shadowBlur=5;ctx.shadowOffsetY=2;const base=b.type==='cue'?'#f4f0df':b.type==='red'?'#c9232c':b.type==='yellow'?'#f2d23c':b.type==='green'?'#23854b':b.type==='brown'?'#75432b':b.type==='blue'?'#2777c9':b.type==='pink'?'#e78db7':'#151719';const grad=ctx.createRadialGradient(b.x-R*.38,b.y-R*.45,1,b.x,b.y,R*1.18);grad.addColorStop(0,'#fff');grad.addColorStop(.13,base);grad.addColorStop(.72,base);grad.addColorStop(1,'#090c0b');ctx.fillStyle=grad;ctx.beginPath();ctx.arc(b.x,b.y,R,0,Math.PI*2);ctx.fill();ctx.restore()});
-  if(drag&&!busy&&!gameOver){const c=balls[0],dx=c.x-drag.x,dy=c.y-drag.y,d=Math.hypot(dx,dy)||1,nx=dx/d,ny=dy/d;ctx.save();ctx.setLineDash([5,6]);ctx.strokeStyle='#fff2c5aa';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(c.x+nx*230,c.y+ny*230);ctx.stroke();ctx.setLineDash([]);const back=35+Math.min(80,d*.6);ctx.lineCap='round';ctx.strokeStyle='#27170e';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(c.x-nx*back,c.y-ny*back);ctx.lineTo(c.x-nx*(back+220),c.y-ny*(back+220));ctx.stroke();ctx.strokeStyle='#c79a62';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(c.x-nx*back,c.y-ny*back);ctx.lineTo(c.x-nx*(back+220),c.y-ny*(back+220));ctx.stroke();ctx.restore()}
+  pockets.forEach(([x,y])=>{
+   const pg=ctx.createRadialGradient(x-3,y-4,1,x,y,19);pg.addColorStop(0,'#020302');pg.addColorStop(.7,'#080b09');pg.addColorStop(1,'#59381f');
+   ctx.fillStyle=pg;ctx.beginPath();ctx.arc(x,y,17,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#b58a59';ctx.lineWidth=2;ctx.stroke();
+  });
+  balls.forEach(b=>{
+   if(b.pocketed)return;
+   ctx.save();
+   ctx.fillStyle='#00140d66';ctx.beginPath();ctx.ellipse(b.x+2,b.y+4,R+2,R*.78,0,0,Math.PI*2);ctx.fill();
+   ctx.shadowColor='#000b';ctx.shadowBlur=5;ctx.shadowOffsetY=2;
+   const base=baseColors[b.type],grad=ctx.createRadialGradient(b.x-R*.42,b.y-R*.48,1,b.x,b.y,R*1.12);
+   grad.addColorStop(0,'#ffffff');grad.addColorStop(.12,base);grad.addColorStop(.72,base);grad.addColorStop(1,'#070908');
+   ctx.fillStyle=grad;ctx.beginPath();ctx.arc(b.x,b.y,R,0,Math.PI*2);ctx.fill();
+   ctx.shadowBlur=0;ctx.fillStyle='#ffffffa8';ctx.beginPath();ctx.ellipse(b.x-R*.28,b.y-R*.32,1.8,1.1,-.5,0,Math.PI*2);ctx.fill();
+   ctx.restore();
+  });
+  if(drag&&!busy&&!gameOver&&!cueInHand){
+   const c=balls.find(b=>b.type==='cue'),dx=c.x-drag.x,dy=c.y-drag.y,d=Math.hypot(dx,dy)||1,nx=dx/d,ny=dy/d;
+   ctx.save();ctx.setLineDash([5,6]);ctx.strokeStyle='#fff2c5bb';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(c.x+nx*230,c.y+ny*230);ctx.stroke();ctx.setLineDash([]);
+   const back=28+Math.min(95,d*.62);ctx.lineCap='round';ctx.strokeStyle='#25160e';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(c.x-nx*back,c.y-ny*back);ctx.lineTo(c.x-nx*(back+220),c.y-ny*(back+220));ctx.stroke();
+   ctx.strokeStyle='#d3a36a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(c.x-nx*back,c.y-ny*back);ctx.lineTo(c.x-nx*(back+220),c.y-ny*(back+220));ctx.stroke();ctx.restore();
+  }
+  if(cueInHand){
+   ctx.save();ctx.strokeStyle='#fff3b0';ctx.setLineDash([4,4]);ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(250,250,54,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle='#fff4c8';ctx.font='bold 13px Arial';ctx.fillText('POSICIONE A BRANCA DENTRO DO D',92,22);ctx.restore();
+  }
  }
- function moving(){return balls.some(b=>!b.pocketed&&Math.hypot(b.vx,b.vy)>.08)}
- function respot(b){const p=spots[b.type];if(!p)return false;let candidates=[p,[p[0]-14,p[1]],[p[0]+14,p[1]],[p[0],p[1]-14],[p[0],p[1]+14],[p[0]-14,p[1]-14],[p[0]+14,p[1]+14]];for(const [x,y] of candidates){if(!balls.some(o=>!o.pocketed&&o!==b&&Math.hypot(o.x-x,o.y-y)<R*2.05)){b.x=x;b.y=y;b.vx=b.vy=0;b.pocketed=false;return true}}return false}
+ function moving(){return balls.some(b=>!b.pocketed&&Math.hypot(b.vx,b.vy)>.035)}
+ function respot(b){
+  const p=spots[b.type];if(!p)return false;
+  const candidates=[p,[p[0]-14,p[1]],[p[0]+14,p[1]],[p[0],p[1]-14],[p[0],p[1]+14],[p[0]-14,p[1]-14],[p[0]+14,p[1]+14],[p[0]-28,p[1]],[p[0]+28,p[1]]];
+  for(const [x,y] of candidates){if(!balls.some(o=>!o.pocketed&&o!==b&&Math.hypot(o.x-x,o.y-y)<R*2.02)){b.x=x;b.y=y;b.vx=b.vy=0;b.pocketed=false;return true}}
+  b.pocketed=true;return false;
+ }
+ function snapshot(){
+  return {balls:balls.map(b=>({...b})),redsRemaining,phase,onColor,order:order.slice(),turn};
+ }
+ function restoreSnapshot(s){
+  balls=s.balls.map(b=>({...b}));redsRemaining=s.redsRemaining;phase=s.phase;onColor=s.onColor;order=s.order.slice();turn=s.turn;
+  cueInHand=false;currentBreak=0;lastStatus='A mesa foi restaurada para repetir a tacada após falta e erro.';
+ }
  function finishShot(){
   busy=false;
-  const on=legalTypes().slice();
-  const first=balls.find(b=>b.firstHitThisShot);
-  const potted=balls.filter(b=>b.pottedThisShot);
-  const objectPotted=potted.filter(b=>b.type!=='cue');
+  const on=shotOn.slice(),first=shotFirstHit;
+  const potted=balls.filter(b=>b.pottedThisShot),objectPotted=potted.filter(b=>b.type!=='cue');
   const wrongPot=objectPotted.some(b=>!on.includes(b.type));
   const multipleColors=on[0]!=='red'&&objectPotted.length>1;
-  const foul=!first||!on.includes(first.type)||wrongPot||multipleColors||potted.some(b=>b.type==='cue');
+  const cuePotted=potted.some(b=>b.type==='cue');
+  const miss=!first;
+  const foul=miss||!on.includes(first)||wrongPot||multipleColors||cuePotted;
   if(foul){
-   const vals={red:1,yellow:2,green:3,brown:4,blue:5,pink:6,black:7,cue:4};
-   const penalty=Math.max(4,ballValue(on[0]),first?(vals[first.type]||4):4,...potted.map(b=>vals[b.type]||4));
-   scores[turn==='ADMIN'?'BOT':'ADMIN']+=penalty;
-   potted.filter(b=>b.type==='red').forEach(()=>{redsRemaining=Math.max(0,redsRemaining-1)});
-   if(potted.some(b=>b.type==='red'))onColor=true;
-   lastStatus='FALTA! +'+penalty+' pontos para o adversário. Coloque a branca dentro do D.';
-   const cue=balls.find(b=>b.type==='cue');cue.pocketed=false;cue.x=200;cue.y=250;cue.vx=cue.vy=0;cueInHand=true;
+   const offender=turn,opponent=turn==='ADMIN'?'BOT':'ADMIN';
+   const penalty=Math.max(4,ballOnValue(),first?ballValue(first):4,...potted.map(b=>ballValue(b.type)));
+   scores[opponent]+=penalty;
+   const redsDown=potted.filter(b=>b.type==='red').length;
+   redsRemaining=Math.max(0,redsRemaining-redsDown);
+   if(redsDown>0)onColor=true;
    potted.forEach(b=>{if(b.type!=='red'&&b.type!=='cue')respot(b)});
-   turn=turn==='ADMIN'?'BOT':'ADMIN';currentBreak=0;
-   if(phase==='deciding'){gameOver=true;lastStatus='FALTA NA PRETA DECISIVA! '+(scores.ADMIN>scores.BOT?'ADMIN VENCEU':'BOT VENCEU')+'.';}
+   if(cuePotted){const cue=balls.find(b=>b.type==='cue');cue.pocketed=false;cue.x=200;cue.y=250;cue.vx=cue.vy=0;cueInHand=true;}
+   turn=opponent;currentBreak=0;
+   lastStatus=(miss?'FALTA E ERRO: não acertou a bola obrigatória. ':'FALTA: '+(first?'primeiro contato foi '+names[first]+'. ':'') )+'Adversário recebe '+penalty+' pontos.';
+   if(phase==='deciding'){gameOver=true;lastStatus+=' Fim da partida na preta decisiva.';showMissChoices(false);}
+   else if(miss){missPending=true;lastStatus+=' O adversário pode jogar desta posição ou pedir para repetir a tacada com a mesa restaurada.';showMissChoices(true);}
+   else{showMissChoices(false);}
   }else{
+   showMissChoices(false);
    let gained=0;
    if(on[0]==='red'){
-    const reds=potted.filter(b=>b.type==='red');
-    gained+=reds.length;redsRemaining=Math.max(0,redsRemaining-reds.length);
+    const reds=potted.filter(b=>b.type==='red');gained=reds.length;redsRemaining=Math.max(0,redsRemaining-reds.length);
     if(reds.length)onColor=true;
    }else if(phase==='reds'){
-    const color=objectPotted[0];
-    if(color){gained+=ballValue(color.type);respot(color);onColor=false;}
+    const color=objectPotted[0];if(color){gained=ballValue(color.type);respot(color);onColor=false;}
    }else{
-    const color=objectPotted[0];
-    if(color){gained+=ballValue(color.type);if(phase==='deciding'){order.shift();gameOver=true;}else order.shift();}
+    const color=objectPotted[0];if(color){gained=ballValue(color.type);order.shift();}
    }
    scores[turn]+=gained;
-   if(phase==='deciding'&&gained>0){lastStatus='PRETA DECISIVA ENCAÇAPADA! '+(scores.ADMIN>scores.BOT?'ADMIN VENCEU':'BOT VENCEU')+'.';}
-   if(gained>0){currentBreak+=gained;lastStatus='BOA! +'+gained+' pontos. Você continua na mesa.';}
+   if(gained>0){currentBreak+=gained;lastStatus='Boa tacada: +'+gained+' pontos. Você continua na mesa.';}
    else{currentBreak=0;turn=turn==='ADMIN'?'BOT':'ADMIN';lastStatus='Nenhuma bola válida encaçapada. A vez passa.';}
-   if(phase==='reds'&&redsRemaining===0&&!onColor){
-    phase='clearance';
-    lastStatus+=' Fase final: amarela, verde, marrom, azul, rosa e preta.';
-   }
+   if(phase==='reds'&&redsRemaining===0&&!onColor){phase='clearance';lastStatus+=' Fase de limpeza: amarela, verde, marrom, azul, rosa e preta.';}
    if(phase==='clearance'&&order.length===0){
-    if(scores.ADMIN===scores.BOT){phase='deciding';order=['black'];const black=balls.find(b=>b.type==='black');if(black){black.x=spots.black[0];black.y=spots.black[1];black.pocketed=false;black.vx=black.vy=0;}const cue=balls.find(b=>b.type==='cue');cue.x=200;cue.y=250;cue.pocketed=false;cueInHand=true;turn='ADMIN';lastStatus='EMPATE! PRETA REPOSTA: a preta decide a partida. Posicione a branca no D.';}
-    else{gameOver=true;lastStatus='FIM DE JOGO: '+(scores.ADMIN>scores.BOT?'ADMIN VENCEU':'BOT VENCEU')+'.';}
+    if(scores.ADMIN===scores.BOT){
+     phase='deciding';order=['black'];const black=balls.find(b=>b.type==='black');if(black){black.x=spots.black[0];black.y=spots.black[1];black.pocketed=false;black.vx=black.vy=0;}
+     const cue=balls.find(b=>b.type==='cue');cue.x=200;cue.y=250;cue.pocketed=false;cueInHand=true;turn='ADMIN';lastStatus='EMPATE! PRETA REPOSTA. Posicione a branca no D; a preta decide.';
+    }else{gameOver=true;lastStatus='FIM DE JOGO: '+(scores.ADMIN>scores.BOT?'ADMIN VENCEU':'BOT VENCEU')+'.';}
    }
+   if(phase==='deciding'&&order.length===0){gameOver=true;lastStatus='PRETA DECISIVA ENCAÇAPADA. '+(scores.ADMIN>scores.BOT?'ADMIN VENCEU':'BOT VENCEU')+'.';}
   }
-  balls.forEach(b=>{delete b.pottedThisShot;delete b.firstHitThisShot});
-  update();draw();if(turn==='BOT'&&!gameOver)setTimeout(botShot,700);
+  balls.forEach(b=>{delete b.pottedThisShot});
+  shotSnapshot=null;shotFirstHit=null;shotOn=[];
+  update();draw();
+  if(turn==='BOT'&&!gameOver&&!missPending)setTimeout(botShot,750);
  }
  function physics(){
   let active=false;
-  balls.forEach(b=>{if(b.pocketed)return;b.x+=b.vx;b.y+=b.vy;b.vx*=friction;b.vy*=friction;if(Math.hypot(b.vx,b.vy)<.08)b.vx=b.vy=0;if(b.vx||b.vy)active=true;
-   if(b.x<table.l+R){b.x=table.l+R;b.vx=Math.abs(b.vx)*.94}if(b.x>table.r-R){b.x=table.r-R;b.vx=-Math.abs(b.vx)*.94}if(b.y<table.t+R){b.y=table.t+R;b.vy=Math.abs(b.vy)*.94}if(b.y>table.b-R){b.y=table.b-R;b.vy=-Math.abs(b.vy)*.94}
-   if(pockets.some(([x,y])=>Math.hypot(b.x-x,b.y-y)<18)){b.pocketed=true;b.vx=b.vy=0;b.pottedThisShot=true;}
+  balls.forEach(b=>{
+   if(b.pocketed)return;
+   b.x+=b.vx;b.y+=b.vy;b.vx*=friction;b.vy*=friction;
+   if(Math.hypot(b.vx,b.vy)<.035)b.vx=b.vy=0;
+   if(b.vx||b.vy)active=true;
+   if(b.x<table.l+R){b.x=table.l+R;b.vx=Math.abs(b.vx)*cushion}
+   if(b.x>table.r-R){b.x=table.r-R;b.vx=-Math.abs(b.vx)*cushion}
+   if(b.y<table.t+R){b.y=table.t+R;b.vy=Math.abs(b.vy)*cushion}
+   if(b.y>table.b-R){b.y=table.b-R;b.vy=-Math.abs(b.vy)*cushion}
+   if(pockets.some(([x,y])=>Math.hypot(b.x-x,b.y-y)<17)){b.pocketed=true;b.vx=b.vy=0;b.pottedThisShot=true;}
   });
-  for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){const a=balls[i],b=balls[j];if(a.pocketed||b.pocketed)continue;let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>0&&d<R*2){let nx=dx/d,ny=dy/d,over=R*2-d;a.x-=nx*over/2;a.y-=ny*over/2;b.x+=nx*over/2;b.y+=ny*over/2;let rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(rel>0){a.vx-=rel*nx;a.vy-=rel*ny;b.vx+=rel*nx;b.vy+=rel*ny;}if(a.type==='cue'&&!b.firstHitThisShot)b.firstHitThisShot=true;if(b.type==='cue'&&!a.firstHitThisShot)a.firstHitThisShot=true;}}
-  draw();if(active||moving())requestAnimationFrame(physics);else if(busy)finishShot();
+  for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){
+   const a=balls[i],b=balls[j];if(a.pocketed||b.pocketed)continue;
+   let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+   if(d>0&&d<R*2){
+    const nx=dx/d,ny=dy/d,over=R*2-d;
+    a.x-=nx*over/2;a.y-=ny*over/2;b.x+=nx*over/2;b.y+=ny*over/2;
+    const rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
+    if(a.type==='cue'&&shotFirstHit===null&&rel>0)shotFirstHit=b.type;
+    if(b.type==='cue'&&shotFirstHit===null&&rel>0)shotFirstHit=a.type;
+    if(rel>0){const impulse=(1+ballRestitution)*rel/2;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;}
+   }
+  }
+  draw();
+  if(active||moving())requestAnimationFrame(physics);else if(busy)finishShot();
  }
- function strike(dx,dy,player='ADMIN'){if(busy||gameOver)return;const d=Math.hypot(dx,dy);if(d<5)return;const cue=balls.find(b=>b.type==='cue');cue.vx=dx/d*Math.min(12,d*.075);cue.vy=dy/d*Math.min(12,d*.075);balls.forEach(b=>{delete b.pottedThisShot;delete b.firstHitThisShot});busy=true;requestAnimationFrame(physics)}
+ function strike(dx,dy){
+  if(busy||gameOver||missPending||cueInHand)return;
+  const d=Math.hypot(dx,dy);if(d<5)return;
+  const cue=balls.find(b=>b.type==='cue');if(!cue||cue.pocketed)return;
+  shotSnapshot=snapshot();shotOn=legalTypes().slice();shotFirstHit=null;
+  balls.forEach(b=>delete b.pottedThisShot);
+  cue.vx=dx/d*Math.min(13,d*.08);cue.vy=dy/d*Math.min(13,d*.08);
+  busy=true;requestAnimationFrame(physics);
+ }
  function botShot(){
-  if(gameOver||turn!=='BOT'||busy)return;
-  const cue=balls.find(b=>b.type==='cue');if(cueInHand){cue.x=200;cue.y=250;cue.pocketed=false;cueInHand=false;}
+  if(gameOver||turn!=='BOT'||busy||missPending)return;
+  const cue=balls.find(b=>b.type==='cue');
+  if(cueInHand){cue.x=200;cue.y=250;cue.pocketed=false;cueInHand=false;}
   const targets=balls.filter(b=>!b.pocketed&&legalTypes().includes(b.type));
   if(!targets.length){turn='ADMIN';update();return}
   let best=null,bestCost=Infinity;
-  for(const b of targets)for(const [px,py] of pockets){const vx=b.x-px,vy=b.y-py,n=Math.hypot(vx,vy)||1,tx=b.x+vx/n*(R*2.1),ty=b.y+vy/n*(R*2.1);const d=Math.hypot(tx-cue.x,ty-cue.y)+Math.hypot(px-b.x,py-b.y)*.55;if(d<bestCost){bestCost=d;best={x:tx,y:ty}}}
-  const dx=best.x-cue.x,dy=best.y-cue.y;strike(dx,dy,'BOT');
+  for(const b of targets)for(const [px,py] of pockets){
+   const vx=b.x-px,vy=b.y-py,n=Math.hypot(vx,vy)||1;
+   const tx=b.x+vx/n*(R*2.05),ty=b.y+vy/n*(R*2.05);
+   const dist=Math.hypot(tx-cue.x,ty-cue.y)+Math.hypot(px-b.x,py-b.y)*.6;
+   if(dist<bestCost){bestCost=dist;best={x:tx,y:ty}}
+  }
+  if(best)strike(best.x-cue.x,best.y-cue.y);
  }
  function pointerPos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
- canvas.addEventListener('pointerdown',e=>{if(!window.ironFrontAdminUnlocked||turn!=='ADMIN'||busy||gameOver)return;const p=pointerPos(e),cue=balls.find(b=>b.type==='cue');if(cueInHand){if(p.x<=250&&Math.hypot(p.x-250,p.y-250)<=54){cue.x=p.x;cue.y=p.y;cue.pocketed=false;cueInHand=false;lastStatus='Branca posicionada no D. Sua tacada.';update();draw()}else{lastStatus='Após a falta, posicione a branca dentro do D.';update()}return;}if(Math.hypot(cue.x-p.x,cue.y-p.y)<38){drag=p;aim={x:cue.x,y:cue.y};canvas.setPointerCapture(e.pointerId)}});
+ canvas.addEventListener('pointerdown',e=>{
+  if(!window.ironFrontAdminUnlocked||turn!=='ADMIN'||busy||gameOver||missPending)return;
+  const p=pointerPos(e),cue=balls.find(b=>b.type==='cue');
+  if(cueInHand){
+   if(p.x<=250&&Math.hypot(p.x-250,p.y-250)<=54&&!balls.some(b=>!b.pocketed&&b!==cue&&Math.hypot(b.x-p.x,b.y-p.y)<R*2)){
+    cue.x=p.x;cue.y=p.y;cue.pocketed=false;cue.vx=cue.vy=0;cueInHand=false;lastStatus='Branca posicionada dentro do D. Mire e arraste para tacar.';update();draw();
+   }else{lastStatus='Coloque a branca em um ponto livre dentro do D.';update()}
+   return;
+  }
+  if(cue&&!cue.pocketed&&Math.hypot(cue.x-p.x,cue.y-p.y)<38){drag=p;canvas.setPointerCapture(e.pointerId)}
+ });
  canvas.addEventListener('pointermove',e=>{if(!drag)return;drag=pointerPos(e);draw()});
- canvas.addEventListener('pointerup',()=>{if(!drag)return;const cue=balls.find(b=>b.type==='cue'),dx=cue.x-drag.x,dy=cue.y-drag.y;drag=aim=null;strike(dx,dy);});
+ canvas.addEventListener('pointerup',()=>{if(!drag)return;const cue=balls.find(b=>b.type==='cue'),dx=cue.x-drag.x,dy=cue.y-drag.y;drag=null;strike(dx,dy)});
+ $('billiardsMissPlay').addEventListener('click',()=>{if(!missPending)return;missPending=false;showMissChoices(false);lastStatus='Você escolheu jogar da posição atual.';update();draw();if(turn==='BOT')setTimeout(botShot,650)});
+ $('billiardsMissRestore').addEventListener('click',()=>{if(!missPending||!shotSnapshot)return;const offender=shotSnapshot.turn;restoreSnapshot(shotSnapshot);turn=offender;missPending=false;showMissChoices(false);update();draw();if(turn==='BOT')setTimeout(botShot,650)});
  $('adminBilliards').addEventListener('click',()=>{if(!window.ironFrontAdminUnlocked){$('adminStatus').textContent='ADMIN ACCESS REQUIRED.';return}showRoom('adminBilliardsRoom');rack()});
  const ids=['login','menu','admin','account','online','shop','game','bus','gameover','adminBilliardsRoom'];
  function showRoom(id){ids.forEach(x=>{const el=$(x);if(el)el.classList.toggle('hidden',x!==id)})}
  $('billiardsBack').addEventListener('click',()=>showRoom(window.ironFrontAdminUnlocked?'admin':'menu'));
  $('billiardsExit').addEventListener('click',()=>showRoom(window.ironFrontAdminUnlocked?'admin':'menu'));
- $('billiardsReset').addEventListener('click',()=>{scores={ADMIN:0,BOT:0};rack()});
- makeRackSafe();
- function makeRackSafe(){rack()}
+ $('billiardsReset').addEventListener('click',rack);
+ rack();
 })();
-</script>
+</script></script>
 
 </body>
 </html>
