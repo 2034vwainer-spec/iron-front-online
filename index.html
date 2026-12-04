@@ -736,7 +736,7 @@ window.ironFrontLoginComplete = false;
  const W=900,H=500,R=7.2,table={l:54,r:846,t:48,b:452},pockets=[[54,48],[450,43],[846,48],[54,452],[450,457],[846,452]],friction=.991;
  const values={red:1,yellow:2,green:3,brown:4,blue:5,pink:6,black:7,cue:0};
  const colors={red:'#c92f2b',yellow:'#f2d13d',green:'#25834b',brown:'#75452d',blue:'#2876c8',pink:'#e98cb8',black:'#17191b',cue:'#f7f4e8'};
- let balls=[],turn='ADMIN',scores={ADMIN:0,BOT:0},busy=false,drag=null,aim=null,gameOver=false,redsRemaining=15,phase='reds',currentBreak=0,shotStart=null,lastStatus='Quebre acertando uma bola vermelha primeiro.';
+ let balls=[],turn='ADMIN',scores={ADMIN:0,BOT:0},busy=false,drag=null,aim=null,gameOver=false,redsRemaining=15,phase='reds',onColor=false,currentBreak=0,shotStart=null,lastStatus='Quebre acertando uma bola vermelha primeiro.';
  const order=['yellow','green','brown','blue','pink','black'];
  const spots={yellow:[250,330],green:[250,170],brown:[250,250],blue:[450,250],pink:[575,250],black:[735,250]};
  function add(type,x,y){balls.push({type,x,y,vx:0,vy:0,pocketed:false});}
@@ -744,11 +744,11 @@ window.ironFrontLoginComplete = false;
   balls=[];add('cue',250,330);
   for(let row=0;row<5;row++)for(let col=0;col<=row;col++)add('red',610+row*15.5,250+(col-row/2)*15.8);
   Object.entries(spots).forEach(([type,[x,y]])=>add(type,x,y));
-  turn='ADMIN';busy=false;drag=aim=null;gameOver=false;redsRemaining=15;phase='reds';currentBreak=0;lastStatus='Sua vez: acerte uma vermelha. Vermelha vale 1 ponto.';
+  turn='ADMIN';busy=false;drag=aim=null;gameOver=false;redsRemaining=15;phase='reds';onColor=false;currentBreak=0;lastStatus='Sua vez: acerte uma vermelha. Vermelha vale 1 ponto.';
   update();draw();
  }
  function ballValue(type){return values[type]||0}
- function legalTypes(){if(phase==='reds')return ['red'];if(phase==='colors')return ['yellow','green','brown','blue','pink','black'];return [order[0]]}
+ function legalTypes(){if(phase==='reds')return onColor?['yellow','green','brown','blue','pink','black']:['red'];return [order[0]]}
  function onBall(){return legalTypes()[0]}
  function update(){
   $('billiardsTurn').textContent=gameOver?'PARTIDA ENCERRADA':turn==='ADMIN'?'SUA VEZ':'BOT PENSANDO…';
@@ -781,7 +781,7 @@ window.ironFrontLoginComplete = false;
    currentBreak=0;turn=turn==='ADMIN'?'BOT':'ADMIN';
   } else {
    let gained=0;
-   potted.forEach(b=>{if(b.type==='red'){gained+=1;redsRemaining--;}else if(b.type!=='cue'){gained+=ballValue(b.type);if(phase==='reds'||phase==='colors')respot(b);}});
+   potted.forEach(b=>{if(b.type==='red'){gained+=1;redsRemaining--;onColor=true;}else if(b.type!=='cue'){gained+=ballValue(b.type);if(phase==='reds'){respot(b);onColor=false;}else{const idx=order.indexOf(b.type);if(idx>=0)order.splice(idx,1);}}});
    scores[turn]+=gained;
    if(gained){currentBreak+=gained;lastStatus='Boa! +'+gained+' pontos. Você continua na mesa.';}else{currentBreak=0;lastStatus='Nenhuma bola válida encaçapada. Troca de vez.';turn=turn==='ADMIN'?'BOT':'ADMIN';}
    if(phase==='reds'&&redsRemaining===0){phase='colors';lastStatus+=' Agora encaçape as cores na ordem.';}
