@@ -743,11 +743,11 @@ window.ironFrontLoginComplete = false;
  const values={red:1,yellow:2,green:3,brown:4,blue:5,pink:6,black:7,cue:0};
  const colors={red:'#c92f2b',yellow:'#f2d13d',green:'#25834b',brown:'#75452d',blue:'#2876c8',pink:'#e98cb8',black:'#17191b',cue:'#f7f4e8'};
  let balls=[],turn='ADMIN',scores={ADMIN:0,BOT:0},busy=false,drag=null,aim=null,gameOver=false,redsRemaining=15,phase='reds',onColor=false,currentBreak=0,shotStart=null,lastStatus='Quebre acertando uma bola vermelha primeiro.';
- const order=['yellow','green','brown','blue','pink','black'];
+ let order=['yellow','green','brown','blue','pink','black'];
  const spots={yellow:[250,330],green:[250,170],brown:[250,250],blue:[450,250],pink:[575,250],black:[735,250]};
  function add(type,x,y){balls.push({type,x,y,vx:0,vy:0,pocketed:false});}
  function rack(){
-  balls=[];add('cue',250,330);
+  order=['yellow','green','brown','blue','pink','black'];phase='reds';onColor=false;redsRemaining=15;balls=[];add('cue',250,330);
   for(let row=0;row<5;row++)for(let col=0;col<=row;col++)add('red',610+row*15.5,250+(col-row/2)*15.8);
   Object.entries(spots).forEach(([type,[x,y]])=>add(type,x,y));
   turn='ADMIN';busy=false;drag=aim=null;gameOver=false;redsRemaining=15;phase='reds';onColor=false;currentBreak=0;lastStatus='Sua vez: acerte uma vermelha. Vermelha vale 1 ponto.';
@@ -781,28 +781,32 @@ window.ironFrontLoginComplete = false;
  function respot(b){const p=spots[b.type];if(!p)return false;let candidates=[p,[p[0]-14,p[1]],[p[0]+14,p[1]],[p[0],p[1]-14],[p[0],p[1]+14],[p[0]-14,p[1]-14],[p[0]+14,p[1]+14]];for(const [x,y] of candidates){if(!balls.some(o=>!o.pocketed&&o!==b&&Math.hypot(o.x-x,o.y-y)<R*2.05)){b.x=x;b.y=y;b.vx=b.vy=0;b.pocketed=false;return true}}return false}
  function finishShot(){
   busy=false;
-  const potted=balls.filter(b=>b.pottedThisShot);const first=balls.find(b=>b.firstHitThisShot);
-  const legal=first&&legalTypes().includes(first.type);
-  const foul=!legal||potted.some(b=>b.type==='cue'||(b.type!=='red'&&!legalTypes().includes(b.type))&&phase!=='final');
+  const first=balls.find(b=>b.firstHitThisShot),potted=balls.filter(b=>b.pottedThisShot),legal=first&&legalTypes().includes(first.type);
+  const foul=!legal||potted.some(b=>b.type==='cue'||!legalTypes().includes(b.type));
   if(foul){
-   const penalty=Math.max(4,ballValue(first?.type||'cue'),...potted.map(b=>ballValue(b.type)));
-   scores[turn==='ADMIN'?'BOT':'ADMIN']+=penalty;lastStatus='FALTA! '+penalty+' pontos para o adversário. A bola branca volta à mão.';
-   const cue=balls.find(b=>b.type==='cue');cue.pocketed=false;cue.x=250;cue.y=330;cue.vx=cue.vy=0;
-   potted.forEach(b=>{if(b.type!=='red')respot(b)});
-   currentBreak=0;turn=turn==='ADMIN'?'BOT':'ADMIN';
-  } else {
+   const vals={red:1,yellow:2,green:3,brown:4,blue:5,pink:6,black:7,cue:4};
+   const penalty=Math.max(4,first?(vals[first.type]||4):4,...potted.map(b=>vals[b.type]||4));
+   score[turn==='ADMIN'?'BOT':'ADMIN']+=penalty;lastStatus='FALTA! +'+penalty+' pontos para o adversário.';
+   const cue=balls[0];cue.pocketed=false;cue.x=250;cue.y=330;cue.vx=cue.vy=0;
+   potted.forEach(b=>{if(b.type!=='red'&&b.type!=='cue')respot(b)});
+   turn=turn==='ADMIN'?'BOT':'ADMIN';currentBreak=0;
+  }else{
    let gained=0;
-   potted.forEach(b=>{if(b.type==='red'){gained+=1;redsRemaining--;onColor=true;}else if(b.type!=='cue'){gained+=ballValue(b.type);if(phase==='reds'){respot(b);onColor=false;}else{const idx=order.indexOf(b.type);if(idx>=0)order.splice(idx,1);}}});
-   scores[turn]+=gained;
-   if(gained){currentBreak+=gained;lastStatus='Boa! +'+gained+' pontos. Você continua na mesa.';}else{currentBreak=0;lastStatus='Nenhuma bola válida encaçapada. Troca de vez.';turn=turn==='ADMIN'?'BOT':'ADMIN';}
-   if(phase==='reds'&&redsRemaining===0){phase='colors';lastStatus+=' Agora encaçape as cores na ordem.';}
-   else if(phase==='colors'){phase='final';}
-   else if(phase==='final'){const next=order.find(t=>balls.some(b=>b.type===t&&!b.pocketed));if(next)order.splice(0,order.length, next,...order.filter(t=>t!==next));}
+   potted.forEach(b=>{
+    if(b.type==='cue')return;
+    if(b.type==='red'){gained+=1;redsRemaining--;onColor=true;}
+    else if(phase==='reds'){gained+=ballValue(b.type);respot(b);onColor=false;}
+    else{gained+=ballValue(b.type);order.shift();}
+   });
+   score[turn]+=gained;
+   if(gained>0){currentBreak+=gained;lastStatus='BOA! +'+gained+' pontos. Continua a jogar.';}
+   else{currentBreak=0;turn=turn==='ADMIN'?'BOT':'ADMIN';lastStatus='Sem encaçapar bola válida. A vez passa.';}
+   if(phase==='reds'&&redsRemaining===0&&potted.some(b=>b.type!=='red'&&b.type!=='cue')){phase='clearance';onColor=false;lastStatus+=' Agora siga a ordem: amarela, verde, marrom, azul, rosa e preta.';}
+   else if(phase==='reds'&&redsRemaining===0){lastStatus+=' A última cor ainda deve ser encaçapada.';}
+   if(phase==='clearance'&&order.length===0){gameOver=true;lastStatus='FIM DE JOGO: '+(score.ADMIN===score.BOT?'EMPATE':score.ADMIN>score.BOT?'ADMIN VENCEU':'BOT VENCEU')+'.';}
   }
   balls.forEach(b=>{delete b.pottedThisShot;delete b.firstHitThisShot});
-  const remaining=balls.filter(b=>!b.pocketed&&b.type!=='cue');
-  if(!remaining.length||(!balls.some(b=>!b.pocketed&&b.type==='black'))){gameOver=true;lastStatus=scores.ADMIN===scores.BOT?'Empate!':scores.ADMIN>scores.BOT?'Administrador venceu!':'Bot venceu!';}
-  update();draw();if(turn==='BOT'&&!gameOver)setTimeout(botShot,850);
+  update();draw();if(turn==='BOT'&&!gameOver)setTimeout(botShot,700);
  }
  function physics(){
   let active=false;
