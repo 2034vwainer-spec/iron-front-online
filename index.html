@@ -798,6 +798,7 @@ window.ironFrontLoginComplete = false;
    const cue=balls.find(b=>b.type==='cue');cue.pocketed=false;cue.x=200;cue.y=250;cue.vx=cue.vy=0;cueInHand=true;
    potted.forEach(b=>{if(b.type!=='red'&&b.type!=='cue')respot(b)});
    turn=turn==='ADMIN'?'BOT':'ADMIN';currentBreak=0;
+   if(phase==='deciding'){gameOver=true;lastStatus='FALTA NA PRETA DECISIVA! '+(scores.ADMIN>scores.BOT?'ADMIN VENCEU':'BOT VENCEU')+'.';}
   }else{
    let gained=0;
    if(on[0]==='red'){
@@ -809,9 +810,10 @@ window.ironFrontLoginComplete = false;
     if(color){gained+=ballValue(color.type);respot(color);onColor=false;}
    }else{
     const color=objectPotted[0];
-    if(color){gained+=ballValue(color.type);order.shift();}
+    if(color){gained+=ballValue(color.type);if(phase==='deciding'){order.shift();gameOver=true;}else order.shift();}
    }
    scores[turn]+=gained;
+   if(phase==='deciding'&&gained>0){lastStatus='PRETA DECISIVA ENCAÇAPADA! '+(scores.ADMIN>scores.BOT?'ADMIN VENCEU':'BOT VENCEU')+'.';}
    if(gained>0){currentBreak+=gained;lastStatus='BOA! +'+gained+' pontos. Você continua na mesa.';}
    else{currentBreak=0;turn=turn==='ADMIN'?'BOT':'ADMIN';lastStatus='Nenhuma bola válida encaçapada. A vez passa.';}
    if(phase==='reds'&&redsRemaining===0&&!onColor){
@@ -819,8 +821,8 @@ window.ironFrontLoginComplete = false;
     lastStatus+=' Fase final: amarela, verde, marrom, azul, rosa e preta.';
    }
    if(phase==='clearance'&&order.length===0){
-    gameOver=true;
-    lastStatus='FIM DE JOGO: '+(scores.ADMIN===scores.BOT?'EMPATE — PARTIDA DECIDIDA':'ADMIN '+(scores.ADMIN>scores.BOT?'VENCEU':'PERDEU'))+'.';
+    if(scores.ADMIN===scores.BOT){phase='deciding';order=['black'];const black=balls.find(b=>b.type==='black');if(black){black.x=spots.black[0];black.y=spots.black[1];black.pocketed=false;black.vx=black.vy=0;}const cue=balls.find(b=>b.type==='cue');cue.x=200;cue.y=250;cue.pocketed=false;cueInHand=true;turn='ADMIN';lastStatus='EMPATE! PRETA REPOSTA: a preta decide a partida. Posicione a branca no D.';}
+    else{gameOver=true;lastStatus='FIM DE JOGO: '+(scores.ADMIN>scores.BOT?'ADMIN VENCEU':'BOT VENCEU')+'.';}
    }
   }
   balls.forEach(b=>{delete b.pottedThisShot;delete b.firstHitThisShot});
