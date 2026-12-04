@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IRON FRONT</title>
-<link rel="stylesheet" href="style.css?v=admin-billiards-20261204-1">
+<link rel="stylesheet" href="style.css?v=snooker-realism-20261204-2">
 
   <style>
     .header-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
@@ -526,7 +526,7 @@ window.addEventListener('error',function(e){var m=document.getElementById('messa
 window.addEventListener('unhandledrejection',function(e){var m=document.getElementById('message');if(m)m.textContent='GAME ERROR: '+(e.reason&&e.reason.message||e.reason||'operation failed');});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled){b.style.outline='2px solid #d5a847';setTimeout(function(){b.style.outline='';},350);}},true);
 </script>
-<script src="script.js?v=admin-billiards-20261204-1"></script>
+<script src="script.js?v=snooker-realism-20261204-2"></script>
 <script>
 window.ironFrontLoginComplete = false;
 /* Independent local player profile UI. Kept separate from the game controller. */
@@ -747,7 +747,7 @@ window.ironFrontLoginComplete = false;
  const spots={yellow:[250,330],green:[250,170],brown:[250,250],blue:[450,250],pink:[575,250],black:[735,250]};
  function add(type,x,y){balls.push({type,x,y,vx:0,vy:0,pocketed:false});}
  function rack(){
-  order=['yellow','green','brown','blue','pink','black'];phase='reds';onColor=false;redsRemaining=15;balls=[];add('cue',250,330);
+  order=['yellow','green','brown','blue','pink','black'];phase='reds';onColor=false;redsRemaining=15;balls=[];add('cue',200,250);
   for(let row=0;row<5;row++)for(let col=0;col<=row;col++)add('red',610+row*15.5,250+(col-row/2)*15.8);
   Object.entries(spots).forEach(([type,[x,y]])=>add(type,x,y));
   turn='ADMIN';busy=false;drag=aim=null;gameOver=false;redsRemaining=15;phase='reds';onColor=false;currentBreak=0;lastStatus='Sua vez: acerte uma vermelha. Vermelha vale 1 ponto.';
@@ -786,8 +786,8 @@ window.ironFrontLoginComplete = false;
   if(foul){
    const vals={red:1,yellow:2,green:3,brown:4,blue:5,pink:6,black:7,cue:4};
    const penalty=Math.max(4,first?(vals[first.type]||4):4,...potted.map(b=>vals[b.type]||4));
-   score[turn==='ADMIN'?'BOT':'ADMIN']+=penalty;lastStatus='FALTA! +'+penalty+' pontos para o adversário.';
-   const cue=balls[0];cue.pocketed=false;cue.x=250;cue.y=330;cue.vx=cue.vy=0;
+   score[turn==='ADMIN'?'BOT':'ADMIN']+=penalty;potted.filter(b=>b.type==='red').forEach(()=>{redsRemaining=Math.max(0,redsRemaining-1)});lastStatus='FALTA! +'+penalty+' pontos para o adversário.';
+   const cue=balls[0];cue.pocketed=false;cue.x=200;cue.y=250;cue.vx=cue.vy=0;
    potted.forEach(b=>{if(b.type!=='red'&&b.type!=='cue')respot(b)});
    turn=turn==='ADMIN'?'BOT':'ADMIN';currentBreak=0;
   }else{
