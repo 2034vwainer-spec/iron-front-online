@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IRON FRONT</title>
-<link rel="stylesheet" href="style.css?v=admin-pingpong-snooker-refresh-20261207-1">
+<link rel="stylesheet" href="style.css?v=realism-tables-20261207-2">
 
   <style>
     .header-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
@@ -998,32 +998,56 @@ window.ironFrontLoginComplete = false;
  }
  function draw(){
   ctx.clearRect(0,0,W,H);
-  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#101a1d');bg.addColorStop(1,'#05090b');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-  const wood=ctx.createLinearGradient(0,0,W,H);wood.addColorStop(0,'#c18a50');wood.addColorStop(.45,'#56351f');wood.addColorStop(1,'#b77c43');ctx.fillStyle=wood;ctx.fillRect(32,15,836,530);
-  ctx.fillStyle='#171b19';ctx.fillRect(49,28,802,504);
-  const cloth=ctx.createLinearGradient(70,34,830,526);cloth.addColorStop(0,'#178052');cloth.addColorStop(.5,'#08613f');cloth.addColorStop(1,'#06442f');ctx.fillStyle=cloth;ctx.fillRect(table.l,table.t,table.r-table.l,table.b-table.t);
-  for(let y=42;y<526;y+=4){ctx.fillStyle=y%8===0?'#ffffff07':'#00170d08';ctx.fillRect(70,y,760,1)}
-  ctx.strokeStyle='#e7e3d4';ctx.lineWidth=2;ctx.strokeRect(70,34,760,492);
-  ctx.strokeStyle='#e9e8d9';ctx.lineWidth=3;ctx.setLineDash([8,7]);ctx.beginPath();ctx.moveTo(70,netY);ctx.lineTo(830,netY);ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle='#d8d7c8';ctx.fillRect(68,netY-5,764,4);ctx.fillRect(68,netY+1,764,4);
-  ctx.fillStyle='#0b0d0d';ctx.fillRect(62,netY-9,8,18);ctx.fillRect(830,netY-9,8,18);
-  // Table lighting and subtle floor shadows.
-  const glow=ctx.createRadialGradient(450,270,20,450,270,520);glow.addColorStop(0,'#ffffff13');glow.addColorStop(1,'#00000040');ctx.fillStyle=glow;ctx.fillRect(70,34,760,492);
-  ctx.fillStyle='#ffffffa8';ctx.font='700 15px Arial';ctx.textAlign='center';ctx.fillText('IRON FRONT  •  TABLE 01',450,23);
+  // Indoor sports hall: floor, overhead lighting and soft court reflections.
+  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#26343a');bg.addColorStop(.55,'#111d22');bg.addColorStop(1,'#070d11');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  const floorGlow=ctx.createRadialGradient(450,260,50,450,280,560);floorGlow.addColorStop(0,'#60706b55');floorGlow.addColorStop(1,'#00000000');ctx.fillStyle=floorGlow;ctx.fillRect(0,0,W,H);
+  // Table legs and dark steel underframe are drawn behind the top.
+  const leg=(x,y)=>{const g=ctx.createLinearGradient(x-10,y,x+18,y);g.addColorStop(0,'#101719');g.addColorStop(.45,'#536067');g.addColorStop(1,'#0a1012');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+16,y);ctx.lineTo(x+22,y+65);ctx.lineTo(x+5,y+65);ctx.closePath();ctx.fill();ctx.fillStyle='#090e10';ctx.fillRect(x+1,y+62,25,5)};
+  leg(100,454);leg(780,454);leg(100,54);leg(780,54);
+  const frame=ctx.createLinearGradient(0,25,0,535);frame.addColorStop(0,'#c2cbd0');frame.addColorStop(.18,'#344148');frame.addColorStop(.65,'#101719');frame.addColorStop(1,'#59636a');
+  ctx.fillStyle=frame;ctx.beginPath();ctx.roundRect(43,25,814,510,15);ctx.fill();
+  const rail=ctx.createLinearGradient(0,27,0,535);rail.addColorStop(0,'#e0e4e2');rail.addColorStop(.12,'#52616a');rail.addColorStop(.5,'#1a252b');rail.addColorStop(.9,'#0b1216');rail.addColorStop(1,'#78838a');ctx.fillStyle=rail;ctx.beginPath();ctx.roundRect(50,30,800,500,12);ctx.fill();
+  // Deep blue tournament tabletop with fine matte texture.
+  const cloth=ctx.createLinearGradient(70,34,830,526);cloth.addColorStop(0,'#1675a0');cloth.addColorStop(.48,'#075b88');cloth.addColorStop(1,'#063c68');ctx.fillStyle=cloth;ctx.fillRect(table.l,table.t,table.r-table.l,table.b-table.t);
+  for(let y=38;y<526;y+=3){ctx.fillStyle=y%6===0?'#ffffff08':'#0013230a';ctx.fillRect(70,y,760,1)}
+  const shine=ctx.createRadialGradient(410,160,5,450,270,570);shine.addColorStop(0,'#ffffff18');shine.addColorStop(.65,'#ffffff03');shine.addColorStop(1,'#00101c66');ctx.fillStyle=shine;ctx.fillRect(70,34,760,492);
+  // White tournament boundary lines and centre markings.
+  ctx.strokeStyle='#f1f4ef';ctx.lineWidth=2.2;ctx.strokeRect(70,34,760,492);
+  ctx.strokeStyle='#e9eee9';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(70,netY);ctx.lineTo(830,netY);ctx.stroke();
+  // Net posts, tape and visible mesh.
+  const netGrad=ctx.createLinearGradient(0,netY-10,0,netY+10);netGrad.addColorStop(0,'#f5f5ed');netGrad.addColorStop(.45,'#aeb7b1');netGrad.addColorStop(1,'#59645f');
+  ctx.fillStyle='#11191b';ctx.fillRect(62,netY-17,9,34);ctx.fillRect(829,netY-17,9,34);
+  ctx.fillStyle=netGrad;ctx.fillRect(68,netY-10,764,4);ctx.fillRect(68,netY+7,764,3);
+  ctx.strokeStyle='#e5e9e3a8';ctx.lineWidth=.7;
+  for(let x=72;x<830;x+=8){ctx.beginPath();ctx.moveTo(x,netY-6);ctx.lineTo(x,netY+7);ctx.stroke()}
+  for(let y=netY-6;y<=netY+7;y+=4){ctx.beginPath();ctx.moveTo(70,y);ctx.lineTo(830,y);ctx.stroke()}
+  // Side markings, brand plate and table screws.
+  ctx.fillStyle='#e7ece7';ctx.font='700 12px Arial';ctx.textAlign='center';ctx.fillText('IRON FRONT  •  TOURNAMENT TABLE',450,19);
+  ctx.fillStyle='#0d1c24';ctx.fillRect(385,516,130,11);ctx.fillStyle='#d2d9d7';ctx.font='bold 7px Arial';ctx.fillText('IF  /  PRO SERIES',450,524);
+  for(const x of [82,818])for(const y of [46,514]){ctx.fillStyle='#c3ccca';ctx.beginPath();ctx.arc(x,y,2.3,0,Math.PI*2);ctx.fill()}
   function paddle(x,y,color,flip){
    ctx.save();ctx.translate(x,y);ctx.rotate(flip?Math.PI:0);
-   ctx.fillStyle='#0009';ctx.beginPath();ctx.ellipse(0,15,44,15,0,0,Math.PI*2);ctx.fill();
-   const h=ctx.createLinearGradient(-22,-24,24,28);h.addColorStop(0,'#f2e5d2');h.addColorStop(.4,'#b98754');h.addColorStop(1,'#5b3821');
-   ctx.fillStyle=h;ctx.beginPath();ctx.roundRect(-7,8,14,44,5);ctx.fill();
-   const face=ctx.createRadialGradient(-9,-12,2,0,0,38);face.addColorStop(0,'#ffb0a1');face.addColorStop(.45,color);face.addColorStop(1,'#4b1414');
-   ctx.fillStyle=face;ctx.beginPath();ctx.ellipse(0,-12,30,37,0,0,Math.PI*2);ctx.fill();
-   ctx.strokeStyle='#f7d7c7aa';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(-5,-20,15,22,-.25,0,Math.PI*2);ctx.stroke();ctx.restore();
+   ctx.fillStyle='#0009';ctx.beginPath();ctx.ellipse(0,19,43,13,0,0,Math.PI*2);ctx.fill();
+   const handle=ctx.createLinearGradient(-8,5,9,54);handle.addColorStop(0,'#e5c69a');handle.addColorStop(.38,'#9a6840');handle.addColorStop(1,'#3e281b');
+   ctx.fillStyle=handle;ctx.beginPath();ctx.roundRect(-7,6,14,49,5);ctx.fill();ctx.strokeStyle='#e8d0a5';ctx.lineWidth=1;ctx.stroke();
+   // Rubber face with grain, bevel and a subtle manufacturer ring.
+   const rim=ctx.createRadialGradient(-8,-18,3,0,-10,42);rim.addColorStop(0,'#45494b');rim.addColorStop(.8,'#171b1d');rim.addColorStop(1,'#080b0d');
+   ctx.fillStyle=rim;ctx.beginPath();ctx.ellipse(0,-12,33,40,0,0,Math.PI*2);ctx.fill();
+   const face=ctx.createRadialGradient(-10,-27,2,0,-12,34);face.addColorStop(0,'#f05c4c');face.addColorStop(.48,color);face.addColorStop(1,'#4b1110');
+   ctx.fillStyle=face;ctx.beginPath();ctx.ellipse(0,-12,29,36,0,0,Math.PI*2);ctx.fill();
+   ctx.save();ctx.beginPath();ctx.ellipse(0,-12,26,33,0,0,Math.PI*2);ctx.clip();
+   for(let yy=-40;yy<25;yy+=5)for(let xx=-28;xx<29;xx+=5){ctx.fillStyle='#ffffff12';ctx.beginPath();ctx.arc(xx,yy,1,0,Math.PI*2);ctx.fill()}
+   ctx.restore();ctx.strokeStyle='#f7d7c766';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(-6,-23,13,19,-.25,0,Math.PI*2);ctx.stroke();ctx.restore();
   }
-  paddle(botX,84,'#222831',true);paddle(playerX,475,'#b32c25',false);
-  ctx.save();ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(ball.x+3,ball.y+6,10,7,0,0,Math.PI*2);ctx.fill();
-  const g=ctx.createRadialGradient(ball.x-4,ball.y-5,1,ball.x,ball.y,11);g.addColorStop(0,'#fff');g.addColorStop(.55,'#f7f4e9');g.addColorStop(1,'#aaa99e');ctx.fillStyle=g;ctx.beginPath();ctx.arc(ball.x,ball.y,9,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#777';ctx.lineWidth=1;ctx.stroke();ctx.restore();
-  ctx.textAlign='left';ctx.fillStyle='#ffffffb0';ctx.font='700 12px Arial';ctx.fillText('BOT',88,70);ctx.fillText('ADMIN',88,512);
-  if(over){ctx.fillStyle='#0009';ctx.fillRect(70,34,760,492);ctx.textAlign='center';ctx.fillStyle='#f0d28a';ctx.font='900 42px Arial';ctx.fillText(score.player>score.bot?'VITÓRIA DO ADMIN':'BOT VENCEU',450,260);ctx.fillStyle='#fff';ctx.font='18px Arial';ctx.fillText('Toque em NOVA PARTIDA para jogar novamente',450,294)}
+  paddle(botX,84,'#292d32',true);paddle(playerX,475,'#b42a22',false);
+  // Ball shadow and a small motion trail make its height/speed easier to read.
+  const speed=Math.hypot(ball.vx,ball.vy);
+  ctx.save();ctx.fillStyle='#00101b88';ctx.beginPath();ctx.ellipse(ball.x+4,ball.y+11,Math.max(6,11-speed*.2),6,0,0,Math.PI*2);ctx.fill();
+  if(running&&speed>3){ctx.strokeStyle='#ffffff35';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ball.x-ball.vx*1.5,ball.y-ball.vy*1.5);ctx.lineTo(ball.x,ball.y);ctx.stroke()}
+  const g=ctx.createRadialGradient(ball.x-4,ball.y-5,1,ball.x,ball.y,11);g.addColorStop(0,'#fff');g.addColorStop(.55,'#f7f4e9');g.addColorStop(1,'#aaa99e');ctx.fillStyle=g;ctx.beginPath();ctx.arc(ball.x,ball.y,8.5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#777';ctx.lineWidth=.8;ctx.stroke();
+  ctx.fillStyle='#ffffffa8';ctx.beginPath();ctx.arc(ball.x-3,ball.y-4,1.5,0,Math.PI*2);ctx.fill();ctx.restore();
+  ctx.textAlign='left';ctx.fillStyle='#ffffffc9';ctx.font='700 12px Arial';ctx.fillText('BOT',88,70);ctx.fillText('ADMIN',88,512);
+  if(over){ctx.fillStyle='#000b';ctx.fillRect(70,34,760,492);ctx.textAlign='center';ctx.fillStyle='#f0d28a';ctx.font='900 42px Arial';ctx.fillText(score.player>score.bot?'VITÓRIA DO ADMIN':'BOT VENCEU',450,260);ctx.fillStyle='#fff';ctx.font='18px Arial';ctx.fillText('Toque em NOVA PARTIDA para jogar novamente',450,294)}
  }
  function render(){draw();updateHud()}
  function point(who){
