@@ -280,6 +280,7 @@
     <div class="admin-footer-actions">
       <p id="adminStatus" class="online-status" aria-live="polite">ADMIN CONTROLS READY.</p>
       <button id="adminBilliards" type="button" class="primary">OPEN ADMIN SNOOKER VS BOT</button>
+      <button id="adminPingPong" type="button">OPEN ADMIN PING PONG VS BOT</button>
       <button id="adminLogout" type="button">END ADMIN SESSION</button>
     </div>
   </div>
@@ -300,6 +301,21 @@
 <p><b>5. Faltas</b><br>Errar a bola obrigatória, acertar outra primeiro ou encaçapar a branca gera falta. O adversário recebe no mínimo 4 pontos (ou o valor maior da bola envolvida).</p>
 <p><b>6. Vitória</b><br>Quando a sequência final termina, ganha quem somar mais pontos.</p></div></div><div class="billiards-actions"><button id="billiardsReset" class="primary" type="button">NEW MATCH</button><button id="billiardsExit" type="button">EXIT SNOOKER</button></div>
   <p class="footnote">Regras: vermelha = 1; depois uma cor (2–7); repita até acabar as vermelhas e finalize as cores na ordem. Faltas dão no mínimo 4 pontos ao adversário.</p>
+</section>
+
+
+<section id="adminPingPongRoom" class="panel hidden">
+  <div class="section-head"><div><p class="eyebrow">IRON FRONT / ADMIN ONLY</p><h2>PING <span>PONG</span></h2></div><button id="pingPongBack" type="button">← BACK TO ADMIN</button></div>
+  <p class="muted">Partida contra o bot. Arraste o dedo ou o mouse na mesa para mover sua raquete. Acerte a bola para devolver; vence quem fizer 11 pontos com 2 de vantagem.</p>
+  <div class="billiards-score"><b id="pingTurn">SUA VEZ</b><span id="pingScore">ADMIN 0 — BOT 0</span><span id="pingStatus">Clique em SERVIR para começar.</span></div>
+  <canvas id="pingPongCanvas" width="900" height="560" aria-label="Mesa de ping pong contra bot. Arraste para mover a raquete."></canvas>
+  <div class="billiards-actions"><button id="pingServe" class="primary" type="button">SERVIR / CONTINUAR</button><button id="pingReset" type="button">NOVA PARTIDA</button><button id="pingExit" type="button">SAIR</button></div>
+  <div class="snooker-rules"><h3>REGRAS DO PING PONG</h3><div class="snooker-rule-grid">
+    <p><b>1. Pontuação</b><br>Partida até 11 pontos, com diferença mínima de 2.</p>
+    <p><b>2. Saque</b><br>O saque alterna a cada 2 pontos. A bola deve cruzar a rede e chegar ao lado adversário.</p>
+    <p><b>3. Devolução</b><br>Cada lado precisa devolver a bola após um quique. Se errar, o adversário marca ponto.</p>
+    <p><b>4. Controle</b><br>Arraste na mesa para posicionar sua raquete. O bot acompanha a bola com tempo de reação.</p>
+  </div></div>
 </section>
 
 <section id="account" class="panel hidden">
@@ -949,14 +965,102 @@ window.ironFrontLoginComplete = false;
  $('billiardsMissPlay').addEventListener('click',()=>{if(!missPending)return;missPending=false;showMissChoices(false);lastStatus='Você escolheu jogar da posição atual.';update();draw();if(turn==='BOT')setTimeout(botShot,650)});
  $('billiardsMissRestore').addEventListener('click',()=>{if(!missPending||!shotSnapshot)return;const offender=shotSnapshot.turn;restoreSnapshot(shotSnapshot);shotSnapshot=null;turn=offender;missPending=false;showMissChoices(false);update();draw();if(turn==='BOT')setTimeout(botShot,650)});
  $('adminBilliards').addEventListener('click',()=>{if(!window.ironFrontAdminUnlocked){$('adminStatus').textContent='ADMIN ACCESS REQUIRED.';return}showRoom('adminBilliardsRoom');rack()});
- const ids=['login','menu','admin','account','online','shop','game','bus','gameover','adminBilliardsRoom'];
+ $('adminPingPong').addEventListener('click',()=>{if(!window.ironFrontAdminUnlocked){$('adminStatus').textContent='ADMIN ACCESS REQUIRED.';return}showRoom('adminPingPongRoom');window.ironFrontPingPongReset&&window.ironFrontPingPongReset()});
+ const ids=['login','menu','admin','account','online','shop','game','bus','gameover','adminBilliardsRoom','adminPingPongRoom'];
  function showRoom(id){ids.forEach(x=>{const el=$(x);if(el)el.classList.toggle('hidden',x!==id)})}
  $('billiardsBack').addEventListener('click',()=>showRoom(window.ironFrontAdminUnlocked?'admin':'menu'));
  $('billiardsExit').addEventListener('click',()=>showRoom(window.ironFrontAdminUnlocked?'admin':'menu'));
+ $('pingPongBack').addEventListener('click',()=>showRoom(window.ironFrontAdminUnlocked?'admin':'menu'));
+ $('pingExit').addEventListener('click',()=>showRoom(window.ironFrontAdminUnlocked?'admin':'menu'));
  $('billiardsReset').addEventListener('click',rack);
  rack();
 })();
 </script></script>
+
+<script>
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id),c=$('pingPongCanvas'),ctx=c.getContext('2d');
+ const W=900,H=560,table={l:70,r:830,t:34,b:526},netY=280;
+ let playerX=450,botX=450,ball={x:450,y:450,vx:0,vy:0},score={player:0,bot:0};
+ let running=false,over=false,server='player',pointsSinceServe=0,last=0,raf=0,status='Clique em SERVIR para começar.';
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ function reset(){
+  playerX=botX=450;ball={x:450,y:440,vx:0,vy:0};score={player:0,bot:0};running=false;over=false;server='player';pointsSinceServe=0;status='Partida pronta. Você começa sacando.';cancelAnimationFrame(raf);render();
+ }
+ function updateHud(){
+  $('pingScore').textContent='ADMIN '+score.player+' — BOT '+score.bot;
+  $('pingTurn').textContent=over?(score.player>score.bot?'ADMIN VENCEU':'BOT VENCEU'):(running?'BOLA EM JOGO':(server==='player'?'SUA VEZ DE SACAR':'SACANDO'));
+  $('pingStatus').textContent=status;
+  $('pingServe').disabled=running||over;
+  $('pingServe').textContent=over?'PARTIDA ENCERRADA':'SERVIR / CONTINUAR';
+ }
+ function draw(){
+  ctx.clearRect(0,0,W,H);
+  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#101a1d');bg.addColorStop(1,'#05090b');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  const wood=ctx.createLinearGradient(0,0,W,H);wood.addColorStop(0,'#c18a50');wood.addColorStop(.45,'#56351f');wood.addColorStop(1,'#b77c43');ctx.fillStyle=wood;ctx.fillRect(32,15,836,530);
+  ctx.fillStyle='#171b19';ctx.fillRect(49,28,802,504);
+  const cloth=ctx.createLinearGradient(70,34,830,526);cloth.addColorStop(0,'#178052');cloth.addColorStop(.5,'#08613f');cloth.addColorStop(1,'#06442f');ctx.fillStyle=cloth;ctx.fillRect(table.l,table.t,table.r-table.l,table.b-table.t);
+  for(let y=42;y<526;y+=4){ctx.fillStyle=y%8===0?'#ffffff07':'#00170d08';ctx.fillRect(70,y,760,1)}
+  ctx.strokeStyle='#e7e3d4';ctx.lineWidth=2;ctx.strokeRect(70,34,760,492);
+  ctx.strokeStyle='#e9e8d9';ctx.lineWidth=3;ctx.setLineDash([8,7]);ctx.beginPath();ctx.moveTo(70,netY);ctx.lineTo(830,netY);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#d8d7c8';ctx.fillRect(68,netY-5,764,4);ctx.fillRect(68,netY+1,764,4);
+  ctx.fillStyle='#0b0d0d';ctx.fillRect(62,netY-9,8,18);ctx.fillRect(830,netY-9,8,18);
+  // Table lighting and subtle floor shadows.
+  const glow=ctx.createRadialGradient(450,270,20,450,270,520);glow.addColorStop(0,'#ffffff13');glow.addColorStop(1,'#00000040');ctx.fillStyle=glow;ctx.fillRect(70,34,760,492);
+  ctx.fillStyle='#ffffffa8';ctx.font='700 15px Arial';ctx.textAlign='center';ctx.fillText('IRON FRONT  •  TABLE 01',450,23);
+  function paddle(x,y,color,flip){
+   ctx.save();ctx.translate(x,y);ctx.rotate(flip?Math.PI:0);
+   ctx.fillStyle='#0009';ctx.beginPath();ctx.ellipse(0,15,44,15,0,0,Math.PI*2);ctx.fill();
+   const h=ctx.createLinearGradient(-22,-24,24,28);h.addColorStop(0,'#f2e5d2');h.addColorStop(.4,'#b98754');h.addColorStop(1,'#5b3821');
+   ctx.fillStyle=h;ctx.beginPath();ctx.roundRect(-7,8,14,44,5);ctx.fill();
+   const face=ctx.createRadialGradient(-9,-12,2,0,0,38);face.addColorStop(0,'#ffb0a1');face.addColorStop(.45,color);face.addColorStop(1,'#4b1414');
+   ctx.fillStyle=face;ctx.beginPath();ctx.ellipse(0,-12,30,37,0,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle='#f7d7c7aa';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(-5,-20,15,22,-.25,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
+  paddle(botX,84,'#222831',true);paddle(playerX,475,'#b32c25',false);
+  ctx.save();ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(ball.x+3,ball.y+6,10,7,0,0,Math.PI*2);ctx.fill();
+  const g=ctx.createRadialGradient(ball.x-4,ball.y-5,1,ball.x,ball.y,11);g.addColorStop(0,'#fff');g.addColorStop(.55,'#f7f4e9');g.addColorStop(1,'#aaa99e');ctx.fillStyle=g;ctx.beginPath();ctx.arc(ball.x,ball.y,9,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#777';ctx.lineWidth=1;ctx.stroke();ctx.restore();
+  ctx.textAlign='left';ctx.fillStyle='#ffffffb0';ctx.font='700 12px Arial';ctx.fillText('BOT',88,70);ctx.fillText('ADMIN',88,512);
+  if(over){ctx.fillStyle='#0009';ctx.fillRect(70,34,760,492);ctx.textAlign='center';ctx.fillStyle='#f0d28a';ctx.font='900 42px Arial';ctx.fillText(score.player>score.bot?'VITÓRIA DO ADMIN':'BOT VENCEU',450,260);ctx.fillStyle='#fff';ctx.font='18px Arial';ctx.fillText('Toque em NOVA PARTIDA para jogar novamente',450,294)}
+ }
+ function render(){draw();updateHud()}
+ function point(who){
+  if(who==='player'){score.player++;status='Ponto do ADMIN!';}else{score.bot++;status='Ponto do BOT.';}
+  pointsSinceServe++;
+  if(score.player>=11||score.bot>=11){if(Math.abs(score.player-score.bot)>=2){over=true;running=false;status='Partida encerrada.';render();return}}
+  if(pointsSinceServe>=2){server=server==='player'?'bot':'player';pointsSinceServe=0}
+  running=false;ball={x:450,y:server==='player'?440:120,vx:0,vy:0};playerX=clamp(playerX,115,785);render();
+ }
+ function serve(){
+  if(running||over)return;
+  const dir=server==='player'?-1:1;
+  ball={x:server==='player'?playerX:botX,y:server==='player'?445:115,vx:(Math.random()-.5)*2.2,vy:dir*7.1};
+  running=true;status=server==='player'?'Saque do ADMIN.':'Saque do BOT.';last=performance.now();render();raf=requestAnimationFrame(tick);
+ }
+ function tick(now){
+  if(!running)return;const dt=Math.min(1.8,(now-last)/16.67||1);last=now;
+  // Bot reaction is deliberately delayed and imperfect.
+  const target=clamp(ball.x+(ball.vy<0?ball.vx*7:0),115,785);
+  botX+=clamp(target-botX,-3.2*dt,3.2*dt);
+  ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+  if(ball.x<80||ball.x>820){ball.x=clamp(ball.x,80,820);ball.vx*=-.92}
+  if(ball.vy>0&&ball.y>=438&&ball.y<=470&&Math.abs(ball.x-playerX)<49){
+   const offset=(ball.x-playerX)/49;ball.y=438;ball.vy=-Math.max(6.2,Math.abs(ball.vy))*(1+Math.abs(offset)*.12);ball.vx+=offset*2.9;status='Boa devolução!';}
+  else if(ball.vy<0&&ball.y<=96&&ball.y>=65&&Math.abs(ball.x-botX)<49){
+   const offset=(ball.x-botX)/49;ball.y=96;ball.vy=Math.max(6.2,Math.abs(ball.vy))*(1+Math.abs(offset)*.1);ball.vx+=offset*2.35;}
+  if(ball.y<22){point('player');return}
+  if(ball.y>538){point('bot');return}
+  render();raf=requestAnimationFrame(tick);
+ }
+ function move(x){playerX=clamp(x,115,785);if(!running&&!over)ball.x=playerX;draw()}
+ function pointer(e){const r=c.getBoundingClientRect();move((e.clientX-r.left)*W/r.width)}
+ c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);pointer(e)});
+ c.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')pointer(e)});
+ $('pingServe').addEventListener('click',serve);$('pingReset').addEventListener('click',reset);
+ window.ironFrontPingPongReset=reset;reset();
+})();
+</script>
 
 </body>
 </html>
