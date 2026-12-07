@@ -862,3 +862,7 @@ button.primary:hover {
 #pingPongCanvas{display:block;width:100%;height:auto;max-height:72vh;aspect-ratio:45/28;border:0;border-radius:9px;background:#0a1112;box-shadow:0 18px 42px #000b;touch-action:none;cursor:crosshair}
 #pingServe:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:600px){#pingPongCanvas{max-height:65vh}.admin-footer-actions{gap:8px}}
+
+/* Tournament table visual polish */
+#pingPongCanvas{background:#101a20;box-shadow:0 24px 55px #000c;border:1px solid #64747b}
+#billiardsCanvas{box-shadow:0 24px 55px #000c;border:1px solid #6f573b}
