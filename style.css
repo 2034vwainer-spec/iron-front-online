@@ -857,3 +857,8 @@ button.primary:hover {
 #billiardsMissChoices{align-items:center;padding:12px;background:#261c13;border:1px solid #9c7544;border-radius:7px}
 #billiardsMissChoices span{color:#f0d49b;font-size:11px;font-weight:800;letter-spacing:.5px}
 @media(max-width:600px){.snooker-ball-legend{gap:7px 10px}.snooker-ball-legend span{font-size:10px}}
+
+/* Admin ping-pong table */
+#pingPongCanvas{display:block;width:100%;height:auto;max-height:72vh;aspect-ratio:45/28;border:0;border-radius:9px;background:#0a1112;box-shadow:0 18px 42px #000b;touch-action:none;cursor:crosshair}
+#pingServe:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:600px){#pingPongCanvas{max-height:65vh}.admin-footer-actions{gap:8px}}
