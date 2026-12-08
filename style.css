@@ -866,3 +866,15 @@ button.primary:hover {
 /* Tournament table visual polish */
 #pingPongCanvas{background:#101a20;box-shadow:0 24px 55px #000c;border:1px solid #64747b}
 #billiardsCanvas{box-shadow:0 24px 55px #000c;border:1px solid #6f573b}
+
+/* Touch controls for phones and tablets */
+.touch-controls{display:none;align-items:flex-end;justify-content:space-between;gap:18px;padding:12px 4px 4px;touch-action:none;user-select:none}
+.touch-dpad{display:flex;flex-direction:column;align-items:center;gap:5px}
+.touch-dpad>div{display:flex;gap:5px}
+.touch-controls button{min-width:48px;min-height:48px;padding:8px 10px;border:1px solid #65747a;border-radius:10px;background:linear-gradient(180deg,#26363d,#111b20);color:#f2f5f3;font-size:15px;font-weight:900;touch-action:none;user-select:none;-webkit-user-select:none}
+.touch-controls button:active,.touch-controls button.is-held{background:#9a752e;border-color:#f0ce7b;color:#111}
+.touch-actions{display:flex;align-items:flex-end;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.touch-actions button{font-size:10px;letter-spacing:.4px}
+.touch-actions .touch-fire{min-width:76px;min-height:64px;background:linear-gradient(180deg,#a63c31,#64221e);border-color:#e08b7e;font-size:12px}
+@media (pointer:coarse){.touch-controls{display:flex}.gamecontrols button{min-height:42px}}
+@media(max-width:520px){.touch-controls{gap:8px}.touch-controls button{min-width:42px;min-height:44px;padding:6px}.touch-actions{max-width:52%;gap:5px}.touch-actions .touch-fire{min-width:64px;min-height:58px}}
