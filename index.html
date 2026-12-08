@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IRON FRONT</title>
-<link rel="stylesheet" href="style.css?v=touch-controls-20261208-1">
+<link rel="stylesheet" href="style.css?v=stability-pass-20261208-2">
 
   <style>
     .header-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
@@ -376,7 +376,7 @@
     <div class="transport">
       <svg class="bus-art" viewBox="0 0 1100 330" role="img" aria-label="Detailed IRON FRONT military transport bus">
         <defs>
-          <linearGradient id="armor" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c0c5a1"/><stop offset=".13" stop-color="#879477"/><stop offset=".48" stop-color="#596b4e"/><stop offset=".82" stop-color="#354737"/><stop offset="1" stop-color="#1a271f"/></linearGradient>
+          <linearGradient id="busArmorGradient" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c0c5a1"/><stop offset=".13" stop-color="#879477"/><stop offset=".48" stop-color="#596b4e"/><stop offset=".82" stop-color="#354737"/><stop offset="1" stop-color="#1a271f"/></linearGradient>
           <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d1d4b2"/><stop offset="1" stop-color="#647457"/></linearGradient>
           <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#edf3e8"/><stop offset=".18" stop-color="#9bb9b3"/><stop offset=".52" stop-color="#496c70"/><stop offset="1" stop-color="#152c34"/></linearGradient>
           <linearGradient id="tire" x2="0" y2="1"><stop stop-color="#3c443e"/><stop offset=".35" stop-color="#090e0b"/><stop offset="1" stop-color="#252d28"/></linearGradient>
@@ -391,7 +391,7 @@
         <path d="M91 226 H1007 L991 248 H86Z" fill="#4b5d45" stroke="#1b2b20" stroke-width="4"/>
         <path d="M104 237 H985" stroke="#b6bb91" stroke-width="3" opacity=".55"/>
         <!-- main armored coach body -->
-        <path d="M66 113 Q70 68 129 56 L802 45 Q865 45 912 82 L1010 161 Q1040 184 1040 218 L1026 239 H64Z" fill="url(#armor)" stroke="#17241b" stroke-width="11"/>
+        <path d="M66 113 Q70 68 129 56 L802 45 Q865 45 912 82 L1010 161 Q1040 184 1040 218 L1026 239 H64Z" fill="url(#busArmorGradient)" stroke="#17241b" stroke-width="11"/>
         <path d="M89 108 Q98 76 145 68 L797 57 Q855 57 895 91 L974 157 H81Z" fill="url(#roof)" opacity=".45"/>
         <path d="M72 187 H1027 V224 H68Z" fill="#344735"/>
         <path d="M80 193 H1024" stroke="#d1d0a4" stroke-width="4" opacity=".65"/>
@@ -555,7 +555,7 @@ window.addEventListener('error',function(e){var m=document.getElementById('messa
 window.addEventListener('unhandledrejection',function(e){var m=document.getElementById('message');if(m)m.textContent='GAME ERROR: '+(e.reason&&e.reason.message||e.reason||'operation failed');});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled){b.style.outline='2px solid #d5a847';setTimeout(function(){b.style.outline='';},350);}},true);
 </script>
-<script src="script.js?v=playability-audit-20261208-1"></script>
+<script src="script.js?v=stability-pass-20261208-2"></script>
 <script>
 window.ironFrontLoginComplete = false;
 /* Independent local player profile UI. Kept separate from the game controller. */
