@@ -514,7 +514,18 @@
     <button id="quit">EXIT MISSION</button>
 
   </div>
-  <p class="footnote">WASD move · Mouse aim and click to shoot · Shift sprint · R reload · Q special power</p>
+  <div class="touch-controls" aria-label="Controles de toque">
+    <div class="touch-dpad" aria-label="Movimento">
+      <button type="button" data-touch-key="w" aria-label="Avançar">▲</button>
+      <div><button type="button" data-touch-key="a" aria-label="Esquerda">◀</button><button type="button" data-touch-key="s" aria-label="Recuar">▼</button><button type="button" data-touch-key="d" aria-label="Direita">▶</button></div>
+    </div>
+    <div class="touch-actions">
+      <button type="button" data-touch-action="knife">FACA / ARMA</button>
+      <button type="button" data-touch-action="reload">RECARREGAR</button>
+      <button type="button" data-touch-action="fire" class="touch-fire">ATIRAR</button>
+    </div>
+  </div>
+  <p class="footnote">WASD ou controles de toque · Arraste na tela para mirar · R recarrega · Q poder especial</p>
 </section>
 
 <section id="gameover" class="panel gameover-panel hidden">
