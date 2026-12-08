@@ -1,0 +1,13 @@
+{
+ "name": "Iron Front",
+ "short_name": "Iron Front",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#14170f",
+ "theme_color": "#14170f",
+ "icons": [
+  {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+ ]
+}
