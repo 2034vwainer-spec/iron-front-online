@@ -1064,6 +1064,30 @@ let lastMouseX=null;canvas.addEventListener('pointermove',e=>{let r=canvas.getBo
 canvas.addEventListener('pointerdown',e=>{const rect=canvas.getBoundingClientRect(),sx=LOGICAL_WIDTH/rect.width,sy=LOGICAL_HEIGHT/rect.height,cx=(e.clientX-rect.left)*sx,cy=(e.clientY-rect.top)*sy;if(mode==='BATTLE ROYALE'&&cx>=24&&cx<=78&&cy>=438&&cy<=496){e.preventDefault();knifeSelected=!knifeSelected;mouseHeld=false;say(knifeSelected?'KNIFE SELECTED':'FIREARM SELECTED');return}if(e.button===0||e.button===2){e.preventDefault();canvas.setPointerCapture(e.pointerId);mouseHeld=true;fire()}});
 window.addEventListener('pointerup',()=>mouseHeld=false);
 window.addEventListener('pointercancel',()=>mouseHeld=false);
+const touchKeyPointers=new Map();
+window.addEventListener('blur',()=>{mouseHeld=false;touchKeyPointers.clear();keys.w=keys.a=keys.s=keys.d=false;});
+document.querySelectorAll('[data-touch-key]').forEach(button=>{
+  const key=button.dataset.touchKey;
+  const release=e=>{if(touchKeyPointers.get(e.pointerId)===key){touchKeyPointers.delete(e.pointerId);keys[key]=[...touchKeyPointers.values()].includes(key);button.classList.remove('is-held')}};
+  button.addEventListener('pointerdown',e=>{e.preventDefault();touchKeyPointers.set(e.pointerId,key);keys[key]=true;button.classList.add('is-held');button.setPointerCapture(e.pointerId)});
+  button.addEventListener('pointerup',release);
+  button.addEventListener('pointercancel',release);
+  button.addEventListener('lostpointercapture',release);
+});
+document.querySelectorAll('[data-touch-action]').forEach(button=>{
+  const action=button.dataset.touchAction;
+  const release=()=>{if(action==='fire')mouseHeld=false;button.classList.remove('is-held')};
+  button.addEventListener('pointerdown',e=>{
+    e.preventDefault();button.classList.add('is-held');button.setPointerCapture(e.pointerId);
+    if(action==='fire'){mouseHeld=true;fire()}
+    else if(action==='reload')reload();
+    else if(action==='knife'){knifeSelected=!knifeSelected;mouseHeld=false;say(knifeSelected?'KNIFE SELECTED':'FIREARM SELECTED')}
+  });
+  button.addEventListener('pointerup',release);
+  button.addEventListener('pointercancel',release);
+  button.addEventListener('lostpointercapture',release);
+});
+window.addEventListener('pointercancel',()=>{mouseHeld=false;});
 window.addEventListener('blur',()=>mouseHeld=false);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 function angleDiff(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
