@@ -767,7 +767,7 @@ function hud(){
   $('hp').textContent=Math.max(0,Math.ceil(hp));$('ammo').textContent=ammo+'/∞';
   if($('enemyCount'))$('enemyCount').textContent=enemies.length;
   if($('powerName'))$('powerName').textContent=equippedPower;
-  if($('waveHeadline'))$('waveHeadline').textContent='WAVE '+level;
+  if($('waveHeadline'))$('waveHeadline').textContent=(mode==='STORY'?'MISSION ':'WAVE ')+level;
   if($('waveDetail')){
     const seconds=waveBreakUntil?Math.max(0,Math.ceil((waveBreakUntil-performance.now())/1000)):0;
     $('waveDetail').textContent=waveBreakUntil?'NEXT WAVE IN '+seconds+'s':enemies.length+' HOSTILES REMAINING';
