@@ -1051,7 +1051,8 @@ function refreshStoryPanel(){const p=$('storyProgress'),b=$('storyContinue'),d=$
 function saveStoryProgress(next){if(mode!=='STORY')return;try{localStorage.setItem('ironfront-story-progress',String(next))}catch(e){}refreshStoryPanel();}
 $('storyDifficulty')?.addEventListener('change',e=>{storyDifficulty=e.target.value;try{localStorage.setItem('ironfront-story-difficulty',storyDifficulty)}catch(err){}refreshStoryPanel();});
 $('storyContinue')?.addEventListener('click',()=>{let saved=1;try{saved=Number(localStorage.getItem('ironfront-story-progress')||1)}catch(e){}if(saved>1&&saved<=20){storyResumeLevel=saved;start();}});
-refreshStoryPanel();\nfunction launch(){bus=false;playing=true;paused=false;show('game');$('modeLabel').textContent=(mode==='DUEL'?'1V1 DUEL':mode==='5V5'?'5V5 ONLINE':mode==='STORY'?'STORY MODE':mode)+' / '+currentTheme.label;last=performance.now();hud();say(mode==='STORY'?storyBriefing(level):mode==='DUEL'?'1V1 DUEL — DEFEAT THE OPPONENT':mode==='5V5'?'5V5 ONLINE — BLUE VS RED':'MISSION LIVE — ELIMINATE HOSTILES');requestAnimationFrame(loop)}
+refreshStoryPanel();
+function launch(){bus=false;playing=true;paused=false;show('game');$('modeLabel').textContent=(mode==='DUEL'?'1V1 DUEL':mode==='5V5'?'5V5 ONLINE':mode==='STORY'?'STORY MODE':mode)+' / '+currentTheme.label;last=performance.now();hud();say(mode==='STORY'?storyBriefing(level):mode==='DUEL'?'1V1 DUEL — DEFEAT THE OPPONENT':mode==='5V5'?'5V5 ONLINE — BLUE VS RED':'MISSION LIVE — ELIMINATE HOSTILES');requestAnimationFrame(loop)}
 function createBattleLoot(){
   const spots=[];
   for(let y=1;y<map.length-1;y++)for(let x=1;x<map[y].length-1;x++){
