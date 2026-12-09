@@ -1260,77 +1260,9 @@ let threeEnemyModels=new Map(),threePlayerModels=new Map(),threeBoltModels=new M
 let threeMaterials=null,threeViewModel=null;
 
 function initThreeRenderer(){
-  if(threeRenderer&&threeScene&&threeCamera)return true;
-  if(threeInitAttempted)return false;
-  threeInitAttempted=true;
-  const T=window.THREE;
-  if(!T||!T.WebGLRenderer||!canvas||!canvas.parentNode)return false;
-  try{
-    threeWrapper=document.createElement('div');
-    threeWrapper.className='three-viewport';
-    threeWrapper.setAttribute('aria-label','3D battlefield');
-    canvas.parentNode.insertBefore(threeWrapper,canvas);
-    threeWrapper.appendChild(canvas);
-    canvas.classList.add('three-input-surface');
-
-    threeScene=new T.Scene();
-    threeCamera=new T.PerspectiveCamera(76,900/520,.06,90);
-    threeCamera.rotation.order='YXZ';
-    threeScene.add(threeCamera);
-
-    threeRenderer=new T.WebGLRenderer({
-      antialias:true,
-      alpha:false,
-      powerPreference:'high-performance',
-      stencil:false,
-      depth:true
-    });
-    threeRenderer.domElement.className='three-webgl';
-    threeRenderer.domElement.setAttribute('aria-hidden','true');
-    threeRenderer.setPixelRatio(Math.min(1.5,window.devicePixelRatio||1));
-    threeRenderer.setSize(900,520,false);
-    threeRenderer.outputColorSpace=T.SRGBColorSpace;
-    threeRenderer.toneMapping=T.ACESFilmicToneMapping;
-    threeRenderer.toneMappingExposure=1.12;
-    threeRenderer.shadowMap.enabled=true;
-    threeRenderer.shadowMap.type=T.PCFSoftShadowMap;
-    threeWrapper.appendChild(threeRenderer.domElement);
-
-    threeHudCanvas=document.createElement('canvas');
-    threeHudCanvas.className='three-hud';
-    threeHudCanvas.width=900;
-    threeHudCanvas.height=520;
-    threeHudCanvas.setAttribute('aria-hidden','true');
-    threeHudCtx=threeHudCanvas.getContext('2d');
-    threeWrapper.appendChild(threeHudCanvas);
-
-    threeScene.add(new T.HemisphereLight('#e4e9d8','#343c32',1.45));
-    const sun=new T.DirectionalLight('#fff0d2',2.35);
-    sun.position.set(-8,15,-5);
-    sun.castShadow=true;
-    sun.shadow.mapSize.set(1024,1024);
-    sun.shadow.camera.left=-18;
-    sun.shadow.camera.right=18;
-    sun.shadow.camera.top=18;
-    sun.shadow.camera.bottom=-18;
-    sun.shadow.bias=-.00035;
-    threeScene.add(sun);
-    const fill=new T.DirectionalLight('#a8c5d2',.48);
-    fill.position.set(10,7,12);
-    threeScene.add(fill);
-
-    threeMaterials=createThreeMaterials();
-    createThreeViewModel();
-    buildThreeWorld();
-    resizeThreeRenderer();
-    window.addEventListener('resize',resizeThreeRenderer,{passive:true});
-    return true;
-  }catch(error){
-    disableThreeRenderer(error);
-    return false;
-  }
+  // Keep the stable 2D renderer active until the 3D viewport is fully tested.
+  return false;
 }
-
 function resizeThreeRenderer(){
   if(!threeRenderer||!threeWrapper)return;
   const rect=threeWrapper.getBoundingClientRect();
