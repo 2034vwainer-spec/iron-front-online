@@ -707,6 +707,22 @@ function buildMap(layout){
     block(8,14,9,15,'3');block(14,8,15,9,'1');
     for(let x=1;x<23;x++){open(x,11);open(x,12)}
     for(let y=1;y<23;y++){open(11,y);open(12,y)}
+  }else if(layout==='STORY'){
+    // Story district: connected city streets, plazas, alleys and separate building blocks.
+    block(2,2,7,6,'1');open(4,6);open(5,6);
+    block(9,2,14,5,'2');open(11,5);open(12,5);
+    block(16,2,21,7,'3');open(18,7);open(19,7);
+    block(2,16,6,21,'2');open(4,16);open(5,16);
+    block(9,18,14,21,'3');open(11,18);open(12,18);
+    block(17,16,21,21,'1');open(18,16);open(19,16);
+    block(3,8,6,9,'3');block(17,9,20,10,'2');
+    block(7,14,9,15,'1');block(14,14,16,15,'3');
+    block(8,7,9,8,'2');block(14,7,15,8,'1');
+    // Main boulevard and two cross streets keep the district connected.
+    for(let x=1;x<23;x++){open(x,11);open(x,12)}
+    for(let y=1;y<23;y++){open(10,y);open(11,y);open(12,y);open(13,y)}
+    // Small plaza in the middle of the district.
+    open(9,10);open(14,10);open(9,13);open(14,13);
   }
   return g.map(row=>row.join(''));
 }
@@ -810,6 +826,14 @@ const sceneryByMode={
     {x:2.6,y:14.5,type:'barrier'},{x:7.6,y:15.3,type:'barrier'},{x:16.1,y:8.7,type:'barrier'},
     {x:20.9,y:14.6,type:'lamp'},{x:8.3,y:3.1,type:'bush'},{x:15.7,y:20.8,type:'bush'},
     {x:2.5,y:20.5,type:'barrel'},{x:21,y:20.5,type:'crate'}
+  ],
+  'STORY':[
+    {x:7.8,y:10.2,type:'lamp'},{x:15.5,y:10.2,type:'lamp'},
+    {x:8.1,y:13.7,type:'barrier'},{x:15.8,y:13.7,type:'barrier'},
+    {x:3.1,y:13.9,type:'crate'},{x:20.1,y:13.8,type:'barrel'},
+    {x:8.2,y:16.5,type:'bush'},{x:15.8,y:16.5,type:'bush'},
+    {x:7.7,y:7.1,type:'lamp'},{x:15.7,y:7.2,type:'lamp'},
+    {x:2.4,y:10.1,type:'barrel'},{x:21.2,y:10.2,type:'crate'}
   ]
 };
 const themes={
@@ -817,14 +841,12 @@ const themes={
   'ADVANCE':{label:'DUST ROAD',sky:['#263b4a','#8c785f','#d2b98d'],haze:'#e4c9a066',skyline:'#685640',road:[104,91,73],ground:[159,137,103],grass:[111,117,76],roadAxis:'horizontal'},
   'DEFENSE':{label:'FORTIFIED OUTPOST',sky:['#101f27','#526b67','#a6b49d'],haze:'#bdc6a766',skyline:'#33483e',road:[61,72,65],ground:[105,116,94],grass:[73,94,65],roadAxis:'horizontal'},
   'SURVIVAL':{label:'OVERGROWN WOODLAND',sky:['#14282d','#607b70','#b0bda0'],haze:'#c8d1ad66',skyline:'#263e2c',road:[81,89,69],ground:[96,112,78],grass:[55,89,52],roadAxis:'none'},
-  'BATTLE ROYALE':{label:'ABANDONED TOWN',sky:['#192838','#72818a','#c1b89f'],haze:'#d1c8b266',skyline:'#3b4648',road:[73,79,77],ground:[124,119,105],grass:[82,97,69],roadAxis:'cross'}
+  'BATTLE ROYALE':{label:'ABANDONED TOWN',sky:['#192838','#72818a','#c1b89f'],haze:'#d1c8b266',skyline:'#3b4648',road:[73,79,77],ground:[124,119,105],grass:[82,97,69],roadAxis:'cross'},
+  'STORY':{label:'OPEN CITY DISTRICT',sky:['#101d2a','#617783','#c3c0ad'],haze:'#d6d0bd77',skyline:'#303e45',road:[57,65,67],ground:[113,113,103],grass:[70,83,68],roadAxis:'cross'}
 };
 function configureMap(){
-  // Story mode uses authored layouts; there is no standalone STORY layout.
-  // Rotate through five environments so each pair of chapters has a distinct map.
-  const storyLayouts=['ATTACK','SURVIVAL','ADVANCE','DEFENSE','BATTLE ROYALE'];
-  const storyStage=mode==='STORY'?Math.floor((Math.max(1,level||1)-1)/12):0;
-  const mapMode=mode==='STORY'?storyLayouts[storyStage%storyLayouts.length]:(mode==='DUEL'||mode==='5V5'?'ATTACK':mode);
+  // Story gets its own connected urban district; other modes keep their original arenas.
+  const mapMode=mode==='STORY'?'STORY':(mode==='DUEL'||mode==='5V5'?'ATTACK':mode);
   map=buildMap(mapMode);
   currentTheme=themes[mapMode]||themes.ATTACK;
   scenery=(sceneryByMode[mapMode]||sceneryByMode.ATTACK).filter(p=>!wall(p.x,p.y));
