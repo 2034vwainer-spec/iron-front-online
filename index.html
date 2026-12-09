@@ -636,7 +636,7 @@ window.ironFrontLoginComplete = false;
     $('adminControls').classList.toggle('hidden', !adminUnlocked);
     $('adminStatus').textContent = adminUnlocked ? 'ADMIN ACCESS GRANTED.' : 'SIGN IN WITH AN AUTHORIZED ADMIN ACCOUNT.';
   });
-  $('adminBack').addEventListener('click', function(){ setScreen('menu'); });
+  $('adminBack').addEventListener('click', function(){ window.ironFrontGuestAdminMode=true; window.ironFrontLoginComplete=true; setScreen('menu'); });
   $('adminLoginForm').addEventListener('submit', function(event){
     event.preventDefault();
     adminUnlocked = !!(window.ironFrontAuthUser && !window.ironFrontAuthUser.offline && window.ironFrontAuthUser.app_metadata && window.ironFrontAuthUser.app_metadata.role === 'admin');
