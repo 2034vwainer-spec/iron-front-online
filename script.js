@@ -1811,18 +1811,19 @@ function buildThreeWorld(){
     const skylineGroup=new THREE.Group();threeRoot.add(skylineGroup);
     const skylineGlass=new THREE.MeshStandardMaterial({color:'#34474c',roughness:.42,metalness:.28,emissive:'#1b2b30',emissiveIntensity:.12});
     const skylineStone=new THREE.MeshStandardMaterial({color:'#65716e',roughness:.92});
+    const skylineLit=new THREE.MeshStandardMaterial({color:'#b49b69',emissive:'#9a743d',emissiveIntensity:.38,roughness:.42});
     let skylineIndex=0;
     const addTower=(x,z,w,d,h)=>{
       const tower=new THREE.Group();tower.position.set(x,0,z);skylineGroup.add(tower);
-      addThreeMesh(tower,new THREE.BoxGeometry(w,h,d),skylineIndex%3===0?skylineStone:facadeMats[skylineIndex%facadeMats.length],0,h/2,0,false,true);
-      addThreeMesh(tower,new THREE.BoxGeometry(w+.12,.22,d+.12),darkTrim,0,h+.08,0,false,true);
+      addThreeMesh(tower,new THREE.BoxGeometry(w,h,d),skylineIndex%3===0?skylineStone:skylineStone,0,h/2,0,false,true);
+      addThreeMesh(tower,new THREE.BoxGeometry(w+.12,.22,d+.12),skylineStone,0,h+.08,0,false,true);
       const rows=Math.max(4,Math.floor(h/1.2)),cols=Math.max(2,Math.floor(w/.55));
       for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
         const wx=-w/2+(col+.5)*w/cols,wy=.65+row*1.05;
-        const pane=skylineIndex%4===0&&row%5===2?litGlass:skylineGlass;
+        const pane=skylineIndex%4===0&&row%5===2?skylineLit:skylineGlass;
         addThreeMesh(tower,new THREE.BoxGeometry(Math.min(.25,w/cols*.62),.48,.025),pane,wx,wy,d/2+.014,false,false);
       }
-      addThreeMesh(tower,new THREE.BoxGeometry(w*.28,.65,d*.3),darkTrim,w*.18,h+.42,-d*.12,false,false);
+      addThreeMesh(tower,new THREE.BoxGeometry(w*.28,.65,d*.3),skylineStone,w*.18,h+.42,-d*.12,false,false);
       skylineIndex++;
     };
     for(let i=0;i<8;i++){
@@ -1840,8 +1841,8 @@ function buildThreeWorld(){
     // Distant rooftop silhouettes and water towers soften the horizon line.
     for(let i=0;i<10;i++){
       const x=-8+i*4.2,z=i%2===0?-9:33;
-      addThreeMesh(skylineGroup,new THREE.CylinderGeometry(.42,.48,.95,12),darkTrim,x,7+(i%3)*1.7,z,false,false);
-      addThreeMesh(skylineGroup,new THREE.CylinderGeometry(.5,.5,.08,12),trim,x,7.5+(i%3)*1.7,z,false,false);
+      addThreeMesh(skylineGroup,new THREE.CylinderGeometry(.42,.48,.95,12),skylineStone,x,7+(i%3)*1.7,z,false,false);
+      addThreeMesh(skylineGroup,new THREE.CylinderGeometry(.5,.5,.08,12),skylineStone,x,7.5+(i%3)*1.7,z,false,false);
     }
   }
 
