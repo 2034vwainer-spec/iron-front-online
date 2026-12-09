@@ -783,10 +783,14 @@ function hud(){
   $('hp').textContent=Math.max(0,Math.ceil(hp));$('ammo').textContent=ammo+'/∞';
   if($('enemyCount'))$('enemyCount').textContent=enemies.length;
   if($('powerName'))$('powerName').textContent=equippedPower;
-  if($('waveHeadline'))$('waveHeadline').textContent=(mode==='STORY'?'MISSION ':'WAVE ')+level;
+  if($('waveHeadline')){
+    const mission=mode==='STORY'&&typeof storyMissions!=='undefined'?storyMissions[Math.max(0,Math.min(59,level-1))]:null;
+    $('waveHeadline').textContent=mode==='STORY'?'MISSION '+String(level).padStart(2,'0')+' · '+(mission?mission[0]:'OPERATION IRON DAWN'):'WAVE '+level;
+  }
   if($('waveDetail')){
     const seconds=waveBreakUntil?Math.max(0,Math.ceil((waveBreakUntil-performance.now())/1000)):0;
-    $('waveDetail').textContent=waveBreakUntil?'NEXT WAVE IN '+seconds+'s':enemies.length+' HOSTILES REMAINING';
+    const mission=mode==='STORY'&&typeof storyMissions!=='undefined'?storyMissions[Math.max(0,Math.min(59,level-1))]:null;
+    $('waveDetail').textContent=waveBreakUntil?'NEXT MISSION IN '+seconds+'s':mode==='STORY'?(mission?mission[1]+' · ':'')+enemies.length+' HOSTILES LEFT':enemies.length+' HOSTILES REMAINING';
     $('waveStatus').classList.toggle('intermission',!!waveBreakUntil);
   }
 }
