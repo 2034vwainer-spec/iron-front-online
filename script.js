@@ -1322,6 +1322,7 @@ function initThreeRenderer(){
     threeHudCtx=canvas.getContext('2d');
     canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;';
     canvas.classList.add('three-input-surface');
+    threeWrapper.appendChild(canvas);
     threeScene=new T.Scene();
     threeCamera=new T.PerspectiveCamera(72,900/520,.08,120);
     threeScene.add(new T.HemisphereLight('#dce8e4','#343b32',1.55));
