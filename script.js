@@ -1608,20 +1608,23 @@ function buildThreeWorld(){
   if(mode==='STORY'){
     // Build complete urban building masses from the logical collision blocks.
     // Collision remains the original grid; this is a visual-only upgrade.
-    const seen=new Set(),blocks=[];
+    // Partition occupied map tiles into actual filled rectangles. A flood-fill
+    // bounding box accidentally swallowed streets and trapped the camera inside
+    // one enormous building; this keeps every street opening genuinely open.
+    const used=Array.from({length:map.length},()=>Array(map[0].length).fill(false));
+    const blocks=[];
     for(let y=1;y<map.length-1;y++)for(let x=1;x<map[y].length-1;x++){
-      if(map[y][x]==='0'||seen.has(x+','+y))continue;
-      const queue=[[x,y]],cells=[];seen.add(x+','+y);
-      while(queue.length){
-        const [cx,cy]=queue.pop();cells.push([cx,cy]);
-        for(const [nx,ny] of [[cx+1,cy],[cx-1,cy],[cx,cy+1],[cx,cy-1]]){
-          const id=nx+','+ny;
-          if(nx>0&&ny>0&&nx<map[0].length-1&&ny<map.length-1&&map[ny][nx]!=='0'&&!seen.has(id)){seen.add(id);queue.push([nx,ny]);}
-        }
+      if(map[y][x]==='0'||used[y][x])continue;
+      const material=map[y][x];
+      let width=0;
+      while(x+width<map[0].length-1&&!used[y][x+width]&&map[y][x+width]===material)width++;
+      let depth=1,extend=true;
+      while(y+depth<map.length-1&&extend){
+        for(let dx=0;dx<width;dx++)if(used[y+depth][x+dx]||map[y+depth][x+dx]!==material){extend=false;break;}
+        if(extend)depth++;
       }
-      const xs=cells.map(v=>v[0]),ys=cells.map(v=>v[1]);
-      const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
-      blocks.push({x:minX,z:minY,w:maxX-minX+1,d:maxY-minY+1,material:map[minY][minX]||'1'});
+      for(let dy=0;dy<depth;dy++)for(let dx=0;dx<width;dx++)used[y+dy][x+dx]=true;
+      blocks.push({x,z:y,w:width,d:depth,material});
     }
     const facadeMats=[
       new THREE.MeshStandardMaterial({map:createThreeTexture('concrete'),roughness:.9}),
