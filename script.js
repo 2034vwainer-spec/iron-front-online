@@ -1030,7 +1030,11 @@ function advanceWave(now){
   say(mode==='DUEL'?'ROUND '+level+' — ONE OPPONENT':'WAVE '+level+' — '+count+' HOSTILES INCOMING');
   hud();
 }
-function start(){if(mode==='5V5'){onlineMode='5V5';show('online');onlineStatus('CREATE OR JOIN A ROOM — 10 REAL PLAYERS REQUIRED');return}level=mode==='STORY'&&storyResumeLevel>1?storyResumeLevel:1;storyResumeLevel=1;waveBreakUntil=0;reloadUntil=0;hp=100;baseHp=100;configureMap();player={...(spawnPoints[mode]||spawnPoints.ATTACK)};ammo=gun().clip;reserve=gun().clip*3;bus=mode==='BATTLE ROYALE';if(bus){show('bus');return}spawn(waveSize(level));launch()}
+function start(){if(mode==='5V5'){onlineMode='5V5';show('online');onlineStatus('CREATE OR JOIN A ROOM — 10 REAL PLAYERS REQUIRED');return}level=mode==='STORY'&&storyResumeLevel>1?storyResumeLevel:1;storyResumeLevel=1;waveBreakUntil=0;reloadUntil=0;hp=100;baseHp=100;configureMap();
+  // Start the campaign inside the central combat area, facing the visible structures.
+  // The generic attack spawn faced down the empty east-west avenue, making Story look blank.
+  player={...(mode==='STORY'?{x:11.5,y:12.5,a:-Math.PI/2}:(spawnPoints[mode]||spawnPoints.ATTACK))};
+  ammo=gun().clip;reserve=gun().clip*3;bus=mode==='BATTLE ROYALE';if(bus){show('bus');return}spawn(waveSize(level));launch()}
 const storyMissions=[
 ['FRONTIER LANDING','Secure the landing zone','Your squad reaches the frontier. Clear the hostile patrols and find the missing team.'],
 ['RADIO SILENCE','Recover the signal log','An outpost has gone quiet. Locate the radio records and reopen communications.'],
