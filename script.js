@@ -1873,6 +1873,35 @@ function render(){
   }else if(mode==='BATTLE ROYALE'){
     const roofs=[[18,50],[95,83],[186,40],[280,66],[384,94],[505,52],[618,77],[740,47],[835,85]];
     roofs.forEach((r,i)=>{ctx.fillRect(r[0],horizon-r[1],48+(i%3)*13,r[1]);ctx.fillStyle='#182a2d';ctx.fillRect(r[0]+8,horizon-r[1]+14,9,12);ctx.fillRect(r[0]+27,horizon-r[1]+14,9,12);ctx.fillStyle=currentTheme.skyline});
+  }else if(mode==='STORY'){
+    // Layered urban skyline: distant apartment blocks, office towers and rooftop silhouettes.
+    ctx.globalAlpha=.22;ctx.fillStyle='#172b32';
+    for(let i=0;i<15;i++){
+      const x=i*68-24,w=42+(i*17%35),h=24+(i*29%54);
+      ctx.fillRect(x,horizon-h,w,h);
+    }
+    ctx.globalAlpha=.68;ctx.fillStyle='#26383d';
+    const towers=[[8,74,72],[94,52,62],[180,91,96],[292,60,78],[382,112,105],[510,70,83],[618,98,92],[748,56,73],[838,86,88]];
+    towers.forEach(([x,w,h],i)=>{
+      ctx.fillRect(x,horizon-h,w,h);
+      ctx.fillStyle='#1b2d32';ctx.fillRect(x+5,horizon-h+8,w-10,h-8);
+      // Repeating dim windows, with a few warm interior lights.
+      for(let yy=horizon-h+13;yy<horizon-8;yy+=13){
+        for(let xx=x+9;xx<x+w-5;xx+=12){
+          ctx.fillStyle=((xx+yy+i*7)%5===0)?'rgba(220,190,125,.52)':'rgba(142,174,174,.22)';
+          ctx.fillRect(xx,yy,4,6);
+        }
+      }
+      ctx.fillStyle='#26383d';
+      if(i%3===0){ctx.fillRect(x+w*.48,horizon-h-12,2,12);ctx.fillRect(x+w*.34,horizon-h-5,w*.32,3)}
+    });
+    // Low rooftops and antennas create a more believable street horizon.
+    ctx.fillStyle='#182a30';ctx.globalAlpha=.8;
+    for(let i=0;i<12;i++){
+      const x=i*79+18,h=10+(i*11%22);
+      ctx.fillRect(x,horizon-h,42,h);
+      if(i%2===0){ctx.fillRect(x+20,horizon-h-13,2,13);ctx.fillRect(x+13,horizon-h-9,16,2)}
+    }
   }else{
     ctx.beginPath();ctx.moveTo(0,horizon-7);ctx.lineTo(0,horizon-39);ctx.lineTo(48,horizon-39);ctx.lineTo(48,horizon-54);ctx.lineTo(112,horizon-54);ctx.lineTo(112,horizon-22);ctx.lineTo(168,horizon-22);ctx.lineTo(168,horizon-66);ctx.lineTo(258,horizon-66);ctx.lineTo(258,horizon-25);ctx.lineTo(324,horizon-25);ctx.lineTo(324,horizon-43);ctx.lineTo(388,horizon-43);ctx.lineTo(388,horizon-12);ctx.lineTo(900,horizon-12);ctx.closePath();ctx.fill();
     ctx.fillStyle='#172b2c';ctx.globalAlpha=.34;
@@ -1922,7 +1951,7 @@ function render(){
     const ray=player.a+(x/900-.5)*1.25,hit=rayInfo(ray),corrected=Math.max(.08,hit.d);
     const faceShade=hit.side===1?.84:1;
     const h=Math.min(520,390/corrected),top=horizon-h/2,light=Math.max(24,172-corrected*12)*faceShade;
-    const palette=hit.material==='2'?[105,119,119]:hit.material==='3'?[133,119,91]:[119,132,112];
+    const palette=mode==='STORY'?(hit.material==='2'?[112,126,128]:hit.material==='3'?[126,111,91]:[132,137,129]):(hit.material==='2'?[105,119,119]:hit.material==='3'?[133,119,91]:[119,132,112]);
     const grad=ctx.createLinearGradient(0,top,0,top+h);
     grad.addColorStop(0,'rgb('+Math.floor(palette[0]*.62)+','+Math.floor(palette[1]*.66)+','+Math.floor(palette[2]*.61)+')');
     grad.addColorStop(.16,'rgb('+Math.floor(palette[0]*light/130)+','+Math.floor(palette[1]*light/130)+','+Math.floor(palette[2]*light/130)+')');
@@ -1942,6 +1971,21 @@ function render(){
       ctx.globalAlpha=1;
     }else{
       ctx.fillStyle='#18221b';ctx.globalAlpha=.25;ctx.fillRect(x,top+h*.32,3,Math.max(1,h*.012));ctx.fillRect(x,top+h*.72,3,Math.max(1,h*.012));ctx.globalAlpha=1;
+    }
+    // Story buildings get inset window bays and concrete expansion joints instead of container ribs.
+    if(mode==='STORY'&&h>48){
+      const facade=Math.floor(hit.u*6);
+      const windowBand=Math.floor((hit.u*6)%1*1); // stable facade segmentation
+      const windowRow=Math.floor((top+h*.24)/Math.max(10,h*.16));
+      const windowPhase=(hit.u*6)%1;
+      if(windowPhase>.19&&windowPhase<.78&&((Math.floor(hit.u*6)+Math.floor(h/55))%2===0)){
+        const wy=top+h*.25;
+        const wh=Math.max(3,h*.16);
+        ctx.fillStyle='rgba(16,29,32,.72)';ctx.fillRect(x,wy,2,wh);
+        ctx.fillStyle='rgba(176,195,190,.22)';ctx.fillRect(x,wy,1,Math.max(1,wh*.12));
+        ctx.fillStyle='rgba(12,19,18,.38)';ctx.fillRect(x,wy+wh,2,Math.max(1,h*.018));
+      }
+      if(facade%3===0){ctx.fillStyle='rgba(226,224,205,.13)';ctx.fillRect(x,top+h*.08,1,h*.82)}
     }
     // Material-anchored surface detail: panel seams, fasteners, wear and fine grain.
     const wallNoise=Math.abs(Math.sin(Math.floor(hit.u*83)*127.1+Math.floor(hit.x*17+hit.y*29)*311.7)*43758.5453)%1;
