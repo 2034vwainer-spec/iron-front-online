@@ -1327,7 +1327,7 @@ function initThreeRenderer(){
     canvas.classList.add('three-input-surface');
     threeWrapper.appendChild(canvas);
     threeScene=new T.Scene();
-    threeCamera=new T.PerspectiveCamera(69,900/520,.08,180);
+    threeCamera=new T.PerspectiveCamera(69,900/520,.08,240);
     threeCameraTarget=new T.Vector3();threeCameraReady=false;
     threeScene.add(new T.HemisphereLight('#e5eee9','#343b32',1.75));
     const sun=new T.DirectionalLight('#fff0d2',2.35);
@@ -1592,7 +1592,7 @@ function buildThreeWorld(){
   const key=mode==='DUEL'||mode==='5V5'?'ATTACK':mode;
   const sky=skyColors[key]||skyColors.ATTACK, fog=fogColors[key]||fogColors.ATTACK;
   threeScene.background=new THREE.Color(sky);
-  threeScene.fog=new THREE.Fog(fog,mode==='STORY'?30:16,mode==='STORY'?68:34);
+  threeScene.fog=new THREE.Fog(fog,mode==='STORY'?38:16,mode==='STORY'?92:34);
 
   threeMaterials.ground.map.repeat.set(30,30);
   threeMaterials.ground.bumpMap.repeat.set(30,30);
@@ -1838,6 +1838,77 @@ function buildThreeWorld(){
       addThreeMesh(threeRoot,new THREE.BoxGeometry(1.015,.14,1.015),threeMaterials.dark,x+.5,.08,y+.5);
     }
   }
+  if(mode==='STORY'){
+    // District-wide street pass: continuous curb edges, sidewalk slabs and
+    // carefully spaced street details follow the actual walkable map cells.
+    const curbStone=new THREE.MeshStandardMaterial({color:'#96978d',roughness:.96});
+    const pavementStone=new THREE.MeshStandardMaterial({color:'#777d75',roughness:.98});
+    const pavementSeam=new THREE.MeshStandardMaterial({color:'#424a45',roughness:1});
+    const roadMark=new THREE.MeshStandardMaterial({color:'#d1c59a',roughness:.95});
+    const poleSteel=new THREE.MeshStandardMaterial({color:'#303b38',metalness:.58,roughness:.58});
+    const lampGlass=new THREE.MeshStandardMaterial({color:'#f3d9a4',emissive:'#e0b66c',emissiveIntensity:.95,roughness:.32});
+    const isOpen=(x,z)=>x>=1&&z>=1&&x<map[0].length-1&&z<map.length-1&&map[Math.floor(z)]&&map[Math.floor(z)][Math.floor(x)]==='0';
+    const nearWall=(x,z)=>wall(x+1,z)||wall(x-1,z)||wall(x,z+1)||wall(x,z-1);
+    // Tile-edge sidewalks never cover the center of a passage.
+    for(let z=1;z<23;z++)for(let x=1;x<23;x++){
+      if(!isOpen(x+.5,z+.5)||!nearWall(x+.5,z+.5))continue;
+      const edges=[
+        {dx:0,dz:-.43,w:.94,d:.12},
+        {dx:0,dz:.43,w:.94,d:.12},
+        {dx:-.43,dz:0,w:.12,d:.94},
+        {dx:.43,dz:0,w:.12,d:.94}
+      ];
+      edges.forEach((e,edge)=>{
+        const nx=x+.5+(edge===0?0:edge===1?0:edge===2?-.5:.5);
+        const nz=z+.5+(edge===0?-.5:edge===1?.5:0);
+        const adjacent=wall(nx,nz);
+        if(!adjacent)return;
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(e.w,.055,e.d),pavementStone,x+.5+e.dx,.045,z+.5+e.dz,false,true);
+        if((x+z+edge)%3===0){
+          addThreeMesh(threeRoot,new THREE.BoxGeometry(e.w*.82,.008,.012),pavementSeam,x+.5+e.dx,.075,z+.5+e.dz,false,false);
+        }
+      });
+    }
+    // Dashed lane guides on the two connected avenues.
+    for(let n=0;n<8;n++){
+      const p=2.2+n*2.65;
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(.075,.012,.82),roadMark,p,.03,11.5,false,false);
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(.82,.012,.075),roadMark,11.5,.03,p,false,false);
+    }
+    // Small urban details are seeded from map coordinates, so every visit is stable.
+    for(let z=2;z<22;z++)for(let x=2;x<22;x++){
+      if(!isOpen(x+.5,z+.5)||!nearWall(x+.5,z+.5))continue;
+      const seed=(x*127+z*311)%97;
+      if(seed%13===0){
+        const px=x+.5,pz=z+.5;
+        addThreeMesh(threeRoot,new THREE.CylinderGeometry(.035,.052,2.75,8),poleSteel,px,.0+1.375,pz,true,true);
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(.48,.065,.09),poleSteel,px+.18,2.68,pz,false,false);
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(.22,.105,.17),lampGlass,px+.39,2.61,pz,false,false);
+      }else if(seed%19===0){
+        const px=x+.5,pz=z+.5;
+        addThreeMesh(threeRoot,new THREE.CylinderGeometry(.12,.15,.46,12),threeMaterials.dark,px,.23,pz,true,true);
+        addThreeMesh(threeRoot,new THREE.CylinderGeometry(.16,.16,.035,12),poleSteel,px,.47,pz,false,false);
+      }else if(seed%23===0){
+        const px=x+.5,pz=z+.5;
+        addThreeMesh(threeRoot,new THREE.CylinderGeometry(.07,.11,.72,8),threeMaterials.wood,px,.36,pz,true,true);
+        for(let k=0;k<3;k++){
+          const crown=addThreeMesh(threeRoot,new THREE.IcosahedronGeometry(.34+(k%2)*.08,1),threeMaterials.leaf,px+(k-1)*.17,1.03+(k%2)*.14,pz+(k%2?-.12:.12),true,true);
+          crown.scale.set(1,1.22,1);
+        }
+      }
+    }
+    // A planted pocket park in the central square adds a readable landmark.
+    const parkBed=addThreeMesh(threeRoot,new THREE.BoxGeometry(2.1,.09,1.25),new THREE.MeshStandardMaterial({color:'#53664a',roughness:1}),8.55,.05,15.35,false,true);
+    for(const [x,z] of [[7.85,15.05],[8.55,15.05],[9.25,15.05],[8.2,15.75],[8.9,15.75]]){
+      addThreeMesh(threeRoot,new THREE.IcosahedronGeometry(.28,1),threeMaterials.leaf,x,.43,z,true,true).scale.y=1.25;
+    }
+    for(const [x,z] of [[7.95,14.45],[9.15,14.45]]){
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(.78,.08,.25),threeMaterials.wood,x,.48,z,true,true);
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(.78,.34,.06),threeMaterials.wood,x,.68,z-.1,true,true);
+      for(const dx of [-.28,.28])addThreeMesh(threeRoot,new THREE.BoxGeometry(.05,.42,.05),poleSteel,x+dx,.24,z,true,true);
+    }
+  }
+
   if(mode==='STORY'){
     // Distant skyline extends the visual city beyond the playable mission block.
     const skylineGroup=new THREE.Group();threeRoot.add(skylineGroup);
