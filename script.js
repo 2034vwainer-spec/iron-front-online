@@ -1740,6 +1740,61 @@ function buildThreeWorld(){
       }
     });
 
+    // Distant city skyline beyond the playable district gives the camera
+    // a continuous urban horizon instead of a flat empty backdrop.
+    const skylineMats=['#596765','#65716c','#4c5d5e','#77786c'].map(color=>new THREE.MeshStandardMaterial({color,roughness:.98}));
+    const skylineGlass=new THREE.MeshStandardMaterial({color:'#9b9d8a',emissive:'#555b50',emissiveIntensity:.18,roughness:.6});
+    for(let i=0;i<30;i++){
+      const angle=i/30*Math.PI*2,rad=31+(i%4)*1.7;
+      const x=12+Math.cos(angle)*rad,z=12+Math.sin(angle)*rad;
+      const w=1.7+(i%4)*.52,d=1.5+(i%3)*.45,h=5.5+(i*7%9)*1.15;
+      const tower=new THREE.Group();tower.position.set(x,0,z);threeRoot.add(tower);
+      const mat=skylineMats[i%skylineMats.length];
+      addThreeMesh(tower,new THREE.BoxGeometry(w,h,d),mat,0,h/2,0,false,true);
+      addThreeMesh(tower,new THREE.BoxGeometry(w+.12,.22,d+.12),threeMaterials.dark,0,h+.1,0,false,false);
+      for(let floor=1;floor<h/.95;floor++){
+        const yy=floor*.95;
+        for(const side of [-1,1]){
+          addThreeMesh(tower,new THREE.BoxGeometry(w*.72,.22,.025),skylineGlass,0,yy,side*(d/2+.014),false,false);
+          addThreeMesh(tower,new THREE.BoxGeometry(.025,.22,d*.65),skylineGlass,side*(w/2+.014),yy,0,false,false);
+        }
+      }
+    }
+    // Small landscaped public squares: layered planters, shrubs, benches and
+    // low path lights. Keep their footprints at the edges of the open plaza.
+    const planterStone=new THREE.MeshStandardMaterial({color:'#77796e',roughness:.96});
+    const soilMat=new THREE.MeshStandardMaterial({color:'#403b30',roughness:1});
+    const shrubMat=new THREE.MeshStandardMaterial({color:'#52664c',roughness:1});
+    const pathGlow=new THREE.MeshStandardMaterial({color:'#e5d2a0',emissive:'#a17b43',emissiveIntensity:.55});
+    [[8.35,8.45],[15.65,8.45],[8.35,15.55],[15.65,15.55]].forEach(([x,z],i)=>{
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(1.45,.22,1.15),planterStone,x,.12,z,false,true);
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(1.25,.12,.95),soilMat,x,.27,z,false,true);
+      for(let k=0;k<5;k++){
+        const bush=addThreeMesh(threeRoot,new THREE.IcosahedronGeometry(.22+(k%2)*.045,1),shrubMat,x+(k%3-1)*.32,.48+(k%2)*.06,z+(Math.floor(k/3)-.5)*.34,false,true);
+        bush.scale.y=.8;
+      }
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(.12,.16,.12),pathGlow,x+(i%2?-.78:.78),.12,z,false,false);
+    });
+    // More varied facade accents: vertical pilasters, rooftop skylights and
+    // illuminated shop signs make the blocks less like repeated plain boxes.
+    const facadeAccent=new THREE.MeshStandardMaterial({color:'#9c927c',roughness:.82});
+    const roofGlass=new THREE.MeshStandardMaterial({color:'#354a50',metalness:.35,roughness:.25,emissive:'#172c32',emissiveIntensity:.2});
+    blocks.forEach((b,index)=>{
+      const w=Math.max(.92,b.w-.06),d=Math.max(.92,b.d-.06),cx=b.x+b.w/2,cz=b.z+b.d/2;
+      const floors=3+((b.x*3+b.z*5+index)%4),height=floors*1.05+.8;
+      const frontZ=cz+d/2+.065;
+      if(w>1.35){
+        for(const side of [-1,1]){
+          const x=cx+side*(w/2-.11);
+          addThreeMesh(threeRoot,new THREE.BoxGeometry(.09,height*.88,.08),facadeAccent,x,height*.48,frontZ,false,false);
+        }
+      }
+      if(index%3===0){
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(w*.42,.09,d*.38),roofGlass,cx,height+.28,cz,false,false);
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(w*.42,.07,.06),facadeAccent,cx,height+.34,cz-d*.19,false,false);
+      }
+    });
+
     // A more complete street layer: lamps, traffic signals, bins, benches and planted trees.
     const poleMat=new THREE.MeshStandardMaterial({color:'#303b39',metalness:.62,roughness:.52});
     const warmLamp=new THREE.MeshStandardMaterial({color:'#f4d9a2',emissive:'#d69b4b',emissiveIntensity:1.15,roughness:.35});
