@@ -1584,9 +1584,9 @@ function buildThreeWorld(){
   threeScene.background=new THREE.Color(sky);
   threeScene.fog=new THREE.Fog(fog,mode==='STORY'?30:16,mode==='STORY'?68:34);
 
-  threeMaterials.ground.map.repeat.set(9,9);
-  threeMaterials.ground.bumpMap.repeat.set(9,9);
-  const plane=addThreeMesh(threeRoot,new THREE.PlaneGeometry(24,24),threeMaterials.ground,12,0,12,false,true);
+  threeMaterials.ground.map.repeat.set(30,30);
+  threeMaterials.ground.bumpMap.repeat.set(30,30);
+  const plane=addThreeMesh(threeRoot,new THREE.PlaneGeometry(100,100),threeMaterials.ground,12,0,12,false,true);
   plane.rotation.x=-Math.PI/2;
   // A broad road bed and weathered center markings follow each operation's layout.
   const roadMat=new THREE.MeshStandardMaterial({map:createThreeTexture('road'),roughness:.98});
@@ -1806,6 +1806,45 @@ function buildThreeWorld(){
       addThreeMesh(threeRoot,new THREE.BoxGeometry(1.015,.14,1.015),threeMaterials.dark,x+.5,.08,y+.5);
     }
   }
+  if(mode==='STORY'){
+    // Distant skyline extends the visual city beyond the playable mission block.
+    const skylineGroup=new THREE.Group();threeRoot.add(skylineGroup);
+    const skylineGlass=new THREE.MeshStandardMaterial({color:'#34474c',roughness:.42,metalness:.28,emissive:'#1b2b30',emissiveIntensity:.12});
+    const skylineStone=new THREE.MeshStandardMaterial({color:'#65716e',roughness:.92});
+    let skylineIndex=0;
+    const addTower=(x,z,w,d,h)=>{
+      const tower=new THREE.Group();tower.position.set(x,0,z);skylineGroup.add(tower);
+      addThreeMesh(tower,new THREE.BoxGeometry(w,h,d),skylineIndex%3===0?skylineStone:facadeMats[skylineIndex%facadeMats.length],0,h/2,0,false,true);
+      addThreeMesh(tower,new THREE.BoxGeometry(w+.12,.22,d+.12),darkTrim,0,h+.08,0,false,true);
+      const rows=Math.max(4,Math.floor(h/1.2)),cols=Math.max(2,Math.floor(w/.55));
+      for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+        const wx=-w/2+(col+.5)*w/cols,wy=.65+row*1.05;
+        const pane=skylineIndex%4===0&&row%5===2?litGlass:skylineGlass;
+        addThreeMesh(tower,new THREE.BoxGeometry(Math.min(.25,w/cols*.62),.48,.025),pane,wx,wy,d/2+.014,false,false);
+      }
+      addThreeMesh(tower,new THREE.BoxGeometry(w*.28,.65,d*.3),darkTrim,w*.18,h+.42,-d*.12,false,false);
+      skylineIndex++;
+    };
+    for(let i=0;i<8;i++){
+      const x=-13+i*7.2,z=-13-(i%3)*2.2,w=3.4+(i%3)*.8,d=3.1+(i%2)*.9,h=8+(i%5)*2.6;
+      addTower(x,z,w,d,h);
+    }
+    for(let i=0;i<8;i++){
+      const x=-13+i*7.2,z=37+(i%3)*2.1,w=3.2+(i%4)*.55,d=3.4,h=9+(i%4)*2.2;
+      addTower(x,z,w,d,h);
+    }
+    for(let i=0;i<5;i++){
+      addTower(-15-(i%2)*2,2+i*5,3.8,3.5,10+(i%3)*3);
+      addTower(39+(i%2)*2,1+i*5,4.1,3.4,11+(i%4)*2);
+    }
+    // Distant rooftop silhouettes and water towers soften the horizon line.
+    for(let i=0;i<10;i++){
+      const x=-8+i*4.2,z=i%2===0?-9:33;
+      addThreeMesh(skylineGroup,new THREE.CylinderGeometry(.42,.48,.95,12),darkTrim,x,7+(i%3)*1.7,z,false,false);
+      addThreeMesh(skylineGroup,new THREE.CylinderGeometry(.5,.5,.08,12),trim,x,7.5+(i%3)*1.7,z,false,false);
+    }
+  }
+
   scenery.forEach(p=>threeRoot.add(buildThreeProp(p)));
 
   // Small environmental debris is placed deterministically, away from the player's spawn.
