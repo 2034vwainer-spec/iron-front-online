@@ -1309,10 +1309,11 @@ function initThreeRenderer(){
     threeWrapper.id='story3dViewport';
     threeWrapper.style.cssText='position:relative;width:100%;height:auto;aspect-ratio:900/520;overflow:hidden;background:#263238;touch-action:none;';
     parent.insertBefore(threeWrapper,canvas);
-    threeRenderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
-    threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));
+    const touchDevice=('ontouchstart' in window)||(navigator.maxTouchPoints||0)>1;
+    threeRenderer=new T.WebGLRenderer({antialias:!touchDevice,alpha:false,powerPreference:'low-power'});
+    threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,touchDevice?1:1.35));
     threeRenderer.setSize(Math.max(320,canvas.clientWidth||900),Math.max(180,canvas.clientHeight||520),false);
-    threeRenderer.shadowMap.enabled=true;
+    threeRenderer.shadowMap.enabled=!touchDevice;
     threeRenderer.shadowMap.type=T.PCFSoftShadowMap;
     threeRenderer.outputColorSpace=T.SRGBColorSpace;
     threeRenderer.toneMapping=T.ACESFilmicToneMapping;
@@ -1330,7 +1331,7 @@ function initThreeRenderer(){
     threeScene.add(new T.HemisphereLight('#e5eee9','#343b32',1.75));
     const sun=new T.DirectionalLight('#fff0d2',2.35);
     sun.position.set(-9,16,8);sun.castShadow=true;
-    sun.shadow.mapSize.set(1024,1024);
+    sun.shadow.mapSize.set(touchDevice?512:1024,touchDevice?512:1024);
     sun.shadow.camera.left=-18;sun.shadow.camera.right=18;
     sun.shadow.camera.top=18;sun.shadow.camera.bottom=-18;
     threeScene.add(sun);
