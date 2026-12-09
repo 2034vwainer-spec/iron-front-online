@@ -12,7 +12,7 @@
     .admin-header-button:hover{filter:brightness(1.12)}
     #admin{min-height:260px}
     .admin-login-box{max-width:520px;padding:20px;background:#0c1419;border:1px solid var(--line);border-radius:8px}
-    .admin-login-form{display:grid;gap:10px}
+    .admin-login-form{display:none!important;gap:10px}
     .admin-login-form label{color:var(--gold);font-size:10px;font-weight:700;letter-spacing:1.5px}
     .admin-login-form input{width:100%}
     .admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:18px}
@@ -172,9 +172,9 @@
     <button id="adminBack" type="button">← BACK TO MENU</button>
   </div>
   <div id="adminLoginBox" class="admin-login-box">
-    <p class="muted">Enter the administrator password to open the control room.</p>
+    <p class="muted">Only accounts with the administrator role can open this control room. Sign in with your authorized admin account.</p>
     <form id="adminLoginForm" class="admin-login-form">
-      <label for="adminPassword">ADMIN PASSWORD</label>
+      <label for="adminPassword">ADMIN ACCESS</label>
       <input id="adminPassword" type="password" autocomplete="off" maxlength="80" placeholder="Enter administrator password" required>
       <button class="primary" type="submit">UNLOCK ADMIN ACCESS →</button>
     </form>
@@ -623,19 +623,25 @@ window.ironFrontLoginComplete = false;
   window.ironFrontSetScreen = setScreen;
   window.ironFrontUpdatePlayerBadge = updateBadge;
 
-  // Local-only admin gate. Password is intentionally not secure on a public client-side game.
-  const ADMIN_PASSWORD = 'nada';
+  // Admin access is based on the trusted server-managed account role, never a shared code.
   let adminUnlocked = false;
-  window.ironFrontAdminUnlocked = false;
   let adminGodMode = false;
   const adminButton = $('adminButton');
-  if (adminButton) adminButton.addEventListener('click', function(){ setScreen('admin'); $('adminLoginBox').classList.toggle('hidden', adminUnlocked); $('adminControls').classList.toggle('hidden', !adminUnlocked); $('adminPassword').value=''; $('adminStatus').textContent='ENTER PASSWORD TO CONTINUE.'; });
+  if (adminButton) adminButton.addEventListener('click', function(){
+    adminUnlocked = !!window.ironFrontAdminUnlocked;
+    setScreen('admin');
+    $('adminLoginBox').classList.toggle('hidden', adminUnlocked);
+    $('adminControls').classList.toggle('hidden', !adminUnlocked);
+    $('adminStatus').textContent = adminUnlocked ? 'ADMIN ACCESS GRANTED.' : 'SIGN IN WITH AN AUTHORIZED ADMIN ACCOUNT.';
+  });
   $('adminBack').addEventListener('click', function(){ setScreen('menu'); });
   $('adminLoginForm').addEventListener('submit', function(event){
     event.preventDefault();
-    const pass=$('adminPassword').value;
-    if(pass===ADMIN_PASSWORD){adminUnlocked=true;window.ironFrontAdminUnlocked=true;$('adminLoginBox').classList.add('hidden');$('adminControls').classList.remove('hidden');$('adminStatus').textContent='ADMIN ACCESS GRANTED — ALL LOCAL TOOLS AVAILABLE.';}
-    else{$('adminStatus').textContent='WRONG PASSWORD. ACCESS DENIED.';$('adminPassword').value='';}
+    adminUnlocked = !!(window.ironFrontAuthUser && !window.ironFrontAuthUser.offline && window.ironFrontAuthUser.app_metadata && window.ironFrontAuthUser.app_metadata.role === 'admin');
+    window.ironFrontAdminUnlocked = adminUnlocked;
+    $('adminLoginBox').classList.toggle('hidden', adminUnlocked);
+    $('adminControls').classList.toggle('hidden', !adminUnlocked);
+    $('adminStatus').textContent = adminUnlocked ? 'ADMIN ACCESS GRANTED.' : 'ADMIN ROLE REQUIRED. A PASSWORD OR CODE CANNOT GRANT ACCESS.';
   });
   function adminGetSave(){try{return JSON.parse(localStorage.getItem('ironfront-save-v1')||'{}')}catch(e){return {}}}
   function adminSave(data){localStorage.setItem('ironfront-save-v1',JSON.stringify(data));}
@@ -771,13 +777,14 @@ window.ironFrontLoginComplete = false;
 (function(){
   'use strict';
   window.ironFrontOpenAdmin=function(){
+    var user=window.ironFrontAuthUser;
+    var unlocked=!!(user && !user.offline && !user.localAccount && user.app_metadata && user.app_metadata.role==='admin');
+    window.ironFrontAdminUnlocked=unlocked;
     document.querySelectorAll('main.shell > section[id]').forEach(function(section){section.classList.toggle('hidden',section.id!=='admin')});
-    var unlocked=!!window.ironFrontAdminUnlocked;
-    var login=document.getElementById('adminLoginBox'),controls=document.getElementById('adminControls'),password=document.getElementById('adminPassword'),status=document.getElementById('adminStatus');
+    var login=document.getElementById('adminLoginBox'),controls=document.getElementById('adminControls'),status=document.getElementById('adminStatus');
     if(login)login.classList.toggle('hidden',unlocked);
     if(controls)controls.classList.toggle('hidden',!unlocked);
-    if(password){password.value='';if(!unlocked)password.focus()}
-    if(status)status.textContent=unlocked?'ADMIN SESSION ACTIVE.':'ENTER ADMIN PASSWORD.';
+    if(status)status.textContent=unlocked?'ADMIN SESSION ACTIVE.':'SIGN IN WITH AN AUTHORIZED ADMIN ACCOUNT. NO CODE REQUIRED.';
   };
 })();
 </script>
