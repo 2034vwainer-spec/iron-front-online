@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IRON FRONT</title>
-<link rel="stylesheet" href="style.css?v=stability-pass-20261208-2">
+<link rel="stylesheet" href="style.css?v=access-codes-20261209-1"stability-pass-20261208-2">
 
   <style>
     .header-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
@@ -61,7 +61,9 @@
       <form id="authLoginForm" class="auth-form hidden">
         <label for="loginEmail">EMAIL ADDRESS</label>
         <input id="loginEmail" type="email" maxlength="120" autocomplete="email" placeholder="you@example.com" required>
-        <label for="loginPassword">password</label>
+        <label for="loginInviteCode">ONE-TIME ACCESS CODE</label>
+        <input id="loginInviteCode" type="text" maxlength="22" autocomplete="off" placeholder="IF000-XXXXXXXXXXXXXXXX">
+        <label for="loginPassword">PASSWORD</label>
         <input id="loginPassword" type="password" minlength="8" maxlength="80" autocomplete="current-password" placeholder="Your password" required>
         <button id="forgotPassword" class="forgot-button" type="button">FORGOT PASSWORD?</button>
         <button id="loginSubmit" class="primary auth-submit" type="submit">SIGN IN TO IRON FRONT <span>→</span></button>
@@ -80,6 +82,9 @@
           <div><label for="birthMonth">BIRTH MONTH</label><select id="birthMonth" required><option value="">Select month</option></select></div>
           <div><label for="birthYear">BIRTH YEAR</label><select id="birthYear" required><option value="">Select year</option></select></div>
         </div>
+        <label for="signupInviteCode">ONE-TIME ACCESS CODE</label>
+        <input id="signupInviteCode" type="text" maxlength="22" autocomplete="off" placeholder="IF000-XXXXXXXXXXXXXXXX" required>
+        <p class="auth-privacy-note">Each access code works for one account only. After registration, confirm your email before entering the game.</p>
         <p class="auth-privacy-note">Birth month and year are checked in this browser only to confirm the minimum age. They are not saved or sent to the account provider.</p>
         <button id="signupSubmit" class="primary auth-submit" type="submit">CREATE PLAYER ACCOUNT <span>→</span></button>
       </form>
@@ -101,7 +106,7 @@
         <button class="primary auth-submit" type="submit">SAVE NEW PASSWORD <span>→</span></button>
       </form>
 
-      <form id="guestAccessForm" class="auth-form guest-access-form">
+      <form id="guestAccessForm" class="auth-form guest-access-form hidden" aria-hidden="true">
         <label for="guestPlayerName">OFFLINE PLAYER NAME</label>
         <input id="guestPlayerName" type="text" minlength="3" maxlength="20" placeholder="Choose a nickname" required>
         <button id="guestAccessSubmit" class="secondary auth-submit" type="submit">PLAY OFFLINE (NO ACCOUNT) →</button>
@@ -735,7 +740,7 @@ window.ironFrontLoginComplete = false;
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth-config.js?v=iron-front-supabase-20261202-1"></script>
-<script src="auth.js?v=legacy-browser-migration-20261202-7"></script>
+<script src="auth.js?v=access-codes-20261209-1"></script>
 <script src="admin-accounts-ui.js?v=legacy-directory-20261202-8"></script>
 <script>
 (function(){
