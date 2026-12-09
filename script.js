@@ -1290,6 +1290,7 @@ let threeRenderer=null,threeScene=null,threeCamera=null,threeRoot=null,threeWrap
 let threeHudCanvas=null,threeHudCtx=null,threeWorldMode='',threeInitAttempted=false;
 let threeEnemyModels=new Map(),threePlayerModels=new Map(),threeBoltModels=new Map();
 let threeMaterials=null,threeViewModel=null;
+let threeCameraTarget=null,threeCameraReady=false;
 
 function initThreeRenderer(){
   // Only Story uses the new 3D renderer; all existing modes retain their stable view.
@@ -1324,7 +1325,8 @@ function initThreeRenderer(){
     canvas.classList.add('three-input-surface');
     threeWrapper.appendChild(canvas);
     threeScene=new T.Scene();
-    threeCamera=new T.PerspectiveCamera(76,900/520,.08,160);
+    threeCamera=new T.PerspectiveCamera(69,900/520,.08,180);
+    threeCameraTarget=new T.Vector3();threeCameraReady=false;
     threeScene.add(new T.HemisphereLight('#e5eee9','#343b32',1.75));
     const sun=new T.DirectionalLight('#fff0d2',2.35);
     sun.position.set(-9,16,8);sun.castShadow=true;
@@ -1778,6 +1780,17 @@ function buildThreeWorld(){
     for(const z of [10.75,13.25])for(let i=0;i<7;i++){
       addThreeMesh(threeRoot,new THREE.BoxGeometry(.22,.012,.72),stripeMat,8.9+i*.34,.026,z,false,false);
     }
+    // Faded parking bays and patched asphalt give the boulevard a lived-in surface.
+    const parkingLine=new THREE.MeshStandardMaterial({color:'#b6b29c',roughness:1,transparent:true,opacity:.62});
+    for(const z of [9.82,14.18])for(let i=0;i<4;i++){
+      const x=5.1+i*1.02;
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(.035,.012,.92),parkingLine,x,.027,z,false,false);
+    }
+    const asphaltPatch=new THREE.MeshStandardMaterial({color:'#3c423f',roughness:1});
+    [[10.2,8.9,.42,.18],[13.6,15.2,.3,.14],[18.1,11.1,.5,.12],[6.2,12.8,.24,.16]].forEach(([x,z,w,d])=>{
+      const patch=addThreeMesh(threeRoot,new THREE.PlaneGeometry(w,d),asphaltPatch,x,.023,z,false,false);
+      patch.rotation.x=-Math.PI/2;patch.rotation.z=.12;
+    });
     // Parked cars are detailed static environmental props, kept off the main walking lanes.
     const carPaints=['#343f43','#68716a','#7b493b','#a18a65','#263c50'];
     const tireMat=threeMaterials.rubber,windowMat=glass;
@@ -1788,6 +1801,17 @@ function buildThreeWorld(){
       addThreeMesh(car,new THREE.BoxGeometry(1.55,.43,.78),paint,0,.48,0,true,true);
       addThreeMesh(car,new THREE.BoxGeometry(.82,.38,.68),paint,-.08,.86,0,true,true);
       addThreeMesh(car,new THREE.BoxGeometry(.72,.27,.7),windowMat,-.08,.87,0,false,false);
+      // Windscreen, rear glass, door seams, mirrors, bumpers and grille.
+      addThreeMesh(car,new THREE.BoxGeometry(.035,.27,.64),windowMat,.34,.87,0,false,false);
+      addThreeMesh(car,new THREE.BoxGeometry(.035,.25,.64),windowMat,-.49,.87,0,false,false);
+      for(const side of [-1,1]){
+        addThreeMesh(car,new THREE.BoxGeometry(.72,.012,.012),threeMaterials.dark,-.04,.57,side*.397,false,false);
+        addThreeMesh(car,new THREE.BoxGeometry(.12,.07,.055),threeMaterials.dark,.22,.72,side*.42,false,false);
+        addThreeMesh(car,new THREE.BoxGeometry(.2,.11,.08),threeMaterials.dark,.79,.35,side*.0,false,false);
+        addThreeMesh(car,new THREE.BoxGeometry(.18,.1,.08),threeMaterials.dark,-.79,.35,side*.0,false,false);
+      }
+      addThreeMesh(car,new THREE.BoxGeometry(.12,.17,.035),threeMaterials.dark,.79,.48,0,false,false);
+      addThreeMesh(car,new THREE.BoxGeometry(.38,.09,.025),threeMaterials.dark,.795,.4,0,false,false);
       for(const x of [-.52,.52])for(const z of [-.4,.4]){
         addThreeMesh(car,new THREE.CylinderGeometry(.17,.17,.12,16),tireMat,x,.25,z).rotation.z=Math.PI/2;
         addThreeMesh(car,new THREE.CylinderGeometry(.075,.075,.125,12),threeMaterials.trim,x,.25,z).rotation.z=Math.PI/2;
@@ -2008,7 +2032,10 @@ function disableThreeRenderer(error) {
 function renderThreeScene(now){
   if(!threeRenderer||!threeScene||!threeCamera)return false;
   if(threeWorldMode!==mode||!threeRoot)buildThreeWorld();
-  threeCamera.position.set(player.x,1.64,player.y);
+  const headBob=Math.sin(footstepPhase)*.018;
+  threeCameraTarget.set(player.x,1.64+headBob,player.y);
+  if(!threeCameraReady){threeCamera.position.copy(threeCameraTarget);threeCameraReady=true;}
+  else threeCamera.position.lerp(threeCameraTarget,.28);
   threeCamera.rotation.set(0,-player.a-Math.PI/2,0);
   updateThreeModels();
   threeRenderer.render(threeScene,threeCamera);
