@@ -972,7 +972,7 @@ $('realStore').onclick=openRealStore;
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('selected',x===b));say('SELECTED OPERATION: '+mode)});
 function waveSize(wave=level){
   if(mode==='DUEL'||mode==='5V5')return 0;
-  const base={ATTACK:5,ADVANCE:5,DEFENSE:6,SURVIVAL:8,'BATTLE ROYALE':12}[mode]||5;
+  const base={ATTACK:5,ADVANCE:5,DEFENSE:6,SURVIVAL:8,STORY:5,'BATTLE ROYALE':12}[mode]||5;
   return Math.min(22,base+Math.floor((Math.min(20,wave)-1)*1.45));
 }
 function spawn(n){
@@ -1001,7 +1001,7 @@ function spawn(n){
 function beginNextWave(){
   if(waveBreakUntil||!playing||adPlaying)return;
   if(mode!=='DUEL'&&mode!=='5V5'&&level>=20){finishGameOver('PEGASUS DEFEATED — CAMPAIGN COMPLETE!');say('CAMPAIGN COMPLETE — ALL 20 WAVES CLEARED!');return}
-  say(mode==='DUEL'?'ROUND '+level+' WON — NEXT OPPONENT INCOMING':'WAVE '+level+' CLEARED');
+  say(mode==='STORY'?'MISSION '+level+' COMPLETE — '+(level<20?storyBriefing(level+1):'FINAL OBJECTIVE COMPLETE'):mode==='DUEL'?'ROUND '+level+' WON — NEXT OPPONENT INCOMING':'WAVE '+level+' CLEARED');
   if(mode!=='DUEL'&&mode!=='5V5'&&level%5===0){showWaveAd();hud();return;}
   waveBreakUntil=performance.now()+4500;hud();
 }
@@ -1020,7 +1020,7 @@ function advanceWave(now){
   hud();
 }
 function start(){if(mode==='5V5'){onlineMode='5V5';show('online');onlineStatus('CREATE OR JOIN A ROOM — 10 REAL PLAYERS REQUIRED');return}level=1;waveBreakUntil=0;reloadUntil=0;hp=100;baseHp=100;configureMap();player={...(spawnPoints[mode]||spawnPoints.ATTACK)};ammo=gun().clip;reserve=gun().clip*3;bus=mode==='BATTLE ROYALE';if(bus){show('bus');return}spawn(waveSize(1));launch()}
-function launch(){bus=false;playing=true;paused=false;show('game');$('modeLabel').textContent=(mode==='DUEL'?'1V1 DUEL':mode==='5V5'?'5V5 ONLINE':mode)+' / '+currentTheme.label;last=performance.now();hud();say(mode==='DUEL'?'1V1 DUEL — DEFEAT THE OPPONENT':mode==='5V5'?'5V5 ONLINE — BLUE VS RED':'MISSION LIVE — ELIMINATE HOSTILES');requestAnimationFrame(loop)}
+function storyBriefing(n){const chapters=[['DEPLOYMENT','Your unit lands near the abandoned frontier. Secure the landing zone and locate the missing squad.'],['LOST SIGNAL','A distress signal is coming from the eastern outpost. Clear the route and recover the radio log.'],['BROKEN LINE','Enemy forces are pushing toward the supply road. Hold the position and reopen the route.'],['NIGHTFALL','The squad has found survivors inside the old industrial district. Protect the extraction point.'],['IRON DAWN','The enemy command post is exposed. Push through the final defenses and stop the assault.']];const c=chapters[Math.min(4,Math.floor((n-1)/4))];return 'OPERATION IRON DAWN / CHAPTER '+(Math.floor((n-1)/4)+1)+' — '+c[0]+'. '+c[1]+' (MISSION '+n+'/20)'}\nfunction launch(){bus=false;playing=true;paused=false;show('game');$('modeLabel').textContent=(mode==='DUEL'?'1V1 DUEL':mode==='5V5'?'5V5 ONLINE':mode==='STORY'?'STORY MODE':mode)+' / '+currentTheme.label;last=performance.now();hud();say(mode==='STORY'?storyBriefing(level):mode==='DUEL'?'1V1 DUEL — DEFEAT THE OPPONENT':mode==='5V5'?'5V5 ONLINE — BLUE VS RED':'MISSION LIVE — ELIMINATE HOSTILES');requestAnimationFrame(loop)}
 function createBattleLoot(){
   const spots=[];
   for(let y=1;y<map.length-1;y++)for(let x=1;x<map[y].length-1;x++){
