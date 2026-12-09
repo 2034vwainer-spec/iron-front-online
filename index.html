@@ -779,15 +779,19 @@ window.ironFrontLoginComplete = false;
 (function(){
   'use strict';
   window.ironFrontOpenAdmin=function(){
-    var user=window.ironFrontAuthUser;
-    var unlocked=!!(user && !user.offline && !user.localAccount && user.app_metadata && user.app_metadata.role==='admin');
-    window.ironFrontAdminUnlocked=unlocked;
+    // Guest demo admin: no password or separate login prompt.
+    // Only local game tools are enabled; server-side account moderation stays unavailable.
+    window.ironFrontLoginComplete=true;
+    window.ironFrontGuestAdminMode=true;
+    window.ironFrontAdminUnlocked=true;
     document.querySelectorAll('main.shell > section[id]').forEach(function(section){section.classList.toggle('hidden',section.id!=='admin')});
     var login=document.getElementById('adminLoginBox'),controls=document.getElementById('adminControls'),status=document.getElementById('adminStatus');
-    if(login)login.classList.toggle('hidden',unlocked);
-    if(controls)controls.classList.toggle('hidden',!unlocked);
-    if(status)status.textContent=unlocked?'ADMIN SESSION ACTIVE.':'SIGN IN WITH AN AUTHORIZED ADMIN ACCOUNT. NO CODE REQUIRED.';
+    if(login)login.classList.add('hidden');
+    if(controls)controls.classList.remove('hidden');
+    if(status)status.textContent='GUEST DEMO ADMIN ACTIVE — NO PASSWORD REQUIRED. LOCAL GAME TOOLS ONLY; ONLINE MODERATION REQUIRES AN AUTHORIZED ACCOUNT.';
   };
+  var adminButton=document.getElementById('adminButton');
+  if(adminButton)adminButton.addEventListener('click',function(){window.ironFrontOpenAdmin();});
 })();
 </script>
 
