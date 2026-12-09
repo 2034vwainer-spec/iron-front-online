@@ -1045,7 +1045,7 @@ const storyMissions=[
 ['RED SECTOR','Secure the city square','Enemy units control the square. Clear the area for allied forces.'],
 ['FINAL APPROACH','Reach the enemy perimeter','The final enemy position is ahead. Push through the perimeter defenses.'],
 ['SIEGE BREAKER','Defeat the elite guard','An elite guard unit is protecting the final stronghold. Overcome the defense.'],
-['IRON DAWN','Stop the final assault','Face Pegasus and end the assault. Complete the operation.'],
+['HARBOR SIGNAL','Restore the harbor network','Recover the navigation files and identify the command signal before the next operation.'],
 ["ASHES AT DAWN","Secure the ruined district","Search the damaged streets and reopen the route for the rescue team."],
 ["BROKEN CONVOY","Recover the field supplies","Locate scattered supply cases and hold the area until the convoy can move."],
 ["SIGNAL HUNT","Find the hidden transmitter","Trace the intermittent signal through the abandoned service buildings."],
