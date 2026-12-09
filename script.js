@@ -1684,6 +1684,7 @@ function buildThreeWorld(){
       const w=Math.max(.92,b.w-.06),d=Math.max(.92,b.d-.06),cx=b.x+b.w/2,cz=b.z+b.d/2;
       const seed=(b.x*97+b.z*53+index*31)>>>0;
       const rand=n=>{const v=Math.sin(seed+n*78.233)*43758.5453;return v-Math.floor(v)};
+      const floors=3+Math.floor(rand(0)*4),height=floors*1.05+.8;
       const frontZ=cz+d/2+.055,frontX=cx-w/2-.055;
       // Ground-floor shopfronts with a recessed door and broad display glazing.
       addThreeMesh(threeRoot,new THREE.BoxGeometry(Math.min(1.05,w*.42),.78,.075),doorMat,cx,.43,frontZ,false,false);
