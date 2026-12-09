@@ -708,21 +708,24 @@ function buildMap(layout){
     for(let x=1;x<23;x++){open(x,11);open(x,12)}
     for(let y=1;y<23;y++){open(11,y);open(12,y)}
   }else if(layout==='STORY'){
-    // Story district: connected city streets, plazas, alleys and separate building blocks.
-    block(2,2,7,6,'1');open(4,6);open(5,6);
-    block(9,2,14,5,'2');open(11,5);open(12,5);
-    block(16,2,21,7,'3');open(18,7);open(19,7);
-    block(2,16,6,21,'2');open(4,16);open(5,16);
-    block(9,18,14,21,'3');open(11,18);open(12,18);
-    block(17,16,21,21,'1');open(18,16);open(19,16);
-    block(3,8,6,9,'3');block(17,9,20,10,'2');
-    block(7,14,9,15,'1');block(14,14,16,15,'3');
-    block(8,7,9,8,'2');block(14,7,15,8,'1');
-    // Main boulevard and two cross streets keep the district connected.
-    for(let x=1;x<23;x++){open(x,11);open(x,12)}
-    for(let y=1;y<23;y++){open(10,y);open(11,y);open(12,y);open(13,y)}
-    // Small plaza in the middle of the district.
-    open(9,10);open(14,10);open(9,13);open(14,13);
+    // Open-city layout: broad connected avenues, large public squares and
+    // separated building clusters. The center is deliberately kept unobstructed.
+    block(2,2,5,5,'1');block(7,2,9,4,'2');block(11,2,13,4,'3');
+    block(17,2,20,5,'2');block(21,3,21,6,'1');
+    block(2,8,4,10,'3');block(6,8,7,9,'1');
+    block(17,8,18,9,'2');block(20,8,21,10,'3');
+    block(2,14,4,16,'2');block(6,15,7,16,'3');
+    block(17,15,18,16,'1');block(20,14,21,16,'2');
+    block(2,19,5,21,'3');block(7,20,9,21,'1');
+    block(11,20,13,21,'2');block(17,19,20,21,'1');
+    // Secondary streets form a walkable grid around the central civic plaza.
+    for(let x=1;x<23;x++){open(x,6);open(x,7);open(x,11);open(x,12);open(x,17);open(x,18)}
+    for(let y=1;y<23;y++){open(5,y);open(6,y);open(10,y);open(11,y);open(12,y);open(16,y);open(17,y)}
+    // Open green and pedestrian squares; keep the player spawn clear.
+    for(let y=8;y<=10;y++)for(let x=8;x<=9;x++)open(x,y);
+    for(let y=14;y<=16;y++)for(let x=8;x<=9;x++)open(x,y);
+    for(let y=8;y<=10;y++)for(let x=13;x<=15;x++)open(x,y);
+    for(let y=14;y<=16;y++)for(let x=13;x<=15;x++)open(x,y);
   }
   return g.map(row=>row.join(''));
 }
@@ -1873,11 +1876,22 @@ function buildThreeWorld(){
         }
       });
     }
-    // Dashed lane guides on the two connected avenues.
+    // Four broad connected avenues make the district read as an open city,
+    // rather than a single enclosed combat corridor.
+    const avenueMat=new THREE.MeshStandardMaterial({color:'#30383a',roughness:.96});
+    [[12,6.5,22,1.85],[12,17.5,22,1.85],[5.5,12,1.85,22],[16.5,12,1.85,22]].forEach(([x,z,w,d])=>{
+      addThreeMesh(threeRoot,new THREE.PlaneGeometry(w,d),avenueMat,x,.018,z,false,true).rotation.x=-Math.PI/2;
+    });
+    // Dashed lane guides and crosswalks mark the connected road grid.
     for(let n=0;n<8;n++){
       const p=2.2+n*2.65;
-      addThreeMesh(threeRoot,new THREE.BoxGeometry(.075,.012,.82),roadMark,p,.03,11.5,false,false);
-      addThreeMesh(threeRoot,new THREE.BoxGeometry(.82,.012,.075),roadMark,11.5,.03,p,false,false);
+      for(const z of [6.5,11.5,17.5])addThreeMesh(threeRoot,new THREE.BoxGeometry(.075,.012,.58),roadMark,p,.03,z,false,false);
+      for(const x of [5.5,11.5,16.5])addThreeMesh(threeRoot,new THREE.BoxGeometry(.58,.012,.075),roadMark,x,.03,p,false,false);
+    }
+    for(const [cx,cz,horizontal] of [[5.5,6.5,true],[16.5,6.5,true],[5.5,17.5,true],[16.5,17.5,true]]){
+      for(let k=0;k<5;k++){
+        const stripe=addThreeMesh(threeRoot,new THREE.BoxGeometry(horizontal?.12:.9,.012,horizontal?.9:.12),roadMark,cx+(horizontal?(k-2)*.2:0),.035,cz+(horizontal?0:(k-2)*.2),false,false);
+      }
     }
     // Small urban details are seeded from map coordinates, so every visit is stable.
     for(let z=2;z<22;z++)for(let x=2;x<22;x++){
