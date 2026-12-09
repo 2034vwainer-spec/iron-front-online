@@ -1023,7 +1023,7 @@ function advanceWave(now){
   say(mode==='DUEL'?'ROUND '+level+' — ONE OPPONENT':'WAVE '+level+' — '+count+' HOSTILES INCOMING');
   hud();
 }
-function start(){if(mode==='5V5'){onlineMode='5V5';show('online');onlineStatus('CREATE OR JOIN A ROOM — 10 REAL PLAYERS REQUIRED');return}level=mode==='STORY'&&storyResumeLevel>1?storyResumeLevel:1;storyResumeLevel=1;waveBreakUntil=0;reloadUntil=0;hp=100;baseHp=100;configureMap();player={...(spawnPoints[mode]||spawnPoints.ATTACK)};ammo=gun().clip;reserve=gun().clip*3;bus=mode==='BATTLE ROYALE';if(bus){show('bus');return}spawn(waveSize(1));launch()}
+function start(){if(mode==='5V5'){onlineMode='5V5';show('online');onlineStatus('CREATE OR JOIN A ROOM — 10 REAL PLAYERS REQUIRED');return}level=mode==='STORY'&&storyResumeLevel>1?storyResumeLevel:1;storyResumeLevel=1;waveBreakUntil=0;reloadUntil=0;hp=100;baseHp=100;configureMap();player={...(spawnPoints[mode]||spawnPoints.ATTACK)};ammo=gun().clip;reserve=gun().clip*3;bus=mode==='BATTLE ROYALE';if(bus){show('bus');return}spawn(waveSize(level));launch()}
 const storyMissions=[
 ['FRONTIER LANDING','Secure the landing zone','Your squad reaches the frontier. Clear the hostile patrols and find the missing team.'],
 ['RADIO SILENCE','Recover the signal log','An outpost has gone quiet. Locate the radio records and reopen communications.'],
@@ -1046,11 +1046,19 @@ const storyMissions=[
 ['SIEGE BREAKER','Defeat the elite guard','An elite guard unit is protecting the final stronghold. Overcome the defense.'],
 ['IRON DAWN','Stop the final assault','Face Pegasus and end the assault. Complete the operation.']
 ];
-function storyBriefing(n){const m=storyMissions[Math.max(0,Math.min(19,n-1))];return 'OPERATION IRON DAWN / MISSION '+n+'/20 — '+m[0]+'. OBJECTIVE: '+m[1]+'. '+m[2]+' DIFFICULTY: '+storyDifficulty+'.'}
-function refreshStoryPanel(){const p=$('storyProgress'),b=$('storyContinue'),d=$('storyDifficulty');let saved=1;try{saved=Number(localStorage.getItem('ironfront-story-progress')||1)}catch(e){}if(p)p.textContent=Math.min(20,Math.max(0,saved-1))+' / 20 MISSIONS COMPLETED'+(saved>20?' · CAMPAIGN COMPLETE':'');if(b){b.disabled=saved<=1||saved>20;b.textContent=saved>20?'CAMPAIGN COMPLETE':'CONTINUE FROM MISSION '+saved;}if(d)d.value=storyDifficulty;}
+const storyChapters=[
+['CHAPTER I','THE FRONTIER','A missing squad and a silent outpost reveal the first trace of a coordinated invasion.'],
+['CHAPTER II','FROZEN FRONT','Across the northern pass, restore the relay and uncover who is directing the attacks.'],
+['CHAPTER III','SHADOW INDUSTRIES','The trail leads into the industrial zone. Break the blockade and protect the evacuation.'],
+['CHAPTER IV','THE LAST LINE','Allied forces regroup for one final push. Secure the city and reach the enemy perimeter.'],
+['CHAPTER V','IRON DAWN','The enemy stronghold is exposed. Face the elite guard and stop Pegasus.']
+];
+function storyChapter(n){return storyChapters[Math.min(4,Math.floor((n-1)/4))]}
+function storyBriefing(n){const m=storyMissions[Math.max(0,Math.min(19,n-1))],ch=storyChapter(n);return ch[0]+' / '+ch[1]+' — MISSION '+String(n).padStart(2,'0')+'/20: '+m[0]+'. OBJECTIVE: '+m[1]+'. '+m[2]+' DIFFICULTY: '+storyDifficulty+'.'}
+function refreshStoryPanel(){const p=$('storyProgress'),b=$('storyContinue'),d=$('storyDifficulty'),title=$('storyMissionTitle'),chapter=$('storyChapterTitle'),desc=$('storyMissionBrief'),bar=$('storyProgressBar'),count=$('storyMissionCount');let saved=1;try{saved=Number(localStorage.getItem('ironfront-story-progress')||1)}catch(e){}saved=Number.isFinite(saved)?Math.max(1,Math.min(21,saved)):1;const next=saved>20?1:saved,m=storyMissions[next-1],ch=storyChapter(next),done=Math.min(20,saved-1);if(p)p.textContent=done+' / 20 MISSIONS COMPLETED'+(saved>20?' · CAMPAIGN COMPLETE':'');if(b){b.disabled=false;b.textContent=saved>20?'REPLAY CAMPAIGN FROM MISSION 01 →':saved===1?'START CAMPAIGN · MISSION 01 →':'CONTINUE · MISSION '+String(saved).padStart(2,'0')+' →';}if(d)d.value=storyDifficulty;if(title)title.textContent=m[0];if(chapter)chapter.textContent=ch[0]+' · '+ch[1];if(desc)desc.textContent=m[1]+' — '+m[2];if(bar)bar.style.width=(done/20*100)+'%';if(count)count.textContent='MISSION '+String(next).padStart(2,'0')+' / 20';}
 function saveStoryProgress(next){if(mode!=='STORY')return;try{localStorage.setItem('ironfront-story-progress',String(next))}catch(e){}refreshStoryPanel();}
 $('storyDifficulty')?.addEventListener('change',e=>{storyDifficulty=e.target.value;try{localStorage.setItem('ironfront-story-difficulty',storyDifficulty)}catch(err){}refreshStoryPanel();});
-$('storyContinue')?.addEventListener('click',()=>{let saved=1;try{saved=Number(localStorage.getItem('ironfront-story-progress')||1)}catch(e){}if(saved>1&&saved<=20){storyResumeLevel=saved;start();}});
+$('storyContinue')?.addEventListener('click',()=>{let saved=1;try{saved=Number(localStorage.getItem('ironfront-story-progress')||1)}catch(e){}storyResumeLevel=Number.isFinite(saved)&&saved>1&&saved<=20?saved:1;start();});
 refreshStoryPanel();
 function launch(){bus=false;playing=true;paused=false;show('game');$('modeLabel').textContent=(mode==='DUEL'?'1V1 DUEL':mode==='5V5'?'5V5 ONLINE':mode==='STORY'?'STORY MODE':mode)+' / '+currentTheme.label;last=performance.now();hud();say(mode==='STORY'?storyBriefing(level):mode==='DUEL'?'1V1 DUEL — DEFEAT THE OPPONENT':mode==='5V5'?'5V5 ONLINE — BLUE VS RED':'MISSION LIVE — ELIMINATE HOSTILES');requestAnimationFrame(loop)}
 function createBattleLoot(){
