@@ -487,6 +487,8 @@
   function setAuthenticatedUser(user) {
     window.ironFrontAuthUser = user || null;
     window.ironFrontLoginComplete = !!user;
+    // Admin access is granted only by the server-managed Supabase app_metadata role.
+    window.ironFrontAdminUnlocked = !!(user && !user.offline && !user.localAccount && user.app_metadata && user.app_metadata.role === 'admin');
 
     if (user && !user.offline && !user.localAccount && client) {
       syncLegacyBrowserAccounts().then((result) => {
