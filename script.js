@@ -2695,8 +2695,8 @@ function bindIronFrontMenuAndAdmin(){
   click('adminBanManual',()=>{const input=$('adminBanPeerId'),r=window.ironFrontAdminApi.banPlayer(input?.value);refresh(false);if($('adminStatus'))$('adminStatus').textContent=r.message;if(r.ok&&input)input.value='';});
   click('adminQuickBanButton',()=>{const input=$('adminQuickBanPeerId'),r=window.ironFrontAdminApi.banPlayer(input?.value);refresh(false);if($('adminStatus'))$('adminStatus').textContent=r.message;if(r.ok&&input)input.value='';});
   click('adminUnbanManual',()=>{const input=$('adminUnbanPeerId'),r=window.ironFrontAdminApi.unbanPlayer(input?.value);if($('adminStatus'))$('adminStatus').textContent=r.message;if(r.ok&&input)input.value='';refresh();});
-  click('adminLogout',()=>{window.ironFrontAdminUnlocked=false;show('menu');if($('adminLoginBox'))$('adminLoginBox').classList.remove('hidden');if($('adminControls'))$('adminControls').classList.add('hidden');});
-  const openAdmin=()=>{show('admin');if($('adminLoginBox'))$('adminLoginBox').classList.toggle('hidden',!!window.ironFrontAdminUnlocked);if($('adminControls'))$('adminControls').classList.toggle('hidden',!window.ironFrontAdminUnlocked);if(window.ironFrontAdminUnlocked)refresh();};
+  click('adminLogout',()=>{window.ironFrontGuestAdminMode=false;window.ironFrontAdminUnlocked=false;show('menu');if($('adminLoginBox'))$('adminLoginBox').classList.remove('hidden');if($('adminControls'))$('adminControls').classList.add('hidden');});
+  const openAdmin=()=>{window.ironFrontGuestAdminMode=true;window.ironFrontAdminUnlocked=true;show('admin');if($('adminLoginBox'))$('adminLoginBox').classList.add('hidden');if($('adminControls'))$('adminControls').classList.remove('hidden');const status=$('adminStatus');if(status)status.textContent='GUEST DEMO ADMIN ACTIVE — LOCAL GAME TOOLS ONLY. ONLINE MODERATION IS DISABLED.';};
   window.ironFrontOpenAdmin=openAdmin;click('adminButton',openAdmin);click('adminHeaderButton',openAdmin);
 }
 bindIronFrontMenuAndAdmin();
