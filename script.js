@@ -1291,6 +1291,7 @@ let threeHudCanvas=null,threeHudCtx=null,threeWorldMode='',threeInitAttempted=fa
 let threeEnemyModels=new Map(),threePlayerModels=new Map(),threeBoltModels=new Map();
 let threeMaterials=null,threeViewModel=null;
 let threeCameraTarget=null,threeCameraReady=false;
+let threeClouds=[];
 
 function initThreeRenderer(){
   // Only Story uses the new 3D renderer; all existing modes retain their stable view.
@@ -1579,6 +1580,7 @@ function buildThreeWorld(){
   if(threeRoot){threeScene.remove(threeRoot)}
   threeRoot=new THREE.Group();threeScene.add(threeRoot);
   threeEnemyModels.clear();threePlayerModels.clear();threeBoltModels.clear();
+  threeClouds=[];
 
   const skyColors={ATTACK:'#718b91',ADVANCE:'#c5ad87',DEFENSE:'#71847f',SURVIVAL:'#668174','BATTLE ROYALE':'#83939a',STORY:'#82969d'};
   const fogColors={ATTACK:'#9fa99d',ADVANCE:'#cdb78e',DEFENSE:'#8d9d8c',SURVIVAL:'#8da28a','BATTLE ROYALE':'#b2b3a3',STORY:'#b7c1bd'};
@@ -1863,6 +1865,42 @@ function buildThreeWorld(){
       addTower(-15-(i%2)*2,2+i*5,3.8,3.5,10+(i%3)*3);
       addTower(39+(i%2)*2,1+i*5,4.1,3.4,11+(i%4)*2);
     }
+    // Slow, layered cloud banks add scale and atmospheric depth to the open city.
+    const cloudMat=new THREE.MeshStandardMaterial({color:'#edf0e8',roughness:1,transparent:true,opacity:.2,depthWrite:false});
+    for(let i=0;i<7;i++){
+      const cloud=new THREE.Group();
+      const x=-18+i*9.5,z=-12-(i%3)*5;
+      cloud.position.set(x,13+(i%3)*1.4,z);
+      const pieces=4+(i%3);
+      for(let k=0;k<pieces;k++){
+        const puff=new THREE.Mesh(new THREE.SphereGeometry(1,10,7),cloudMat);
+        puff.scale.set(2.4+(k%2)*.8,.32+(k%3)*.12,1.05+(k%2)*.25);
+        puff.position.set((k-(pieces-1)/2)*1.45,(k%2)*.12,(k%3)*.18);
+        cloud.add(puff);
+      }
+      threeRoot.add(cloud);threeClouds.push({mesh:cloud,baseX:x,speed:.12+(i%3)*.035});
+    }
+
+    // Manhole covers, storm drains and short safety bollards along the curb.
+    const iron=new THREE.MeshStandardMaterial({color:'#303a36',metalness:.72,roughness:.62});
+    const ironEdge=new THREE.MeshStandardMaterial({color:'#68716a',metalness:.62,roughness:.7});
+    [[8.7,11.1],[15.2,12.1],[11.1,9.2],[12.8,14.7]].forEach(([x,z])=>{
+      addThreeMesh(threeRoot,new THREE.CylinderGeometry(.24,.24,.035,20),iron,x,.035,z,false,true);
+      for(let k=0;k<8;k++){
+        const angle=k*Math.PI/4;
+        const groove=addThreeMesh(threeRoot,new THREE.BoxGeometry(.018,.008,.34),ironEdge,x+Math.cos(angle)*.03,.056,z+Math.sin(angle)*.03,false,false);
+        groove.rotation.y=angle;
+      }
+    });
+    [[8.55,9.8],[15.45,14.2],[9.8,8.8],[14.2,15.2]].forEach(([x,z])=>{
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(.42,.025,.12),iron,x,.035,z,false,true);
+      for(let k=0;k<6;k++)addThreeMesh(threeRoot,new THREE.BoxGeometry(.018,.012,.1),ironEdge,x-.17+k*.068,.055,z,false,false);
+    });
+    [[8.55,10.25],[15.45,13.75],[9.8,8.35],[14.2,15.65]].forEach(([x,z])=>{
+      addThreeMesh(threeRoot,new THREE.CylinderGeometry(.07,.09,.62,10),iron,x,.31,z,true,true);
+      addThreeMesh(threeRoot,new THREE.CylinderGeometry(.075,.075,.045,10),ironEdge,x,.61,z,false,false);
+    });
+
     // Distant rooftop silhouettes and water towers soften the horizon line.
     for(let i=0;i<10;i++){
       const x=-8+i*4.2,z=i%2===0?-9:33;
@@ -1888,6 +1926,8 @@ function buildThreeWorld(){
 
 function updateThreeModels(){
   const T=window.THREE,seenEnemies=new Set();
+  const cloudTime=performance.now()*.0001;
+  threeClouds.forEach((cloud,i)=>{cloud.mesh.position.x=cloud.baseX+Math.sin(cloudTime+i)*.35;cloud.mesh.position.z+=cloud.speed*.001;if(cloud.mesh.position.z>42)cloud.mesh.position.z=-18;});
   enemies.forEach(e=>{
     seenEnemies.add(e);
     let model=threeEnemyModels.get(e);
