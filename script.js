@@ -1915,6 +1915,52 @@ function buildThreeWorld(){
         }
       }
     }
+    // Parked city traffic: compact low-poly vehicles with separate glass,
+    // bumpers, lights and wheels. They are visual set dressing, not blockers.
+    const carPaint=[
+      new THREE.MeshStandardMaterial({color:'#344b50',metalness:.42,roughness:.34}),
+      new THREE.MeshStandardMaterial({color:'#77736a',metalness:.38,roughness:.4}),
+      new THREE.MeshStandardMaterial({color:'#6b4938',metalness:.35,roughness:.42}),
+      new THREE.MeshStandardMaterial({color:'#d0c6a8',metalness:.32,roughness:.38})
+    ];
+    const carGlass=new THREE.MeshStandardMaterial({color:'#192d34',metalness:.42,roughness:.2});
+    const rubber=new THREE.MeshStandardMaterial({color:'#171b1b',roughness:.96});
+    const alloy=new THREE.MeshStandardMaterial({color:'#9b9d94',metalness:.72,roughness:.3});
+    const headlamp=new THREE.MeshStandardMaterial({color:'#f4dfad',emissive:'#d7b66c',emissiveIntensity:.65});
+    const tailLamp=new THREE.MeshStandardMaterial({color:'#8b2924',emissive:'#54100d',emissiveIntensity:.35});
+    const addParkedCar=(x,z,rotation,colorIndex)=>{
+      const car=new THREE.Group();car.position.set(x,.04,z);car.rotation.y=rotation;threeRoot.add(car);
+      const paint=carPaint[colorIndex%carPaint.length];
+      addThreeMesh(car,new THREE.BoxGeometry(.82,.34,1.48),paint,0,.43,0,true,true);
+      addThreeMesh(car,new THREE.BoxGeometry(.7,.27,.76),carGlass,0,.72,-.08,false,false);
+      addThreeMesh(car,new THREE.BoxGeometry(.76,.1,.34),paint,0,.64,.48,true,true);
+      addThreeMesh(car,new THREE.BoxGeometry(.76,.1,.26),paint,0,.64,-.55,true,true);
+      addThreeMesh(car,new THREE.BoxGeometry(.86,.12,.12),alloy,0,.3,.72,false,false);
+      addThreeMesh(car,new THREE.BoxGeometry(.86,.12,.12),alloy,0,.3,-.72,false,false);
+      for(const side of [-1,1])for(const end of [-.48,.48]){
+        const wheel=addThreeMesh(car,new THREE.CylinderGeometry(.16,.16,.09,12),rubber,side*.42,.29,end,true,true);
+        wheel.rotation.z=Math.PI/2;
+        addThreeMesh(car,new THREE.CylinderGeometry(.075,.075,.095,10),alloy,side*.425,.29,end,false,false).rotation.z=Math.PI/2;
+      }
+      for(const side of [-1,1]){
+        addThreeMesh(car,new THREE.BoxGeometry(.13,.09,.045),headlamp,side*.25,.48,-.755,false,false);
+        addThreeMesh(car,new THREE.BoxGeometry(.13,.09,.045),tailLamp,side*.25,.48,.755,false,false);
+        addThreeMesh(car,new THREE.BoxGeometry(.12,.06,.12),carGlass,side*.46,.68,-.34,false,false);
+      }
+      addThreeMesh(car,new THREE.BoxGeometry(.12,.12,.08),paint,.48,.76,.18,false,false);
+      return car;
+    };
+    [[5.5,8.15,.02,0],[16.5,8.15,Math.PI,1],[5.5,15.85,Math.PI,2],[16.5,15.85,0,3]].forEach(v=>addParkedCar(v[0],v[1],v[2],v[3]));
+    // Traffic signal heads at major crossings.
+    const signalHousing=new THREE.MeshStandardMaterial({color:'#202a29',roughness:.78,metalness:.22});
+    const signalRed=new THREE.MeshStandardMaterial({color:'#a53a2e',emissive:'#8a1e16',emissiveIntensity:.6});
+    const signalAmber=new THREE.MeshStandardMaterial({color:'#c18a39',emissive:'#8d5a18',emissiveIntensity:.45});
+    const signalGreen=new THREE.MeshStandardMaterial({color:'#477e5b',emissive:'#245d39',emissiveIntensity:.45});
+    [[9.1,6.05],[14.9,6.95],[9.1,17.05],[14.9,18.0]].forEach(([x,z])=>{
+      addThreeMesh(threeRoot,new THREE.CylinderGeometry(.035,.05,2.65,8),poleSteel,x,1.325,z,true,true);
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(.22,.62,.18),signalHousing,x,2.42,z,false,false);
+      [signalRed,signalAmber,signalGreen].forEach((mat,i)=>addThreeMesh(threeRoot,new THREE.SphereGeometry(.055,8,6),mat,x,2.62-i*.19,z-.095,false,false));
+    });
     // Transit stop, wayfinding and street-level storefront details.
     const signBlue=new THREE.MeshStandardMaterial({color:'#315b68',roughness:.55,metalness:.18});
     const signWhite=new THREE.MeshStandardMaterial({color:'#e8e5d8',roughness:.7});
