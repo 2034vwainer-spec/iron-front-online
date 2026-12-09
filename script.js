@@ -1602,10 +1602,10 @@ function buildThreeWorld(){
   const roadMat=new THREE.MeshStandardMaterial({map:createThreeTexture('road'),roughness:.98});
   const axis=currentTheme.roadAxis;
   if(axis==='cross'||axis==='horizontal'){
-    const road=addThreeMesh(threeRoot,new THREE.PlaneGeometry(24,2.5),roadMat,12,.012,11.5,false,true);road.rotation.x=-Math.PI/2;
+    const road=addThreeMesh(threeRoot,new THREE.PlaneGeometry(24,mode==='STORY'?4.1:2.5),roadMat,12,.012,11.5,false,true);road.rotation.x=-Math.PI/2;
   }
   if(axis==='cross'){
-    const road=addThreeMesh(threeRoot,new THREE.PlaneGeometry(2.5,24),roadMat,11.5,.014,12,false,true);road.rotation.x=-Math.PI/2;
+    const road=addThreeMesh(threeRoot,new THREE.PlaneGeometry(mode==='STORY'?4.1:2.5,24),roadMat,11.5,.014,12,false,true);road.rotation.x=-Math.PI/2;
   }
   const lineMat=new THREE.MeshStandardMaterial({color:'#c7b887',roughness:1});
   if(axis!=='none'){
@@ -1897,6 +1897,50 @@ function buildThreeWorld(){
         }
       }
     }
+    // Transit stop, wayfinding and street-level storefront details.
+    const signBlue=new THREE.MeshStandardMaterial({color:'#315b68',roughness:.55,metalness:.18});
+    const signWhite=new THREE.MeshStandardMaterial({color:'#e8e5d8',roughness:.7});
+    const busGlass=new THREE.MeshStandardMaterial({color:'#8da7a5',transparent:true,opacity:.24,roughness:.18,metalness:.12,depthWrite:false});
+    const stop=new THREE.Group();stop.position.set(8.35,0,10.18);threeRoot.add(stop);
+    addThreeMesh(stop,new THREE.BoxGeometry(.055,2.15,.055),poleSteel,-.36,1.075,0,true,true);
+    addThreeMesh(stop,new THREE.BoxGeometry(.58,.72,.07),signBlue,-.36,1.85,0,false,false);
+    addThreeMesh(stop,new THREE.BoxGeometry(.42,.52,.018),signWhite,-.36,1.85,.045,false,false);
+    addThreeMesh(stop,new THREE.BoxGeometry(1.55,.07,.52),poleSteel,.5,1.55,0,true,true);
+    addThreeMesh(stop,new THREE.BoxGeometry(1.55,.055,.045),poleSteel,.5,.92,.23,false,false);
+    for(const x of [-.22,1.22]){
+      addThreeMesh(stop,new THREE.BoxGeometry(.045,.62,.045),poleSteel,x,1.2,0,true,true);
+      addThreeMesh(stop,new THREE.BoxGeometry(.045,1.2,.025),busGlass,x,.88,-.18,false,false);
+    }
+    addThreeMesh(stop,new THREE.BoxGeometry(1.35,.08,.36),threeMaterials.wood,.5,.48,.04,true,true);
+    for(const x of [.05,.95])addThreeMesh(stop,new THREE.BoxGeometry(.055,.45,.055),poleSteel,x,.24,.04,true,true);
+    // Direction signs on the boulevard corners.
+    [[9.2,9.55,1],[14.8,14.45,-1]].forEach(([x,z,dir])=>{
+      addThreeMesh(threeRoot,new THREE.CylinderGeometry(.035,.05,2.35,8),poleSteel,x,1.175,z,true,true);
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(.72,.2,.055),signBlue,x+dir*.27,2.08,z,false,false);
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(.08,.08,.065),signWhite,x+dir*.55,2.08,z,false,false);
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(.5,.035,.045),signWhite,x+dir*.25,1.92,z,false,false);
+    });
+    // Small street kiosks and utility cabinets are placed beside, not across, routes.
+    [[6.9,10.15],[17.1,13.85],[8.6,15.95],[15.4,8.05]].forEach(([x,z],i)=>{
+      if(wall(x,z))return;
+      const cabinet=new THREE.Group();cabinet.position.set(x,0,z);threeRoot.add(cabinet);
+      addThreeMesh(cabinet,new THREE.BoxGeometry(.48,.82,.34),i%2?threeMaterials.dark:signBlue,0,.41,0,true,true);
+      addThreeMesh(cabinet,new THREE.BoxGeometry(.32,.035,.018),signWhite,0,.61,.18,false,false);
+      addThreeMesh(cabinet,new THREE.BoxGeometry(.08,.08,.02),poleSteel,.15,.34,.18,false,false);
+      addThreeMesh(cabinet,new THREE.BoxGeometry(.52,.045,.38),poleSteel,0,.84,0,false,false);
+    });
+    // Drain channels and tactile paving make crossings and sidewalks more legible.
+    const tactile=new THREE.MeshStandardMaterial({color:'#b5a982',roughness:.95});
+    for(const [x,z,vertical] of [[9.25,10.35,false],[14.75,13.65,false],[10.35,9.25,true],[13.65,14.75,true]]){
+      const pad=addThreeMesh(threeRoot,new THREE.BoxGeometry(vertical?.72:.12,.018,vertical?.12:.72),tactile,x,.045,z,false,false);
+      for(let k=0;k<5;k++){
+        const bump=addThreeMesh(threeRoot,new THREE.SphereGeometry(.022,6,5),signWhite,x+(vertical?(k-2)*.13:0),.061,z+(vertical?0:(k-2)*.13),false,false);
+      }
+    }
+    // A low traffic refuge island at the intersection edge.
+    addThreeMesh(threeRoot,new THREE.BoxGeometry(.38,.11,1.35),curbMat,12,.07,9.15,false,true);
+    for(let k=0;k<3;k++)addThreeMesh(threeRoot,new THREE.BoxGeometry(.18,.015,.08),stripeMat,12,.135,8.7+k*.42,false,false);
+
     // A planted pocket park in the central square adds a readable landmark.
     const parkBed=addThreeMesh(threeRoot,new THREE.BoxGeometry(2.1,.09,1.25),new THREE.MeshStandardMaterial({color:'#53664a',roughness:1}),8.55,.05,15.35,false,true);
     for(const [x,z] of [[7.85,15.05],[8.55,15.05],[9.25,15.05],[8.2,15.75],[8.9,15.75]]){
