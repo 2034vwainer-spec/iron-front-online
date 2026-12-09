@@ -974,8 +974,9 @@ $('realStore').onclick=openRealStore;
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('selected',x===b));const sc=$('storyControls');if(sc)sc.classList.toggle('hidden',mode!=='STORY');if(mode==='STORY')refreshStoryPanel();say('SELECTED OPERATION: '+mode)});
 function waveSize(wave=level){
   if(mode==='DUEL'||mode==='5V5')return 0;
-  const base={ATTACK:5,ADVANCE:5,DEFENSE:6,SURVIVAL:8,STORY:5,'BATTLE ROYALE':12}[mode]||5;
-  return Math.min(22,base+Math.floor((Math.min(20,wave)-1)*1.45));
+  const base={ATTACK:5,ADVANCE:5,DEFENSE:6,SURVIVAL:8,STORY:6,'BATTLE ROYALE':12}[mode]||5;
+  const progression=mode==='STORY'?Math.floor((Math.min(60,wave)-1)*.42):Math.floor((Math.min(20,wave)-1)*1.45);
+  return Math.min(22,base+progression);
 }
 function spawn(n){
   enemies=[];enemyBolts=[];
@@ -994,8 +995,8 @@ function spawn(n){
     if(chosen.length>=n)break;
   }
   chosen.forEach((p,i)=>{
-    const pegasus=level===20&&i===0;
-    const boss=pegasus||(level>1&&(mode==='STORY'?level%4===0:level%3===0)&&i===0);
+    const pegasus=level===(mode==='STORY'?60:20)&&i===0;
+    const boss=pegasus||(level>1&&(mode==='STORY'?level%6===0:level%3===0)&&i===0);
     const difficultyScale=mode==='STORY'?(storyDifficulty==='EASY'?.78:storyDifficulty==='HARD'?1.35:1):1;
     const hpValue=Math.round((pegasus?1800:boss?260+level*38:55+level*12)*difficultyScale);
     enemies.push({x:p.x,y:p.y,hp:hpValue,max:hpValue,boss,pegasus,speed:pegasus?.38:boss?.48:Math.min(1.25,.65+level*.025),hit:0,nextShot:performance.now()+900+Math.random()*1100});
@@ -1003,8 +1004,8 @@ function spawn(n){
 }
 function beginNextWave(){
   if(waveBreakUntil||!playing||adPlaying)return;
-  if(mode!=='DUEL'&&mode!=='5V5'&&level>=20){if(mode==='STORY')saveStoryProgress(21);finishGameOver(mode==='STORY'?'PEGASUS DEFEATED — OPERATION IRON DAWN COMPLETE!':'PEGASUS DEFEATED — CAMPAIGN COMPLETE!');say(mode==='STORY'?'OPERATION IRON DAWN COMPLETE — ALL 20 MISSIONS CLEARED!':'CAMPAIGN COMPLETE — ALL 20 WAVES CLEARED!');return}
-  say(mode==='STORY'?'MISSION '+level+' COMPLETE — '+(level<20?storyBriefing(level+1):'FINAL OBJECTIVE COMPLETE'):mode==='DUEL'?'ROUND '+level+' WON — NEXT OPPONENT INCOMING':'WAVE '+level+' CLEARED');
+  if(mode!=='DUEL'&&mode!=='5V5'&&level>=(mode==='STORY'?60:20)){if(mode==='STORY')saveStoryProgress(61);finishGameOver(mode==='STORY'?'PEGASUS DEFEATED — OPERATION IRON DAWN COMPLETE!':'PEGASUS DEFEATED — CAMPAIGN COMPLETE!');say(mode==='STORY'?'OPERATION IRON DAWN COMPLETE — ALL 60 MISSIONS CLEARED!':'CAMPAIGN COMPLETE — ALL 20 WAVES CLEARED!');return}
+  say(mode==='STORY'?'MISSION '+level+' COMPLETE — '+(level<60?storyBriefing(level+1):'FINAL OBJECTIVE COMPLETE'):mode==='DUEL'?'ROUND '+level+' WON — NEXT OPPONENT INCOMING':'WAVE '+level+' CLEARED');
   if(mode!=='DUEL'&&mode!=='5V5'&&level%5===0){showWaveAd();hud();return;}
   waveBreakUntil=performance.now()+4500;hud();
 }
@@ -1044,21 +1045,67 @@ const storyMissions=[
 ['RED SECTOR','Secure the city square','Enemy units control the square. Clear the area for allied forces.'],
 ['FINAL APPROACH','Reach the enemy perimeter','The final enemy position is ahead. Push through the perimeter defenses.'],
 ['SIEGE BREAKER','Defeat the elite guard','An elite guard unit is protecting the final stronghold. Overcome the defense.'],
-['IRON DAWN','Stop the final assault','Face Pegasus and end the assault. Complete the operation.']
+['IRON DAWN','Stop the final assault','Face Pegasus and end the assault. Complete the operation.'],
+["ASHES AT DAWN","Secure the ruined district","Search the damaged streets and reopen the route for the rescue team."],
+["BROKEN CONVOY","Recover the field supplies","Locate scattered supply cases and hold the area until the convoy can move."],
+["SIGNAL HUNT","Find the hidden transmitter","Trace the intermittent signal through the abandoned service buildings."],
+["RIVER CROSSING","Secure the crossing point","Clear the approach and keep the crossing route open for allied units."],
+["SILENT DEPOT","Inspect the empty depot","Investigate the depot and identify the source of the missing equipment."],
+["NORTH WATCH","Reclaim the observation post","Reach the ridge post and secure the area before the next patrol arrives."],
+["FROSTLINE","Restore the weather station","Push through the snowbound station grounds and bring its systems back online."],
+["ECHOES IN ICE","Recover the squad recorder","Search the frozen outpost for the recorder and uncover the squad's last report."],
+["WHITE HORIZON","Hold the ridge","Defend the ridge position while the support team withdraws."],
+["GLACIER PASS","Break the blockade","Open the mountain pass and defeat the unit guarding the road."],
+["UNDERGROUND ROUTE","Map the service tunnels","Explore the underground access route and secure its exits."],
+["DARK FACTORY","Restore the power grid","Reach the control room and bring the industrial district's power back online."],
+["FURNACE DISTRICT","Secure the loading yard","Clear the loading yard so allied transports can enter the factory zone."],
+["STEEL SHADOW","Locate the missing engineer","Search the workshop complex and recover the engineer's data drive."],
+["NIGHT SHIFT","Protect the evacuation team","Keep the evacuation corridor clear until the team reaches safety."],
+["HARBOR LIGHTS","Reactivate the harbor beacon","Reach the beacon station and restore its navigation signal."],
+["TIDAL LOCK","Secure the floodgate","Take control of the floodgate controls and protect the service platform."],
+["CONTAINER MAZE","Find the command case","Search the container yard and recover the encrypted command case."],
+["LAST FERRY","Hold the pier","Protect the pier while the final transport prepares to depart."],
+["HARBOR MASTER","Defeat the harbor commander","Overcome the commander guarding the harbor control building."],
+["CITY OF GLASS","Enter the old quarter","Move through the damaged city blocks and secure the first intersection."],
+["MARKET DISTRICT","Reopen the civilian route","Clear the market district and reopen the marked safe corridor."],
+["SUBSTATION","Restore communications power","Secure the substation so the communications network can restart."],
+["ROOFTOP SIGNAL","Reach the relay roof","Find the rooftop relay and restore the long-range signal."],
+["UNDERPASS","Secure the transit tunnel","Clear the tunnel entrances and secure the route through the city."],
+["CIVIC CENTER","Retake the central square","Secure the square and establish a safe staging area."],
+["CLOCKTOWER","Recover the city map","Reach the clocktower archive and recover the missing operations map."],
+["NARROW STREETS","Break the street blockade","Open the narrow streets so allied support can advance."],
+["FINAL DISTRICT","Secure the outer district","Push through the outer district and locate the stronghold entrance."],
+["CITY COMMANDER","Defeat the district commander","Face the commander holding the city command post."],
+["OUTER PERIMETER","Survey the final defenses","Approach the perimeter and identify the safest route forward."],
+["SIGNAL BLACKOUT","Restore the uplink","Reach the uplink station and bring the network back online."],
+["WATCHER'S RIDGE","Secure the overlook","Take the overlook and mark the final stronghold's access points."],
+["SUPPLY CUT","Protect the last supply run","Keep the supply route open while the final equipment is delivered."],
+["BREACH POINT","Secure the entry zone","Clear the entry zone and prepare the allied advance."],
+["INNER WALL","Break the inner blockade","Overcome the stronghold's outer guard and reach the inner wall."],
+["COMMAND ARCHIVE","Recover the operation files","Find the archive and uncover Pegasus's final plan."],
+["POWER CORE","Disable the defense grid","Reach the power facility and shut down the stronghold's defense network."],
+["ELITE QUARTERS","Defeat the elite guard","Overcome the stronghold's elite unit and open the command route."],
+["IRON GATE","Secure the final approach","Hold the approach while allied forces prepare to enter."],
+["PEGASUS RISING","Confront Pegasus","Enter the command zone, defeat Pegasus, and bring Operation Iron Dawn to an end."]
 ];
 const storyChapters=[
-['CHAPTER I','THE FRONTIER','A missing squad and a silent outpost reveal the first trace of a coordinated invasion.'],
-['CHAPTER II','FROZEN FRONT','Across the northern pass, restore the relay and uncover who is directing the attacks.'],
-['CHAPTER III','SHADOW INDUSTRIES','The trail leads into the industrial zone. Break the blockade and protect the evacuation.'],
-['CHAPTER IV','THE LAST LINE','Allied forces regroup for one final push. Secure the city and reach the enemy perimeter.'],
-['CHAPTER V','IRON DAWN','The enemy stronghold is exposed. Face the elite guard and stop Pegasus.']
+["CHAPTER I","THE FRONTIER","A missing squad and a silent outpost reveal the first trace of a coordinated invasion."],
+["CHAPTER II","FROZEN FRONT","Across the northern pass, restore the relay and uncover who is directing the attacks."],
+["CHAPTER III","SHADOW INDUSTRIES","The trail leads into the industrial zone. Break the blockade and protect the evacuation."],
+["CHAPTER IV","THE HARBOR","Recover the missing cargo and secure the evacuation route through the harbor."],
+["CHAPTER V","CITY OF ASH","Retake the city districts and reconnect the communications network."],
+["CHAPTER VI","THE LAST LINE","Allied forces regroup for a final push through the outer defenses."],
+["CHAPTER VII","BLACKOUT PROTOCOL","Restore the uplink and uncover the stronghold's hidden defense system."],
+["CHAPTER VIII","THE STRONGHOLD","Break through the inner perimeter and recover the command archive."],
+["CHAPTER IX","IRON SIEGE","Disable the defense grid and defeat the elite guard protecting Pegasus."],
+["CHAPTER X","IRON DAWN","Enter the command zone and end the operation in the final confrontation."]
 ];
-function storyChapter(n){return storyChapters[Math.min(4,Math.floor((n-1)/4))]}
-function storyBriefing(n){const m=storyMissions[Math.max(0,Math.min(19,n-1))],ch=storyChapter(n);return ch[0]+' / '+ch[1]+' — MISSION '+String(n).padStart(2,'0')+'/20: '+m[0]+'. OBJECTIVE: '+m[1]+'. '+m[2]+' DIFFICULTY: '+storyDifficulty+'.'}
-function refreshStoryPanel(){const p=$('storyProgress'),b=$('storyContinue'),d=$('storyDifficulty'),title=$('storyMissionTitle'),chapter=$('storyChapterTitle'),desc=$('storyMissionBrief'),bar=$('storyProgressBar'),count=$('storyMissionCount');let saved=1;try{saved=Number(localStorage.getItem('ironfront-story-progress')||1)}catch(e){}saved=Number.isFinite(saved)?Math.max(1,Math.min(21,saved)):1;const next=saved>20?1:saved,m=storyMissions[next-1],ch=storyChapter(next),done=Math.min(20,saved-1);if(p)p.textContent=done+' / 20 MISSIONS COMPLETED'+(saved>20?' · CAMPAIGN COMPLETE':'');if(b){b.disabled=false;b.textContent=saved>20?'REPLAY CAMPAIGN FROM MISSION 01 →':saved===1?'START CAMPAIGN · MISSION 01 →':'CONTINUE · MISSION '+String(saved).padStart(2,'0')+' →';}if(d)d.value=storyDifficulty;if(title)title.textContent=m[0];if(chapter)chapter.textContent=ch[0]+' · '+ch[1];if(desc)desc.textContent=m[1]+' — '+m[2];if(bar)bar.style.width=(done/20*100)+'%';if(count)count.textContent='MISSION '+String(next).padStart(2,'0')+' / 20';}
+function storyChapter(n){return storyChapters[Math.min(4,Math.floor((n-1)/6))]}
+function storyBriefing(n){const m=storyMissions[Math.max(0,Math.min(19,n-1))],ch=storyChapter(n);return ch[0]+' / '+ch[1]+' — MISSION '+String(n).padStart(2,'0')+'/60: '+m[0]+'. OBJECTIVE: '+m[1]+'. '+m[2]+' DIFFICULTY: '+storyDifficulty+'.'}
+function refreshStoryPanel(){const p=$('storyProgress'),b=$('storyContinue'),d=$('storyDifficulty'),title=$('storyMissionTitle'),chapter=$('storyChapterTitle'),desc=$('storyMissionBrief'),bar=$('storyProgressBar'),count=$('storyMissionCount');let saved=1;try{saved=Number(localStorage.getItem('ironfront-story-progress')||1)}catch(e){}saved=Number.isFinite(saved)?Math.max(1,Math.min(61,saved)):1;const next=saved>60?1:saved,m=storyMissions[next-1],ch=storyChapter(next),done=Math.min(60,saved-1);if(p)p.textContent=done+' / 60 MISSIONS COMPLETED'+(saved>60?' · CAMPAIGN COMPLETE':'');if(b){b.disabled=false;b.textContent=saved>60?'REPLAY CAMPAIGN FROM MISSION 01 →':saved===1?'START CAMPAIGN · MISSION 01 →':'CONTINUE · MISSION '+String(saved).padStart(2,'0')+' →';}if(d)d.value=storyDifficulty;if(title)title.textContent=m[0];if(chapter)chapter.textContent=ch[0]+' · '+ch[1];if(desc)desc.textContent=m[1]+' — '+m[2];if(bar)bar.style.width=(done/60*100)+'%';if(count)count.textContent='MISSION '+String(next).padStart(2,'0')+' / 60';}
 function saveStoryProgress(next){if(mode!=='STORY')return;try{localStorage.setItem('ironfront-story-progress',String(next))}catch(e){}refreshStoryPanel();}
 $('storyDifficulty')?.addEventListener('change',e=>{storyDifficulty=e.target.value;try{localStorage.setItem('ironfront-story-difficulty',storyDifficulty)}catch(err){}refreshStoryPanel();});
-$('storyContinue')?.addEventListener('click',()=>{let saved=1;try{saved=Number(localStorage.getItem('ironfront-story-progress')||1)}catch(e){}storyResumeLevel=Number.isFinite(saved)&&saved>1&&saved<=20?saved:1;start();});
+$('storyContinue')?.addEventListener('click',()=>{let saved=1;try{saved=Number(localStorage.getItem('ironfront-story-progress')||1)}catch(e){}storyResumeLevel=Number.isFinite(saved)&&saved>1&&saved<=60?saved:1;start();});
 refreshStoryPanel();
 function launch(){bus=false;playing=true;paused=false;show('game');$('modeLabel').textContent=(mode==='DUEL'?'1V1 DUEL':mode==='5V5'?'5V5 ONLINE':mode==='STORY'?'STORY MODE':mode)+' / '+currentTheme.label;last=performance.now();hud();say(mode==='STORY'?storyBriefing(level):mode==='DUEL'?'1V1 DUEL — DEFEAT THE OPPONENT':mode==='5V5'?'5V5 ONLINE — BLUE VS RED':'MISSION LIVE — ELIMINATE HOSTILES');requestAnimationFrame(loop)}
 function createBattleLoot(){
