@@ -145,15 +145,25 @@
     <button type="button" class="mode battle" data-mode="BATTLE ROYALE"><b>07</b><span>BATTLE ROYALE</span><small>Hardest operation</small></button>
   </div>
 
-  <section id="storyControls" class="hidden" style="margin:18px 0;padding:16px;border:1px solid #65736b;border-radius:8px;background:rgba(18,27,25,.82)">
-    <h3 style="margin-top:0">OPERATION IRON DAWN · CAMPAIGN</h3>
-    <p id="storyProgress" class="muted">0 / 20 MISSIONS COMPLETED</p>
-    <label for="storyDifficulty">DIFFICULTY</label>
-    <select id="storyDifficulty" style="display:block;width:100%;max-width:320px;margin:8px 0 12px;padding:10px;background:#18221f;color:#fff;border:1px solid #87958c;border-radius:5px">
-      <option value="EASY">EASY · Training operation</option><option value="NORMAL" selected>NORMAL · Standard operation</option><option value="HARD">HARD · Veteran operation</option>
-    </select>
-    <button id="storyContinue" type="button" class="primary">CONTINUE CAMPAIGN →</button>
-    <p class="muted" style="margin-bottom:0">20 missions · 5 chapters · progress saved on this device</p>
+  <section id="storyControls" class="hidden story-campaign" style="margin:18px 0;padding:20px;border:1px solid #65736b;border-radius:10px;background:linear-gradient(135deg,rgba(23,37,35,.98),rgba(9,16,19,.98));box-shadow:0 18px 45px rgba(0,0,0,.25)">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+      <p class="eyebrow" style="margin:0">SINGLE PLAYER CAMPAIGN · OPERATION IRON DAWN</p>
+      <span id="storyMissionCount" style="font:700 12px monospace;color:#e5b34c">MISSION 01 / 20</span>
+    </div>
+    <h3 id="storyChapterTitle" style="margin:14px 0 5px;color:#e5b34c">CHAPTER I · THE FRONTIER</h3>
+    <h2 id="storyMissionTitle" style="margin:0 0 8px;font-size:clamp(22px,4vw,32px)">FRONTIER LANDING</h2>
+    <p id="storyMissionBrief" class="muted" style="max-width:760px;line-height:1.65;margin:0 0 16px">Secure the landing zone and find the missing squad.</p>
+    <div style="height:8px;background:#263330;border-radius:99px;overflow:hidden"><div id="storyProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#a97927,#f0c45f);transition:width .25s"></div></div>
+    <p id="storyProgress" class="muted" style="font:12px monospace;margin:8px 0 16px">0 / 20 MISSIONS COMPLETED</p>
+    <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+      <label for="storyDifficulty" style="min-width:220px;flex:1">DIFFICULTY
+        <select id="storyDifficulty" style="display:block;width:100%;margin-top:7px;padding:11px;background:#18221f;color:#fff;border:1px solid #87958c;border-radius:5px">
+          <option value="EASY">EASY · Recruit</option><option value="NORMAL" selected>NORMAL · Veteran</option><option value="HARD">HARD · Elite</option>
+        </select>
+      </label>
+      <button id="storyContinue" type="button" class="primary">START CAMPAIGN · MISSION 01 →</button>
+    </div>
+    <p class="muted" style="margin:14px 0 0;font-size:12px">5 chapters · 20 missions · boss encounters · progress saved on this device</p>
   </section>
   <div class="actions">
     <button id="accountButton">PLAYER ACCOUNT</button>
