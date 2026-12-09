@@ -1325,8 +1325,8 @@ function initThreeRenderer(){
     threeWrapper.appendChild(canvas);
     threeScene=new T.Scene();
     threeCamera=new T.PerspectiveCamera(76,900/520,.08,160);
-    threeScene.add(new T.HemisphereLight('#dce8e4','#343b32',1.55));
-    const sun=new T.DirectionalLight('#fff0d2',2.1);
+    threeScene.add(new T.HemisphereLight('#e5eee9','#343b32',1.75));
+    const sun=new T.DirectionalLight('#fff0d2',2.35);
     sun.position.set(-9,16,8);sun.castShadow=true;
     sun.shadow.mapSize.set(1024,1024);
     sun.shadow.camera.left=-18;sun.shadow.camera.right=18;
@@ -1677,6 +1677,91 @@ function buildThreeWorld(){
         addThreeMesh(building,new THREE.BoxGeometry(Math.min(1.5,w*.55),.22,.07),sign,0,.55,d/2+.045,false,false);
       }
     });
+    // Architectural pass: entrances, balconies, awnings, fire escapes and rooftop services.
+    const doorMat=new THREE.MeshStandardMaterial({color:'#292f2c',roughness:.78});
+    const awningMats=['#6d493b','#536a68','#9a8054'].map(color=>new THREE.MeshStandardMaterial({color,roughness:.86}));
+    blocks.forEach((b,index)=>{
+      const w=Math.max(.92,b.w-.06),d=Math.max(.92,b.d-.06),cx=b.x+b.w/2,cz=b.z+b.d/2;
+      const seed=(b.x*97+b.z*53+index*31)>>>0;
+      const rand=n=>{const v=Math.sin(seed+n*78.233)*43758.5453;return v-Math.floor(v)};
+      const frontZ=cz+d/2+.055,frontX=cx-w/2-.055;
+      // Ground-floor shopfronts with a recessed door and broad display glazing.
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(Math.min(1.05,w*.42),.78,.075),doorMat,cx,.43,frontZ,false,false);
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(Math.min(1.25,w*.5),.82,.045),glass,cx+(rand(1)-.5)*.2,.46,frontZ+.045,false,false);
+      if(w>1.7){
+        const awning=addThreeMesh(threeRoot,new THREE.BoxGeometry(Math.min(1.55,w*.7),.12,.62),awningMats[index%awningMats.length],cx,.98,frontZ+.28,false,false);
+        awning.rotation.x=-.08;
+      }
+      // External air-conditioning units and small service pipes.
+      for(let unit=0;unit<Math.min(3,Math.max(1,Math.floor(w/1.25)));unit++){
+        const ux=cx-w*.34+unit*w*.34;
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(.24,.2,.19),darkTrim,ux,1.45,frontZ+.08,false,false);
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(.14,.035,.018),trim,ux,1.45,frontZ+.18,false,false);
+      }
+      // Narrow balconies on selected upper floors.
+      if(index%3!==1&&w>1.25){
+        const floorY=2.05+rand(2)*1.05;
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(Math.min(1.05,w*.62),.07,.38),darkTrim,cx,floorY,frontZ+.16,false,true);
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(Math.min(1.05,w*.62),.055,.045),trim,cx,floorY+.34,frontZ+.34,false,false);
+        for(let rail=0;rail<5;rail++)addThreeMesh(threeRoot,new THREE.BoxGeometry(.025,.32,.025),trim,cx-Math.min(1.05,w*.62)/2+.08+rail*.2,floorY+.17,frontZ+.34,false,false);
+      }
+      // Side-wall fire escape ladder and landings.
+      if(index%4===0&&d>1.5){
+        const sideX=cx+w/2+.07;
+        for(let floor=1;floor<=3;floor++){
+          const fy=floor*1.05;
+          addThreeMesh(threeRoot,new THREE.BoxGeometry(.42,.055,.62),darkTrim,sideX,fy,cz,false,false);
+          addThreeMesh(threeRoot,new THREE.BoxGeometry(.035,.55,.035),trim,sideX-.18,fy+.27,cz+.25,false,false);
+          addThreeMesh(threeRoot,new THREE.BoxGeometry(.035,.55,.035),trim,sideX+.18,fy+.27,cz+.25,false,false);
+        }
+      }
+      // Roof water tank, antenna and exhaust stacks.
+      if(index%2===0){
+        addThreeMesh(threeRoot,new THREE.CylinderGeometry(.22,.24,.48,12),darkTrim,cx+w*.22,height+.48,cz-d*.2,true,true);
+        addThreeMesh(threeRoot,new THREE.CylinderGeometry(.012,.012,.9,6),trim,cx-w*.22,height+.55,cz+d*.18,false,false);
+      }
+    });
+
+    // A more complete street layer: lamps, traffic signals, bins, benches and planted trees.
+    const poleMat=new THREE.MeshStandardMaterial({color:'#303b39',metalness:.62,roughness:.52});
+    const warmLamp=new THREE.MeshStandardMaterial({color:'#f4d9a2',emissive:'#d69b4b',emissiveIntensity:1.15,roughness:.35});
+    const streetFurniture=[
+      [8.95,9.55,'lamp'],[15.05,9.55,'lamp'],[8.95,14.45,'lamp'],[15.05,14.45,'lamp'],
+      [5.4,10.1,'bin'],[18.5,13.8,'bin'],[6.8,14.1,'bench'],[17.2,9.8,'bench'],
+      [9.25,8.5,'tree'],[14.7,15.5,'tree'],[4.8,15.1,'tree'],[19.2,8.4,'tree']
+    ];
+    streetFurniture.forEach(([x,z,type],i)=>{
+      if(type==='lamp'){
+        addThreeMesh(threeRoot,new THREE.CylinderGeometry(.035,.055,4.2,8),poleMat,x,2.1,z,true,true);
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(.72,.07,.09),poleMat,x+.28,4.12,z,false,false);
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(.28,.12,.2),warmLamp,x+.58,4.04,z,false,false);
+        const glow=new THREE.PointLight('#f3d7a1',.42,5);glow.position.set(x+.58,3.92,z);threeRoot.add(glow);
+      }else if(type==='bin'){
+        addThreeMesh(threeRoot,new THREE.CylinderGeometry(.16,.19,.55,12),threeMaterials.dark,x,.28,z,true,true);
+        addThreeMesh(threeRoot,new THREE.CylinderGeometry(.2,.2,.045,12),poleMat,x,.57,z,false,false);
+      }else if(type==='bench'){
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(.9,.09,.28),threeMaterials.wood,x,.48,z,true,true);
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(.9,.38,.07),threeMaterials.wood,x,.7,z-.12,true,true);
+        for(const dx of [-.32,.32])addThreeMesh(threeRoot,new THREE.BoxGeometry(.06,.46,.06),poleMat,x+dx,.25,z,true,true);
+      }else{
+        addThreeMesh(threeRoot,new THREE.CylinderGeometry(.08,.13,1.25,8),threeMaterials.wood,x,.62,z);
+        for(let k=0;k<4;k++){
+          const crown=addThreeMesh(threeRoot,new THREE.IcosahedronGeometry(.38+(k%2)*.08,1),threeMaterials.leaf,x+(k%2-.5)*.24,1.55+(k===3?.18:0),z+(k<2?.16:-.16));
+          crown.scale.set(1,1.35,1);
+        }
+        addThreeMesh(threeRoot,new THREE.CylinderGeometry(.42,.48,.08,12),threeMaterials.dark,x,.07,z,false,true);
+      }
+    });
+    // Traffic-light heads at the main intersection.
+    [[9.35,10.05],[14.55,13.95]].forEach(([x,z])=>{
+      addThreeMesh(threeRoot,new THREE.CylinderGeometry(.035,.05,3.25,8),poleMat,x,1.62,z);
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(.2,.62,.18),threeMaterials.dark,x,3.12,z,false,false);
+      ['#d74d42','#d8b34c','#5b9a68'].forEach((color,i)=>{
+        const signal=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:i===2?.5:.12});
+        addThreeMesh(threeRoot,new THREE.SphereGeometry(.055,10,8),signal,x,3.32-i*.2,z+.1,false,false);
+      });
+    });
+
     // Pavement strips, kerbs, crosswalks and street furniture define the boulevard.
     const curbMat=new THREE.MeshStandardMaterial({color:'#aaa99c',roughness:.95});
     const sidewalkMat=new THREE.MeshStandardMaterial({color:'#777b73',roughness:.98});
