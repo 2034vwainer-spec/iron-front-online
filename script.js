@@ -1706,6 +1706,44 @@ function renderThreeScene(now){
   return true;
 }
 
+function drawRealismPass(now,horizon){
+  // Subtle environmental depth: airborne dust, low ground haze and directional light.
+  const desert=mode==='ADVANCE',forest=mode==='SURVIVAL';
+  ctx.save();
+  ctx.globalCompositeOperation='screen';
+  const lightX=forest?155:desert?730:610;
+  const beam=ctx.createLinearGradient(lightX-170,0,lightX+210,horizon+80);
+  beam.addColorStop(0,'rgba(255,238,198,0)');
+  beam.addColorStop(.48,desert?'rgba(255,220,165,.035)':'rgba(225,235,211,.025)');
+  beam.addColorStop(1,'rgba(255,238,198,0)');
+  ctx.fillStyle=beam;
+  ctx.beginPath();ctx.moveTo(lightX-170,0);ctx.lineTo(lightX+210,0);ctx.lineTo(lightX+90,horizon+30);ctx.lineTo(lightX-65,horizon+30);ctx.closePath();ctx.fill();
+  ctx.globalCompositeOperation='source-over';
+
+  const haze=ctx.createLinearGradient(0,horizon-8,0,Math.min(520,horizon+105));
+  haze.addColorStop(0,'rgba(202,211,190,0)');
+  haze.addColorStop(.32,forest?'rgba(179,202,169,.045)':desert?'rgba(224,202,162,.075)':'rgba(191,207,194,.055)');
+  haze.addColorStop(1,'rgba(130,150,132,0)');
+  ctx.fillStyle=haze;ctx.fillRect(0,horizon-8,900,112);
+
+  // Fine airborne particles move slowly and stay low-contrast so targets remain clear.
+  for(let i=0;i<42;i++){
+    const seed=i*73.17+11;
+    const speed=.006+(i%6)*.002;
+    const x=(seed*19+now*speed)%930-15;
+    const y=horizon+18+((seed*31)%230)+Math.sin(now*.0007+seed)*3;
+    const depthFade=Math.max(.12,1-(y-horizon)/330);
+    const alpha=(.025+(i%4)*.009)*depthFade;
+    ctx.fillStyle=desert?'rgba(229,205,161,'+alpha+')':forest?'rgba(196,219,177,'+alpha+')':'rgba(218,226,211,'+alpha+')';
+    ctx.beginPath();ctx.ellipse(x,y,1+(i%3)*.45,.65,0,0,Math.PI*2);ctx.fill();
+  }
+
+  // Restrained color grade unifies sky, ground and distant structures.
+  ctx.fillStyle=desert?'rgba(153,112,67,.025)':forest?'rgba(49,88,58,.022)':'rgba(49,69,61,.022)';
+  ctx.fillRect(0,0,900,520);
+  ctx.restore();
+}
+
 function drawFieldFinish(now,horizon){
   ctx.save();
   const lower=ctx.createLinearGradient(0,horizon+20,0,520);
@@ -2520,6 +2558,7 @@ function render(){
   ctx.fillStyle=vignette;ctx.fillRect(0,0,900,520);
   drawFieldFinish(now,horizon);
   drawPhotographicFinish(now,horizon);
+  drawRealismPass(now,horizon);
   // Minimap: player position plus live enemy positions
   const mm=150,mx=900-mm-18,my=18,cell=mm/map[0].length;
   ctx.save();ctx.fillStyle='#08110ed9';ctx.fillRect(mx-7,my-7,mm+14,mm+14);
