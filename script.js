@@ -1292,8 +1292,55 @@ let threeEnemyModels=new Map(),threePlayerModels=new Map(),threeBoltModels=new M
 let threeMaterials=null,threeViewModel=null;
 
 function initThreeRenderer(){
-  // Keep the stable 2D renderer active until the 3D viewport is fully tested.
-  return false;
+  // Only Story uses the new 3D renderer; all existing modes retain their stable view.
+  if(mode!=='STORY'){
+    if(threeRenderer){disableThreeRenderer();threeInitAttempted=false;}
+    return false;
+  }
+  if(threeRenderer)return true;
+  if(threeInitAttempted)return false;
+  if(!window.THREE||!canvas||!canvas.parentNode)return false;
+  threeInitAttempted=true;
+  try{
+    const T=window.THREE;
+    const parent=canvas.parentNode;
+    threeWrapper=document.createElement('div');
+    threeWrapper.id='story3dViewport';
+    threeWrapper.style.cssText='position:relative;width:100%;height:auto;aspect-ratio:900/520;overflow:hidden;background:#263238;touch-action:none;';
+    parent.insertBefore(threeWrapper,canvas);
+    threeRenderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
+    threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));
+    threeRenderer.setSize(Math.max(320,canvas.clientWidth||900),Math.max(180,canvas.clientHeight||520),false);
+    threeRenderer.shadowMap.enabled=true;
+    threeRenderer.shadowMap.type=T.PCFSoftShadowMap;
+    threeRenderer.outputColorSpace=T.SRGBColorSpace;
+    threeRenderer.toneMapping=T.ACESFilmicToneMapping;
+    threeRenderer.toneMappingExposure=1.08;
+    threeWrapper.appendChild(threeRenderer.domElement);
+    threeRenderer.domElement.style.cssText='display:block;width:100%;height:100%;';
+    threeHudCanvas=canvas;
+    threeHudCtx=canvas.getContext('2d');
+    canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;';
+    canvas.classList.add('three-input-surface');
+    threeScene=new T.Scene();
+    threeCamera=new T.PerspectiveCamera(72,900/520,.08,120);
+    threeScene.add(new T.HemisphereLight('#dce8e4','#343b32',1.55));
+    const sun=new T.DirectionalLight('#fff0d2',2.1);
+    sun.position.set(-9,16,8);sun.castShadow=true;
+    sun.shadow.mapSize.set(1024,1024);
+    sun.shadow.camera.left=-18;sun.shadow.camera.right=18;
+    sun.shadow.camera.top=18;sun.shadow.camera.bottom=-18;
+    threeScene.add(sun);
+    threeMaterials=createThreeMaterials();
+    createThreeViewModel();
+    resizeThreeRenderer();
+    window.addEventListener('resize',resizeThreeRenderer,{passive:true});
+    return true;
+  }catch(error){
+    disableThreeRenderer(error);
+    threeInitAttempted=true;
+    return false;
+  }
 }
 function resizeThreeRenderer(){
   if(!threeRenderer||!threeWrapper)return;
@@ -1529,8 +1576,8 @@ function buildThreeWorld(){
   threeRoot=new THREE.Group();threeScene.add(threeRoot);
   threeEnemyModels.clear();threePlayerModels.clear();threeBoltModels.clear();
 
-  const skyColors={ATTACK:'#718b91',ADVANCE:'#c5ad87',DEFENSE:'#71847f',SURVIVAL:'#668174','BATTLE ROYALE':'#83939a'};
-  const fogColors={ATTACK:'#9fa99d',ADVANCE:'#cdb78e',DEFENSE:'#8d9d8c',SURVIVAL:'#8da28a','BATTLE ROYALE':'#b2b3a3'};
+  const skyColors={ATTACK:'#718b91',ADVANCE:'#c5ad87',DEFENSE:'#71847f',SURVIVAL:'#668174','BATTLE ROYALE':'#83939a',STORY:'#82969d'};
+  const fogColors={ATTACK:'#9fa99d',ADVANCE:'#cdb78e',DEFENSE:'#8d9d8c',SURVIVAL:'#8da28a','BATTLE ROYALE':'#b2b3a3',STORY:'#b7c1bd'};
   const key=mode==='DUEL'||mode==='5V5'?'ATTACK':mode;
   const sky=skyColors[key]||skyColors.ATTACK, fog=fogColors[key]||fogColors.ATTACK;
   threeScene.background=new THREE.Color(sky);
