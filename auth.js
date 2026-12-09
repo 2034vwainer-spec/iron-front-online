@@ -546,27 +546,8 @@
     setBusy(true);
     setStatus('VERIFYING ACCOUNT…', false);
     try {
-      if (!client) {
-        const account = readLocalAccounts().find(item => item.email === email);
-        if (!account) {
-          setStatus('ACCOUNT NOT FOUND ON THIS DEVICE. CREATE AN ACCOUNT FIRST.', true);
-          return;
-        }
-        if (localAccountIsBanned(account)) {
-          setStatus('THIS ACCOUNT HAS BEEN BANNED ON THIS DEVICE.', true);
-          return;
-        }
-        const checked = await hashLocalPassword(password, account.salt);
-        if (checked.hash !== account.hash) {
-          setStatus('EMAIL OR PASSWORD NOT RECOGNIZED.', true);
-          return;
-        }
-        localStorage.setItem(LOCAL_SESSION_KEY, email);
-        setAuthenticatedUser(localAccountUser(account));
-        $('authLoginForm').reset();
-        return;
-      }
-
+      if (!client) throw new Error('ONLINE ACCOUNT SERVICE IS REQUIRED. OFFLINE LOGIN IS DISABLED.');
+      await inviteRequest('reserve', email, $('loginInviteCode').value.trim());
       const result = await client.auth.signInWithPassword({ email, password });
       if (result.error) throw result.error;
       if (!result.data || !result.data.session || !result.data.user) {
@@ -624,6 +605,9 @@
           setStatus(niceError(migrationError), true);
           return;
         }
+      }
+      if (!/email not confirmed/i.test(rawError)) {
+        await inviteRequest('release', email, '').catch(() => {});
       }
       setStatus(niceError(error), true);
     } finally {
@@ -889,7 +873,7 @@
         void gateVerifiedSession(session);
       }
     });
-    client.auth.getSession().then(({ data, error }) => {
+    client.auth.getSession().then(async ({ data, error }) => {
       if (passwordRecoveryFlow) return;
       if (error) {
         setStatus('COULD NOT RESTORE YOUR ACCOUNT SESSION. SIGN IN AGAIN.', true);
