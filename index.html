@@ -142,6 +142,16 @@
     <button type="button" class="mode battle" data-mode="BATTLE ROYALE"><b>07</b><span>BATTLE ROYALE</span><small>Hardest operation</small></button>
   </div>
 
+  <section id="storyControls" class="hidden" style="margin:18px 0;padding:16px;border:1px solid #65736b;border-radius:8px;background:rgba(18,27,25,.82)">
+    <h3 style="margin-top:0">OPERATION IRON DAWN · CAMPAIGN</h3>
+    <p id="storyProgress" class="muted">0 / 20 MISSIONS COMPLETED</p>
+    <label for="storyDifficulty">DIFFICULTY</label>
+    <select id="storyDifficulty" style="display:block;width:100%;max-width:320px;margin:8px 0 12px;padding:10px;background:#18221f;color:#fff;border:1px solid #87958c;border-radius:5px">
+      <option value="EASY">EASY · Training operation</option><option value="NORMAL" selected>NORMAL · Standard operation</option><option value="HARD">HARD · Veteran operation</option>
+    </select>
+    <button id="storyContinue" type="button" class="primary">CONTINUE CAMPAIGN →</button>
+    <p class="muted" style="margin-bottom:0">20 missions · 5 chapters · progress saved on this device</p>
+  </section>
   <div class="actions">
     <button id="accountButton">PLAYER ACCOUNT</button>
     <button id="adminButton" class="admin-launch" type="button" onclick="window.ironFrontOpenAdmin && window.ironFrontOpenAdmin()">ADMIN</button>
