@@ -374,6 +374,52 @@
     node.classList.toggle('error', !!isError);
   }
 
+  async function inviteRequest(action, email, code, accessToken) {
+    const response = await fetch(config.url.replace(/\/$/, '') + '/functions/v1/iron-front-invites', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': config.publishableKey,
+        ...(accessToken ? { 'Authorization': 'Bearer ' + accessToken } : {})
+      },
+      body: JSON.stringify({ action, email, code: code || '' })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) {
+      const messages = {
+        ACCESS_CODE_REQUIRED: 'ENTER ONE OF THE 3,000 ACCESS CODES.',
+        INVALID_OR_USED_CODE: 'THIS ACCESS CODE IS INVALID OR HAS ALREADY BEEN USED.',
+        EMAIL_NOT_CONFIRMED: 'CONFIRM YOUR EMAIL BEFORE ENTERING THE GAME.',
+        ACCESS_CODE_RESERVATION_MISSING: 'YOUR ACCESS CODE RESERVATION EXPIRED. ENTER THE CODE AGAIN.'
+      };
+      throw new Error(messages[data.error] || data.error || 'ACCESS CODE CHECK FAILED.');
+    }
+    return data;
+  }
+
+  async function gateVerifiedSession(session) {
+    if (!session || !session.user) return false;
+    const email = String(session.user.email || '').trim().toLowerCase();
+    if (!session.user.email_confirmed_at) {
+      setAuthenticatedUser(null);
+      switchForm('login');
+      $('loginEmail').value = email;
+      setStatus('CHECK YOUR EMAIL AND CONFIRM YOUR ACCOUNT BEFORE PLAYING.', true);
+      return false;
+    }
+    try {
+      await inviteRequest('finalize', email, '', session.access_token);
+      setAuthenticatedUser(session.user);
+      return true;
+    } catch (error) {
+      setAuthenticatedUser(null);
+      switchForm('login');
+      $('loginEmail').value = email;
+      setStatus(error.message || 'ENTER A VALID ACCESS CODE TO UNLOCK THE GAME.', true);
+      return false;
+    }
+  }
+
   function setBusy(value) {
     busy = value;
     ['loginSubmit', 'signupSubmit'].forEach((id) => {
@@ -527,8 +573,8 @@
         setStatus('SIGN IN DID NOT RETURN A VALID SESSION. TRY AGAIN.', true);
         return;
       }
-      setAuthenticatedUser(result.data.user);
-      $('authLoginForm').reset();
+      const accepted = await gateVerifiedSession(result.data.session);
+      if (accepted) $('authLoginForm').reset();
     } catch (error) {
       // Older builds kept email/password accounts only in this browser. When the
       // central Auth account does not exist yet, verify the entered password
@@ -565,8 +611,8 @@
             return;
           }
           if (migrated.data && migrated.data.session && migrated.data.user) {
-            setAuthenticatedUser(migrated.data.user);
-            $('authLoginForm').reset();
+            const accepted = await gateVerifiedSession(migrated.data.session);
+            if (accepted) $('authLoginForm').reset();
             setStatus('OLD LOCAL ACCOUNT MIGRATED TO THE CENTRAL ACCOUNT SYSTEM.', false);
           } else {
             switchForm('login');
@@ -617,34 +663,8 @@
     setBusy(true);
     setStatus('CREATING ACCOUNT…', false);
     try {
-      if (!client) {
-        const accounts = readLocalAccounts();
-        if (accounts.some(item => item.email === email)) {
-          setStatus('THIS EMAIL ALREADY HAS AN ACCOUNT ON THIS DEVICE. SIGN IN INSTEAD.', true);
-          switchForm('login');
-          $('loginEmail').value = email;
-          return;
-        }
-        const passwordData = await hashLocalPassword(password);
-        const account = {
-          id: window.crypto && window.crypto.randomUUID
-            ? window.crypto.randomUUID()
-            : Date.now().toString(36) + Math.random().toString(36).slice(2),
-          name,
-          email,
-          createdAt: new Date().toISOString(),
-          salt: passwordData.salt,
-          hash: passwordData.hash
-        };
-        accounts.push(account);
-        writeLocalAccounts(accounts);
-        localStorage.setItem(LOCAL_SESSION_KEY, email);
-        $('authSignupForm').reset();
-        setAuthenticatedUser(localAccountUser(account));
-        setStatus('ACCOUNT CREATED. YOU CAN SIGN IN ON THIS DEVICE WITH YOUR EMAIL AND PASSWORD.', false);
-        return;
-      }
-
+      if (!client) throw new Error('ONLINE ACCOUNT SERVICE IS REQUIRED. OFFLINE REGISTRATION IS DISABLED.');
+      await inviteRequest('reserve', email, $('signupInviteCode').value.trim());
       const result = await client.auth.signUp({
         email,
         password,
@@ -657,13 +677,14 @@
 
       $('authSignupForm').reset();
       if (result.data && result.data.session && result.data.user) {
-        setAuthenticatedUser(result.data.user);
+        await gateVerifiedSession(result.data.session);
       } else {
         switchForm('login');
         $('loginEmail').value = email;
-        setStatus('ACCOUNT CREATED. CHECK YOUR EMAIL AND CONFIRM IT BEFORE SIGNING IN.', false);
+        setStatus('ACCOUNT CREATED. CHECK YOUR EMAIL, CONFIRM THE LINK, THEN SIGN IN WITH YOUR ACCESS CODE.', false);
       }
     } catch (error) {
+      await inviteRequest('release', email, '').catch(() => {});
       setStatus(niceError(error), true);
     } finally {
       setBusy(false);
@@ -709,8 +730,8 @@
       const result = await client.auth.updateUser({ password });
       if (result.error) throw result.error;
       $('authUpdatePasswordForm').reset();
-      setAuthenticatedUser(result.data.user);
-      setStatus('PASSWORD UPDATED. YOU ARE SIGNED IN.', false);
+      await gateVerifiedSession(result.data.session);
+      setStatus('PASSWORD UPDATED. CHECK ACCESS AUTHORIZATION.', false);
     } catch (error) {
       setStatus(niceError(error), true);
     } finally {
@@ -798,19 +819,7 @@
 
   $('guestAccessForm').addEventListener('submit', (event) => {
     event.preventDefault();
-    const name = $('guestPlayerName').value.trim().replace(/\s+/g, ' ');
-    if (name.length < 3 || name.length > 20) {
-      setStatus('PLAYER NAME MUST HAVE 3 TO 20 CHARACTERS.', true);
-      return;
-    }
-    if (localProfileIsBanned(name)) {
-      setStatus('THIS OFFLINE PROFILE HAS BEEN BANNED ON THIS DEVICE.', true);
-      return;
-    }
-    try { localStorage.setItem('ironfront-offline-player-v1', name); } catch (e) {}
-    const guest = { id: 'offline-' + String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16), user_metadata: { player_name: name }, offline: true };
-    setAuthenticatedUser(guest);
-    setStatus('OFFLINE GUEST MODE — ONLINE ACCOUNT NOT CONNECTED.', false);
+    setStatus('A VERIFIED ACCOUNT AND A ONE-TIME ACCESS CODE ARE REQUIRED.', true);
   });
 
   $('authLoginTab').addEventListener('click', () => {
@@ -845,39 +854,9 @@
     config.publishableKey.trim().length > 20 &&
     !/YOUR_|PLACEHOLDER/i.test(config.publishableKey);
   if (!validUrl || !validKey) {
-    // Keep email/password fields visible, but never pretend an online account can be created offline.
-    $('signupEmail').classList.remove('hidden');
-    $('signupEmail').required = true;
-    $('signupPassword').classList.remove('hidden');
-    $('signupPassword').required = true;
-    $('signupConfirm').classList.remove('hidden');
-    $('signupConfirm').required = true;
-    $('signupSubmit').innerHTML = 'CREATE PLAYER ACCOUNT <span>→</span>';
-    $('authSubheading').textContent = 'Email and password registration needs the online account service. You can use the separate offline profile option below.';
-    $('guestAccessForm').classList.remove('hidden');
-    const savedEmail = (() => { try { return localStorage.getItem(LOCAL_SESSION_KEY) || ''; } catch (e) { return ''; } })();
-    const savedAccount = savedEmail ? readLocalAccounts().find(item => item.email === savedEmail) : null;
-    if (savedAccount && localAccountIsBanned(savedAccount)) {
-      localStorage.removeItem(LOCAL_SESSION_KEY);
-      setStatus('THIS ACCOUNT HAS BEEN BANNED ON THIS DEVICE.', true);
-    } else if (savedAccount) {
-      setAuthenticatedUser(localAccountUser(savedAccount));
-    } else {
-      const savedName = (() => { try { return localStorage.getItem('ironfront-offline-player-v1') || ''; } catch (e) { return ''; } })();
-      if (savedName && localProfileIsBanned(savedName)) {
-        localStorage.removeItem('ironfront-offline-player-v1');
-        setStatus('THIS OFFLINE PROFILE HAS BEEN BANNED ON THIS DEVICE.', true);
-      } else if (savedName) {
-        const returningPlayer = {
-          id: 'offline-' + String(savedName || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16),
-          user_metadata: { player_name: savedName },
-          offline: true
-        };
-        setAuthenticatedUser(returningPlayer);
-      } else {
-        setStatus('CREATE AN ACCOUNT BELOW TO ENTER THE GAME.', false);
-      }
-    }
+    $('guestAccessForm').classList.add('hidden');
+    setAuthenticatedUser(null);
+    setStatus('ONLINE ACCOUNT SERVICE IS REQUIRED. ACCESS CODES CANNOT BE CHECKED OFFLINE.', true);
     return;
   }
   if (!window.supabase || typeof window.supabase.createClient !== 'function') {
@@ -906,7 +885,9 @@
         setAuthenticatedUser(null);
         return;
       }
-      if (session && session.user && !passwordRecoveryFlow) setAuthenticatedUser(session.user);
+      if (session && session.user && !passwordRecoveryFlow) {
+        void gateVerifiedSession(session);
+      }
     });
     client.auth.getSession().then(({ data, error }) => {
       if (passwordRecoveryFlow) return;
@@ -915,7 +896,7 @@
         setAuthenticatedUser(null);
         return;
       }
-      if (data && data.session && data.session.user) setAuthenticatedUser(data.session.user);
+      if (data && data.session && data.session.user) await gateVerifiedSession(data.session);
       else setAuthenticatedUser(null);
     }).catch(() => {
       setAuthenticatedUser(null);
