@@ -760,7 +760,7 @@ function activateEquippedPower(){
   }else{say('NO POWER EQUIPPED — OPEN ADMIN AND EQUIP ONE')}
   hud();
 }
-function show(id){if(id!=='login'&&id!=='admin'&&!window.ironFrontLoginComplete)id='login';['login','menu','admin','account','online','shop','game','bus','gameover','adminBilliardsRoom','adminPingPongRoom'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='gameover'){$('gameover').classList.remove('hidden');$('gameover').scrollIntoView({block:'center',behavior:'instant'})}}
+function show(id){if(id!=='login'&&id!=='admin'&&id!=='menu'&&!window.ironFrontLoginComplete&&!window.ironFrontGuestAdminMode)id='login';['login','menu','admin','account','online','shop','game','bus','gameover','adminBilliardsRoom','adminPingPongRoom'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='gameover'){$('gameover').classList.remove('hidden');$('gameover').scrollIntoView({block:'center',behavior:'instant'})}}
 function say(s){$('message').textContent=s}
 function hud(){
   $('coins').textContent=coins;$('gameCoins').textContent=coins;$('level').textContent=level;
@@ -2697,7 +2697,7 @@ function bindIronFrontMenuAndAdmin(){
   click('adminQuickBanButton',()=>{const input=$('adminQuickBanPeerId'),r=window.ironFrontAdminApi.banPlayer(input?.value);refresh(false);if($('adminStatus'))$('adminStatus').textContent=r.message;if(r.ok&&input)input.value='';});
   click('adminUnbanManual',()=>{const input=$('adminUnbanPeerId'),r=window.ironFrontAdminApi.unbanPlayer(input?.value);if($('adminStatus'))$('adminStatus').textContent=r.message;if(r.ok&&input)input.value='';refresh();});
   click('adminLogout',()=>{window.ironFrontGuestAdminMode=false;window.ironFrontAdminUnlocked=false;show('menu');if($('adminLoginBox'))$('adminLoginBox').classList.remove('hidden');if($('adminControls'))$('adminControls').classList.add('hidden');});
-  const openAdmin=()=>{window.ironFrontGuestAdminMode=true;window.ironFrontAdminUnlocked=true;show('admin');if($('adminLoginBox'))$('adminLoginBox').classList.add('hidden');if($('adminControls'))$('adminControls').classList.remove('hidden');const status=$('adminStatus');if(status)status.textContent='GUEST DEMO ADMIN ACTIVE — LOCAL GAME TOOLS ONLY. ONLINE MODERATION IS DISABLED.';};
+  const openAdmin=()=>{window.ironFrontGuestAdminMode=true;window.ironFrontLoginComplete=true;window.ironFrontAdminUnlocked=true;show('admin');if($('adminLoginBox'))$('adminLoginBox').classList.add('hidden');if($('adminControls'))$('adminControls').classList.remove('hidden');const status=$('adminStatus');if(status)status.textContent='GUEST DEMO ADMIN ACTIVE — LOCAL GAME TOOLS ONLY. ONLINE MODERATION IS DISABLED.';};
   window.ironFrontOpenAdmin=openAdmin;click('adminButton',openAdmin);click('adminHeaderButton',openAdmin);
 }
 bindIronFrontMenuAndAdmin();
@@ -2717,7 +2717,7 @@ document.addEventListener('click',function(event){
  }
  const handlers={
   play:function(){if(mode==='DUEL'){show('online');onlineStatus('CREATE A ROOM OR JOIN WITH A CODE')}else start()},
-  adminBack:function(){show('menu')},
+  adminBack:function(){window.ironFrontGuestAdminMode=true;window.ironFrontLoginComplete=true;show('menu')},
   adminUnlockAll:function(){window.ironFrontAdminApi.grantAllPowers();$('adminStatus').textContent='ALL ITEMS AND POWERS UNLOCKED.'},
   adminAddCredits:function(){window.ironFrontAdminApi.addCredits(1000000);$('adminStatus').textContent='1,000,000 CREDITS ADDED.'},
   adminRecovery:function(){window.ironFrontAdminApi.recover();$('adminStatus').textContent='PLAYER RECOVERED.'},
