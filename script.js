@@ -2857,7 +2857,42 @@ function bindIronFrontMenuAndAdmin(){
   click('adminQuickBanButton',()=>{const input=$('adminQuickBanPeerId'),r=window.ironFrontAdminApi.banPlayer(input?.value);refresh(false);if($('adminStatus'))$('adminStatus').textContent=r.message;if(r.ok&&input)input.value='';});
   click('adminUnbanManual',()=>{const input=$('adminUnbanPeerId'),r=window.ironFrontAdminApi.unbanPlayer(input?.value);if($('adminStatus'))$('adminStatus').textContent=r.message;if(r.ok&&input)input.value='';refresh();});
   click('adminLogout',()=>{window.ironFrontGuestAdminMode=false;window.ironFrontAdminUnlocked=false;show('menu');if($('adminLoginBox'))$('adminLoginBox').classList.remove('hidden');if($('adminControls'))$('adminControls').classList.add('hidden');});
-  const openAdmin=()=>{window.ironFrontGuestAdminMode=true;window.ironFrontLoginComplete=true;window.ironFrontAdminUnlocked=true;show('admin');if($('adminLoginBox'))$('adminLoginBox').classList.add('hidden');if($('adminControls'))$('adminControls').classList.remove('hidden');const status=$('adminStatus');if(status)status.textContent='GUEST DEMO ADMIN ACTIVE — LOCAL GAME TOOLS ONLY. ONLINE MODERATION IS DISABLED.';};
+  const openAdmin=()=>{
+    show('admin');
+    const loginBox=$('adminLoginBox'),controls=$('adminControls');
+    if(window.ironFrontAdminUnlocked){
+      if(loginBox)loginBox.classList.add('hidden');
+      if(controls)controls.classList.remove('hidden');
+    }else{
+      if(loginBox)loginBox.classList.remove('hidden');
+      if(controls)controls.classList.add('hidden');
+      const field=$('adminPassword');if(field){field.value='';field.focus();}
+      const status=$('adminLoginStatus');if(status)status.textContent='ENTER ADMIN PASSWORD TO CONTINUE.';
+    }
+  };
+  const adminForm=$('adminLoginForm');
+  if(adminForm)adminForm.addEventListener('submit',async function(e){
+    e.preventDefault();
+    const field=$('adminPassword'),status=$('adminLoginStatus');
+    const attempt=field?field.value:'';
+    if(!attempt){if(status)status.textContent='PASSWORD REQUIRED.';return;}
+    try{
+      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(attempt));
+      const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+      if(hash!=='41a698236b03374cdbd35a09c76cdea4caef37d4d202f18d3855250424ce98d0'){
+        if(status)status.textContent='INCORRECT ADMIN PASSWORD.';
+        if(field){field.value='';field.focus();}
+        return;
+      }
+      window.ironFrontAdminUnlocked=true;
+      window.ironFrontGuestAdminMode=true;
+      window.ironFrontLoginComplete=true;
+      if($('adminLoginBox'))$('adminLoginBox').classList.add('hidden');
+      if($('adminControls'))$('adminControls').classList.remove('hidden');
+      const adminStatus=$('adminStatus');
+      if(adminStatus)adminStatus.textContent='ADMIN SESSION ACTIVE — LOCAL GAME TOOLS ONLY. ONLINE MODERATION REQUIRES SERVER AUTHORIZATION.';
+    }catch(err){if(status)status.textContent='PASSWORD CHECK UNAVAILABLE. USE A MODERN BROWSER.';}
+  });
   window.ironFrontOpenAdmin=openAdmin;click('adminButton',openAdmin);click('adminHeaderButton',openAdmin);
 }
 bindIronFrontMenuAndAdmin();
