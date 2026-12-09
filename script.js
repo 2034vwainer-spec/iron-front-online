@@ -1561,6 +1561,36 @@ function createThreeSoldier(team,boss){
     add(new T.SphereGeometry(.11,10,8),M.rubber,x,.84,z+.04);
     add(new T.BoxGeometry(.12,.055,.12),M.trim,x,.78,z+.04);
   });
+  // Additional human-shaped silhouette details: neck, face profile,
+  // articulated joints, knee guards, fabric seams and utility equipment.
+  add(new T.CylinderGeometry(.085,.095,.16,10),M.skin,0,1.46,.015);
+  add(new T.SphereGeometry(.115,12,9),M.skin,0,1.57,.105).scale.set(.9,1.08,.72);
+  const faceShadow=new T.MeshStandardMaterial({color:'#403b34',roughness:1});
+  add(new T.BoxGeometry(.13,.035,.018),faceShadow,0,1.61,.19);
+  add(new T.BoxGeometry(.07,.025,.018),M.dark,-.045,1.635,.19);
+  add(new T.BoxGeometry(.07,.025,.018),M.dark,.045,1.635,.19);
+  add(new T.BoxGeometry(.08,.045,.025),M.skin,0,1.535,.19);
+  // Helmet straps and side-mounted headset.
+  add(new T.BoxGeometry(.035,.19,.035),strap,-.145,1.56,.09);
+  add(new T.BoxGeometry(.035,.19,.035),strap,.145,1.56,.09);
+  add(new T.BoxGeometry(.09,.08,.07),M.dark,-.205,1.56,.015);
+  add(new T.CylinderGeometry(.045,.045,.035,10),M.trim,-.205,1.56,.06).rotation.z=Math.PI/2;
+  // Knee guards, ankle cuffs and layered thigh panels.
+  [-.16,.16].forEach(x=>{
+    add(new T.SphereGeometry(.125,10,8),M.vest,x,.59,.17).scale.set(1,.82,.55);
+    add(new T.BoxGeometry(.15,.045,.035),M.trim,x,.57,.245);
+    add(new T.BoxGeometry(.16,.09,.12),fabric,x,.78,.08);
+    add(new T.TorusGeometry(.105,.018,6,12),strap,x,.31,.01);
+  });
+  // Chest buckles, radio controls, shoulder stitching and extra pouches.
+  for(const x of [-.19,0,.19]){
+    add(new T.BoxGeometry(.035,.12,.025),M.dark,x,1.13,.37);
+    add(new T.BoxGeometry(.045,.035,.028),M.trim,x,1.19,.39);
+  }
+  add(new T.BoxGeometry(.16,.2,.06),M.dark,.34,1.25,.18);
+  add(new T.BoxGeometry(.1,.06,.02),M.trim,.34,1.31,.22);
+  add(new T.CylinderGeometry(.018,.018,.22,8),M.metal,.36,1.48,-.28);
+  add(new T.BoxGeometry(.2,.12,.08),M.bag,-.34,.99,.05);
   g.userData.baseY=0;
   g.userData.animSeed=Math.random()*Math.PI*2;
   g.userData.isBoss=!!boss;
