@@ -13,6 +13,8 @@
     #admin{min-height:260px}
     .admin-login-box{max-width:520px;padding:20px;background:#0c1419;border:1px solid var(--line);border-radius:8px}
     .admin-login-form{display:none!important;gap:10px}
+    /* Guest demo admin is limited to local game tools; moderation stays server-authorized. */
+    #globalAccountsTool,.admin-moderation-tool,.admin-quick-ban-tool{display:none!important}
     .admin-login-form label{color:var(--gold);font-size:10px;font-weight:700;letter-spacing:1.5px}
     .admin-login-form input{width:100%}
     .admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:18px}
@@ -172,7 +174,7 @@
     <button id="adminBack" type="button">← BACK TO MENU</button>
   </div>
   <div id="adminLoginBox" class="admin-login-box">
-    <p class="muted">Only accounts with the administrator role can open this control room. Sign in with your authorized admin account.</p>
+    <p class="muted">GUEST DEMO ADMIN: no login or code required. Local game tools only. Account bans and online player moderation require an authorized administrator account.</p>
     <form id="adminLoginForm" class="admin-login-form">
       <label for="adminPassword">ADMIN ACCESS</label>
       <input id="adminPassword" type="password" autocomplete="off" maxlength="80" placeholder="Enter administrator password" required>
@@ -180,7 +182,7 @@
     </form>
   </div>
   <div id="adminControls" class="hidden">
-    <div class="admin-status-row"><span class="admin-status-dot"></span><b>ADMIN SESSION ACTIVE</b><span>LOCAL GAME CONTROL</span></div>
+    <div class="admin-status-row"><span class="admin-status-dot"></span><b>ADMIN DEMO ACTIVE</b><span>LOCAL GAME CONTROL</span></div>
     <p class="muted">Administrator tools for this browser session and this game save.</p>
     <article class="admin-tool" id="globalAccountsTool">
       <span class="eyebrow">GLOBAL ACCOUNT MODERATION</span>
