@@ -12,7 +12,7 @@
     .admin-header-button:hover{filter:brightness(1.12)}
     #admin{min-height:260px}
     .admin-login-box{max-width:520px;padding:20px;background:#0c1419;border:1px solid var(--line);border-radius:8px}
-    .admin-login-form{display:none!important;gap:10px}
+    .admin-login-form{display:grid!important;gap:10px}
     /* Guest demo admin is limited to local game tools; moderation stays server-authorized. */
     #globalAccountsTool,.admin-moderation-tool,.admin-quick-ban-tool{display:none!important}
     .admin-login-form label{color:var(--gold);font-size:10px;font-weight:700;letter-spacing:1.5px}
@@ -184,7 +184,8 @@
     <button id="adminBack" type="button">← BACK TO MENU</button>
   </div>
   <div id="adminLoginBox" class="admin-login-box">
-    <p class="muted">GUEST DEMO ADMIN: no login or code required. Local game tools only. Account bans and online player moderation require an authorized administrator account.</p>
+    <p class="muted">ADMIN ACCESS: enter the administrator password to unlock local game tools. Online account bans still require an authorized administrator account.</p>
+    <p id="adminLoginStatus" class="muted" aria-live="polite">ENTER ADMIN PASSWORD TO CONTINUE.</p>
     <form id="adminLoginForm" class="admin-login-form">
       <label for="adminPassword">ADMIN ACCESS</label>
       <input id="adminPassword" type="password" autocomplete="off" maxlength="80" placeholder="Enter administrator password" required>
