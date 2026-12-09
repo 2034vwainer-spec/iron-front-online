@@ -1555,6 +1555,8 @@ function createThreeSoldier(team,boss){
     add(new T.BoxGeometry(.12,.055,.12),M.trim,x,.78,z+.04);
   });
   g.userData.baseY=0;
+  g.userData.animSeed=Math.random()*Math.PI*2;
+  g.userData.isBoss=!!boss;
   return g;
 }
 
@@ -1568,10 +1570,13 @@ function createThreePegasus(){
   addThreeMesh(g,new T.SphereGeometry(.22,12,8),dark,.62,2.03,0).scale.set(1,.48,1);
   [-.24,.24].forEach(x=>addThreeLimb(g,[x,1.15,0],[x-.03,.2,.02],.065,dark));
   const wingMat=new T.MeshStandardMaterial({color:'#b9cbd4',roughness:.82,side:T.DoubleSide});
+  const wings=[];
   [-1,1].forEach(side=>{
     const wing=addThreeMesh(g,new T.PlaneGeometry(.8,.54),wingMat,-.02,1.6,side*.42);
     wing.rotation.y=side*.55;wing.rotation.x=side*.18;wing.rotation.z=side*.34;
+    wings.push({mesh:wing,side,base:wing.rotation.z});
   });
+  g.userData.wings=wings;
   return g;
 }
 
@@ -1935,9 +1940,14 @@ function updateThreeModels(){
       model=e.pegasus?createThreePegasus():createThreeSoldier('',!!e.boss);
       threeEnemyModels.set(e,model);threeRoot.add(model);
     }
-    model.position.set(e.x,0,e.y);
+    const animTime=performance.now()*.001+(model.userData.animSeed||0);
+    model.position.set(e.x,Math.sin(animTime*3)*.018,e.y);
     model.rotation.y=Math.atan2(player.x-e.x,player.y-e.y);
-    if(e.pegasus)model.position.y=1.2+Math.sin(performance.now()*.004)*.12;
+    model.rotation.z=Math.sin(animTime*2.1)*.012;
+    if(e.pegasus){
+      model.position.y=1.2+Math.sin(animTime*2.4)*.12;
+      (model.userData.wings||[]).forEach(w=>{w.mesh.rotation.z=w.base+Math.sin(animTime*5)*.16*w.side;});
+    }
     model.visible=true;
   });
   for(const [key,model] of threeEnemyModels){
@@ -1958,8 +1968,10 @@ function updateThreeModels(){
     seenPlayers.add(item.key);
     let model=threePlayerModels.get(item.key);
     if(!model){model=createThreeSoldier(item.team,false);threePlayerModels.set(item.key,model);threeRoot.add(model)}
-    model.position.set(item.record.x,0,item.record.y);
+    const animTime=performance.now()*.001+(model.userData.animSeed||0);
+    model.position.set(item.record.x,Math.sin(animTime*3)*.014,item.record.y);
     model.rotation.y=Math.atan2(player.x-item.record.x,player.y-item.record.y);
+    model.rotation.z=Math.sin(animTime*2)*.009;
   });
   for(const [key,model] of threePlayerModels){
     if(!seenPlayers.has(key)){threeRoot.remove(model);threePlayerModels.delete(key)}
@@ -2001,7 +2013,10 @@ function createThreeViewModel(){
   core.position.set(.34,-.19,-1.12);g.add(core);
   const front=new T.Mesh(new T.CylinderGeometry(.045,.055,.12,10),trimMat);
   front.rotation.x=Math.PI/2;front.position.set(.34,-.2,-1.53);g.add(front);
-  threeViewModel=g;threeCamera.add(g);
+  threeViewModel=g;
+  g.userData.basePosition=g.position.clone();
+  g.userData.baseRotation=g.rotation.clone();
+  threeCamera.add(g);
 }
 
 function drawThreeHud(now){
@@ -2078,6 +2093,11 @@ function renderThreeScene(now){
   if(!threeCameraReady){threeCamera.position.copy(threeCameraTarget);threeCameraReady=true;}
   else threeCamera.position.lerp(threeCameraTarget,.28);
   threeCamera.rotation.set(0,-player.a-Math.PI/2,0);
+  if(threeViewModel){
+    const sway=Math.sin(now*.006)*.008;
+    threeViewModel.position.set(.0+Math.sin(now*.003)*.009,-.0+Math.sin(footstepPhase)*.012,-.0);
+    threeViewModel.rotation.set(Math.sin(now*.004)*.008,0,Math.sin(now*.003)*.012);
+  }
   updateThreeModels();
   threeRenderer.render(threeScene,threeCamera);
   drawThreeHud(now);
