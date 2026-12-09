@@ -820,8 +820,14 @@ const themes={
   'BATTLE ROYALE':{label:'ABANDONED TOWN',sky:['#192838','#72818a','#c1b89f'],haze:'#d1c8b266',skyline:'#3b4648',road:[73,79,77],ground:[124,119,105],grass:[82,97,69],roadAxis:'cross'}
 };
 function configureMap(){
-  map=buildMap(mode==='DUEL'||mode==='5V5'?'ATTACK':mode);currentTheme=themes[mode]||themes.ATTACK;
-  scenery=(sceneryByMode[mode]||sceneryByMode.ATTACK).filter(p=>!wall(p.x,p.y));
+  // Story mode uses authored layouts; there is no standalone STORY layout.
+  // Rotate through five environments so each pair of chapters has a distinct map.
+  const storyLayouts=['ATTACK','SURVIVAL','ADVANCE','DEFENSE','BATTLE ROYALE'];
+  const storyStage=mode==='STORY'?Math.floor((Math.max(1,level||1)-1)/12):0;
+  const mapMode=mode==='STORY'?storyLayouts[storyStage%storyLayouts.length]:(mode==='DUEL'||mode==='5V5'?'ATTACK':mode);
+  map=buildMap(mapMode);
+  currentTheme=themes[mapMode]||themes.ATTACK;
+  scenery=(sceneryByMode[mapMode]||sceneryByMode.ATTACK).filter(p=>!wall(p.x,p.y));
 }
 function free(x,y,r=.18){return !wall(x-r,y-r)&&!wall(x+r,y-r)&&!wall(x-r,y+r)&&!wall(x+r,y+r)}
 function blocked(x1,y1,x2,y2){let d=Math.hypot(x2-x1,y2-y1),n=Math.ceil(d*12);for(let i=1;i<n;i++){let t=i/n;if(wall(x1+(x2-x1)*t,y1+(y2-y1)*t))return true}return false}
