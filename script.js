@@ -540,7 +540,7 @@ async function joinOnlineRoom(){
     peerErrorMessage(err,'join');
   });
 }
-$('onlinePlay').onclick=()=>{onlineMode='DUEL';$('onlineTitle').textContent='1V1 PRIVATE MATCH';$('onlineIntro').textContent='Create a room and share its code, or enter your friend\'s code to join.';show('online');onlineStatus('CREATE A ROOM OR JOIN WITH A CODE')};
+$('onlinePlay').onclick=()=>{onlineMode='DUEL';$('onlineTitle').textContent='1V1 PRIVATE MATCH';$('onlineIntro').textContent="Create a room and share its code, or enter your friend's code to join.";show('online');onlineStatus('CREATE A ROOM OR JOIN WITH A CODE')};
 $('teamPlay').onclick=()=>{onlineMode='5V5';$('onlineTitle').textContent='5V5 TEAM MATCH';$('onlineIntro').textContent='Real players only: 5 BLUE vs 5 RED. The match starts when all 10 players join.';show('online');onlineStatus('CREATE OR JOIN A 5V5 ROOM')};
 $('onlineBack').onclick=()=>{closeOnline();show('menu')};
 $('createRoom').onclick=createOnlineRoom;
