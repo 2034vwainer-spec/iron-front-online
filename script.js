@@ -1092,7 +1092,7 @@ function advanceWave(now){
   say(mode==='DUEL'?'ROUND '+level+' — ONE OPPONENT':'WAVE '+level+' — '+count+' HOSTILES INCOMING');
   hud();
 }
-function start(){if(mode==='5V5'){onlineMode='5V5';show('online');onlineStatus('CREATE OR JOIN A ROOM — 10 REAL PLAYERS REQUIRED');return}level=mode==='STORY'&&storyResumeLevel>1?storyResumeLevel:1;storyResumeLevel=1;waveBreakUntil=0;reloadUntil=0;hp=100;baseHp=100;configureMap();
+function start(){activeStoryVehicle=null;storyVehicleHintAt=0;if(mode==='5V5'){onlineMode='5V5';show('online');onlineStatus('CREATE OR JOIN A ROOM — 10 REAL PLAYERS REQUIRED');return}level=mode==='STORY'&&storyResumeLevel>1?storyResumeLevel:1;storyResumeLevel=1;waveBreakUntil=0;reloadUntil=0;hp=100;baseHp=100;configureMap();
   // Start the campaign inside the central combat area, facing the visible structures.
   // The generic attack spawn faced down the empty east-west avenue, making Story look blank.
   player={...(mode==='STORY'?{x:49.5,y:49.5,a:-Math.PI/2}:(spawnPoints[mode]||spawnPoints.ATTACK))};
@@ -1179,7 +1179,7 @@ function saveStoryProgress(next){if(mode!=='STORY')return;try{localStorage.setIt
 $('storyDifficulty')?.addEventListener('change',e=>{storyDifficulty=e.target.value;try{localStorage.setItem('ironfront-story-difficulty',storyDifficulty)}catch(err){}refreshStoryPanel();});
 $('storyContinue')?.addEventListener('click',()=>{let saved=1;try{saved=Number(localStorage.getItem('ironfront-story-progress')||1)}catch(e){}storyResumeLevel=Number.isFinite(saved)&&saved>1&&saved<=60?saved:1;start();});
 refreshStoryPanel();
-function launch(){bus=false;playing=true;paused=false;show('game');$('modeLabel').textContent=(mode==='DUEL'?'1V1 DUEL':mode==='5V5'?'5V5 ONLINE':mode==='STORY'?'STORY MODE':mode)+' / '+currentTheme.label;last=performance.now();hud();say(mode==='STORY'?storyBriefing(level):mode==='DUEL'?'1V1 DUEL — DEFEAT THE OPPONENT':mode==='5V5'?'5V5 ONLINE — BLUE VS RED':'MISSION LIVE — ELIMINATE HOSTILES');requestAnimationFrame(loop)}
+function launch(){bus=false;playing=true;paused=false;show('game');$('modeLabel').textContent=(mode==='DUEL'?'1V1 DUEL':mode==='5V5'?'5V5 ONLINE':mode==='STORY'?'STORY MODE':mode)+' / '+currentTheme.label;last=performance.now();hud();say(mode==='STORY'?storyBriefing(level)+' · F TO ENTER / EXIT CITY VEHICLES':mode==='DUEL'?'1V1 DUEL — DEFEAT THE OPPONENT':mode==='5V5'?'5V5 ONLINE — BLUE VS RED':'MISSION LIVE — ELIMINATE HOSTILES');requestAnimationFrame(loop)}
 function createBattleLoot(){
   const spots=[];
   for(let y=1;y<map.length-1;y++)for(let x=1;x<map[y].length-1;x++){
@@ -1219,7 +1219,7 @@ function finishReload(now){
 $('reload').onclick=reload;
 if($('usePower'))$('usePower').onclick=activateEquippedPower;
 
-window.addEventListener('keydown',e=>{const key=typeof e.key==='string'?e.key.toLowerCase():'';if(!key)return;keys[key]=true;if(key==='q'&&!e.repeat)activateEquippedPower();if(key==='r')reload();if(key==='1'&&!e.repeat){knifeSelected=true;mouseHeld=false;say('KNIFE SELECTED')}if(key==='2'&&!e.repeat){knifeSelected=false;mouseHeld=false;say('FIREARM SELECTED')}if(key==='e')useKnifeTool();if(key==='escape'&&playing)$('pause').click()});window.addEventListener('keyup',e=>{const key=typeof e.key==='string'?e.key.toLowerCase():'';if(key)keys[key]=false});
+window.addEventListener('keydown',e=>{const key=typeof e.key==='string'?e.key.toLowerCase():'';if(!key)return;keys[key]=true;if(key==='q'&&!e.repeat)activateEquippedPower();if(key==='r')reload();if(key==='1'&&!e.repeat){knifeSelected=true;mouseHeld=false;say('KNIFE SELECTED')}if(key==='2'&&!e.repeat){knifeSelected=false;mouseHeld=false;say('FIREARM SELECTED')}if(key==='e')useKnifeTool();if(key==='f'&&!e.repeat)toggleStoryVehicle();if(key==='escape'&&playing)$('pause').click()});window.addEventListener('keyup',e=>{const key=typeof e.key==='string'?e.key.toLowerCase():'';if(key)keys[key]=false});
 let lastMouseX=null;canvas.addEventListener('pointermove',e=>{let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*LOGICAL_WIDTH/r.width;if(lastMouseX!==null)player.a+=(x-lastMouseX)/LOGICAL_WIDTH*2.1;lastMouseX=x});canvas.addEventListener('pointerleave',()=>lastMouseX=null);
 canvas.addEventListener('pointerdown',e=>{const rect=canvas.getBoundingClientRect(),sx=LOGICAL_WIDTH/rect.width,sy=LOGICAL_HEIGHT/rect.height,cx=(e.clientX-rect.left)*sx,cy=(e.clientY-rect.top)*sy;if(mode==='BATTLE ROYALE'&&cx>=24&&cx<=78&&cy>=438&&cy<=496){e.preventDefault();knifeSelected=!knifeSelected;mouseHeld=false;say(knifeSelected?'KNIFE SELECTED':'FIREARM SELECTED');return}if(e.button===0||e.button===2){e.preventDefault();canvas.setPointerCapture(e.pointerId);mouseHeld=true;fire()}});
 window.addEventListener('pointerup',()=>mouseHeld=false);
@@ -1326,6 +1326,7 @@ function rayInfo(a){
 function cast(a){return rayInfo(a).d}
 
 /* 3D FIELD RENDERER — replaces the 2.5D picture while keeping the existing game controls. */
+let storyVehicles=[],activeStoryVehicle=null,storyVehicleHintAt=0;
 let threeRenderer=null,threeScene=null,threeCamera=null,threeRoot=null,threeWrapper=null;
 let threeHudCanvas=null,threeHudCtx=null,threeWorldMode='',threeInitAttempted=false;
 let threeEnemyModels=new Map(),threePlayerModels=new Map(),threeBoltModels=new Map();
@@ -1664,7 +1665,7 @@ function buildThreeWorld(){
   if(threeRoot){threeScene.remove(threeRoot)}
   threeRoot=new THREE.Group();threeScene.add(threeRoot);
   threeEnemyModels.clear();threePlayerModels.clear();threeBoltModels.clear();
-  threeClouds=[];
+  threeClouds=[];storyVehicles=[];activeStoryVehicle=null;
 
   const skyColors={ATTACK:'#718b91',ADVANCE:'#c5ad87',DEFENSE:'#71847f',SURVIVAL:'#668174','BATTLE ROYALE':'#83939a',STORY:'#82969d'};
   const fogColors={ATTACK:'#9fa99d',ADVANCE:'#cdb78e',DEFENSE:'#8d9d8c',SURVIVAL:'#8da28a','BATTLE ROYALE':'#b2b3a3',STORY:'#b7c1bd'};
@@ -2077,6 +2078,7 @@ function buildThreeWorld(){
     const tailLamp=new THREE.MeshStandardMaterial({color:'#8b2924',emissive:'#54100d',emissiveIntensity:.35});
     const addParkedCar=(x,z,rotation,colorIndex)=>{
       const car=new THREE.Group();car.position.set(x,.04,z);car.rotation.y=rotation;threeRoot.add(car);
+      const vehicle={group:car,wheels:[],speed:0};
       const paint=carPaint[colorIndex%carPaint.length];
       addThreeMesh(car,new THREE.BoxGeometry(.82,.34,1.48),paint,0,.43,0,true,true);
       addThreeMesh(car,new THREE.BoxGeometry(.7,.27,.76),carGlass,0,.72,-.08,false,false);
@@ -2086,7 +2088,7 @@ function buildThreeWorld(){
       addThreeMesh(car,new THREE.BoxGeometry(.86,.12,.12),alloy,0,.3,-.72,false,false);
       for(const side of [-1,1])for(const end of [-.48,.48]){
         const wheel=addThreeMesh(car,new THREE.CylinderGeometry(.16,.16,.09,12),rubber,side*.42,.29,end,true,true);
-        wheel.rotation.z=Math.PI/2;
+        wheel.rotation.z=Math.PI/2;vehicle.wheels.push(wheel);
         addThreeMesh(car,new THREE.CylinderGeometry(.075,.075,.095,10),alloy,side*.425,.29,end,false,false).rotation.z=Math.PI/2;
       }
       for(const side of [-1,1]){
@@ -2095,9 +2097,11 @@ function buildThreeWorld(){
         addThreeMesh(car,new THREE.BoxGeometry(.12,.06,.12),carGlass,side*.46,.68,-.34,false,false);
       }
       addThreeMesh(car,new THREE.BoxGeometry(.12,.12,.08),paint,.48,.76,.18,false,false);
-      return car;
+      return vehicle;
     };
-    [[5.5,8.15,.02,0],[16.5,8.15,Math.PI,1],[5.5,15.85,Math.PI,2],[16.5,15.85,0,3]].forEach(v=>addParkedCar(v[0],v[1],v[2],v[3]));
+    // Original fictional city cars are now fully drivable in Story mode.
+    // One is parked beside the campaign spawn; others line the main avenues.
+    [[52.2,49.5,0,0],[43.5,49.5,0,1],[56.5,49.5,Math.PI,2],[49.5,43.5,Math.PI/2,3],[49.5,56.5,-Math.PI/2,0]].forEach(v=>storyVehicles.push(addParkedCar(v[0],v[1],v[2],v[3])));
     // Traffic signal heads at major crossings.
     const signalHousing=new THREE.MeshStandardMaterial({color:'#202a29',roughness:.78,metalness:.22});
     const signalRed=new THREE.MeshStandardMaterial({color:'#a53a2e',emissive:'#8a1e16',emissiveIntensity:.6});
@@ -2348,10 +2352,21 @@ function createThreeViewModel(){
 function drawThreeHud(now){
   if(!threeHudCtx)return;
   const c=threeHudCtx;c.clearRect(0,0,900,520);
-  // Clean, understated reticle.
-  c.save();c.strokeStyle='rgba(236,241,226,.9)';c.lineWidth=1.5;
-  c.beginPath();c.moveTo(443,260);c.lineTo(449,260);c.moveTo(451,260);c.lineTo(457,260);c.moveTo(450,253);c.lineTo(450,258);c.moveTo(450,262);c.lineTo(450,267);c.stroke();
-  c.fillStyle='rgba(255,255,255,.82)';c.fillRect(449,259,2,2);
+  if(!activeStoryVehicle){
+    // Clean, understated reticle while exploring on foot.
+    c.save();c.strokeStyle='rgba(236,241,226,.9)';c.lineWidth=1.5;
+    c.beginPath();c.moveTo(443,260);c.lineTo(449,260);c.moveTo(451,260);c.lineTo(457,260);c.moveTo(450,253);c.lineTo(450,258);c.moveTo(450,262);c.lineTo(450,267);c.stroke();
+    c.fillStyle='rgba(255,255,255,.82)';c.fillRect(449,259,2,2);
+    c.restore();
+  }else{
+    const kmh=Math.round(Math.abs(activeStoryVehicle.speed)*3.6);
+    c.save();c.fillStyle='rgba(5,12,13,.82)';c.fillRect(22,442,230,54);
+    c.strokeStyle='rgba(208,218,200,.55)';c.strokeRect(22,442,230,54);
+    c.fillStyle='#eee1bd';c.font='bold 20px monospace';c.textAlign='left';
+    c.fillText(String(kmh).padStart(3,'0')+' KM/H',36,466);
+    c.font='10px monospace';c.fillStyle='#d4dfd0';c.fillText('W/S ACELERAR / RÉ   A/D VIRAR   F SAIR',36,485);
+    c.restore();
+  }
 
   const bearing=(90-player.a*180/Math.PI+360)%360;
   const dirs=['N','NE','E','SE','S','SW','W','NW'];
@@ -2415,7 +2430,12 @@ function renderThreeScene(now){
   if(!threeRenderer||!threeScene||!threeCamera)return false;
   if(threeWorldMode!==mode||!threeRoot)buildThreeWorld();
   const headBob=Math.sin(footstepPhase)*.018;
-  threeCameraTarget.set(player.x,1.64+headBob,player.y);
+  if(activeStoryVehicle){
+    const follow=5.2;
+    threeCameraTarget.set(player.x-Math.cos(player.a)*follow,2.85,player.y-Math.sin(player.a)*follow);
+  }else{
+    threeCameraTarget.set(player.x,1.64+headBob,player.y);
+  }
   if(!threeCameraReady){threeCamera.position.copy(threeCameraTarget);threeCameraReady=true;}
   else threeCamera.position.lerp(threeCameraTarget,.28);
   threeCamera.rotation.set(0,-player.a-Math.PI/2,0);
@@ -2428,9 +2448,12 @@ function renderThreeScene(now){
     threeSun.shadow.camera.updateProjectionMatrix();
   }
   if(threeViewModel){
-    const sway=Math.sin(now*.006)*.008;
-    threeViewModel.position.set(.0+Math.sin(now*.003)*.009,-.0+Math.sin(footstepPhase)*.012,-.0);
-    threeViewModel.rotation.set(Math.sin(now*.004)*.008,0,Math.sin(now*.003)*.012);
+    threeViewModel.visible=!activeStoryVehicle;
+    if(!activeStoryVehicle){
+      const sway=Math.sin(now*.006)*.008;
+      threeViewModel.position.set(Math.sin(now*.003)*.009,Math.sin(footstepPhase)*.012,sway);
+      threeViewModel.rotation.set(Math.sin(now*.004)*.008,0,Math.sin(now*.003)*.012);
+    }
   }
   updateThreeModels();
   threeRenderer.render(threeScene,threeCamera);
@@ -3505,7 +3528,68 @@ function useKnifeTool(){
   else{reserve+=35;say('SUPPLY OPENED: +35 AMMO')}
   brLoot.splice(nearest,1);
 }
-function update(dt){let speed=(mode==='BATTLE ROYALE'?3.8:2.8)*dt*(keys.shift?1.5:1)*(equippedPower==='OVERDRIVE'?1.22:1)*(knifeSelected&&equippedStoreKnife==='CARBON'&&performance.now()<knifePowerUntil?1.6:1),f=(keys.w?1:0)-(keys.s?1:0),s=(keys.d?1:0)-(keys.a?1:0);if(keys.arrowleft)player.a-=2.4*dt;if(keys.arrowright)player.a+=2.4*dt;let dx=(Math.cos(player.a)*f-Math.sin(player.a)*s)*speed,dy=(Math.sin(player.a)*f+Math.cos(player.a)*s)*speed;if(free(player.x+dx,player.y))player.x+=dx;if(free(player.x,player.y+dy))player.y+=dy;enemies.forEach(e=>{const now=performance.now();let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy);const stopped=now<(e.stasisUntil||0),slow=now<gravityUntil?.28:1;if(!stopped&&d>.75&&!blocked(e.x,e.y,player.x,player.y)){let step=e.speed*slow*dt,nx=e.x+dx/d*step,ny=e.y+dy/d*step;if(free(nx,e.y,.14))e.x=nx;if(free(e.x,ny,.14))e.y=ny}if(!adminGodModeEnabled&&!stopped&&now>=phaseUntil&&d<.8&&Math.random()<dt*.7){let damage=Math.max(1,5*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage}if(!stopped&&now>=empUntil&&d<11&&d>.9&&now>=e.nextShot&&!blocked(e.x,e.y,player.x,player.y)){const a=Math.atan2(player.y-e.y,player.x-e.x);enemyBolts.push({x:e.x,y:e.y,vx:Math.cos(a)*5.2,vy:Math.sin(a)*5.2,life:2.5});e.nextShot=now+(e.boss?1250:2050)+Math.random()*650}});enemyBolts=enemyBolts.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(wall(b.x,b.y)||b.life<=0)return false;if(Math.hypot(b.x-player.x,b.y-player.y)<.25){if(!adminGodModeEnabled&&performance.now()>=phaseUntil){const damage=Math.max(2,8*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage;}return false}return true});if(mode==='BATTLE ROYALE'){
+function nearestStoryVehicle(maxDistance=3.6){
+  let nearest=null,best=maxDistance;
+  storyVehicles.forEach(vehicle=>{
+    const d=Math.hypot(player.x-vehicle.group.position.x,player.y-vehicle.group.position.z);
+    if(d<best){best=d;nearest=vehicle;}
+  });
+  return nearest;
+}
+function updateStoryVehicleHint(){
+  const near=nearestStoryVehicle(3.5),now=performance.now();
+  if(near&&now-storyVehicleHintAt>3500){
+    say('PRESS F TO ENTER VEHICLE · W/A/S/D TO DRIVE');
+    storyVehicleHintAt=now;
+  }
+}
+function toggleStoryVehicle(){
+  if(!playing||paused||mode!=='STORY')return;
+  if(activeStoryVehicle){
+    const offsets=[0,Math.PI/2,-Math.PI/2,Math.PI];
+    let exit=null;
+    for(const offset of offsets){
+      const a=player.a+offset,x=player.x+Math.cos(a)*1.25,y=player.y+Math.sin(a)*1.25;
+      if(free(x,y,.24)){exit={x,y};break;}
+    }
+    if(!exit){say('NO SAFE SPACE TO EXIT — MOVE THE CAR FIRST');return;}
+    activeStoryVehicle.speed=0;
+    activeStoryVehicle=null;
+    player.x=exit.x;player.y=exit.y;
+    say('VEHICLE LEFT · EXPLORE ON FOOT');
+    return;
+  }
+  const vehicle=nearestStoryVehicle(3.8);
+  if(!vehicle){say('NO VEHICLE NEARBY — WALK TO A PARKED CITY CAR');return;}
+  activeStoryVehicle=vehicle;
+  vehicle.speed=0;
+  player.x=vehicle.group.position.x;player.y=vehicle.group.position.z;
+  player.a=-vehicle.group.rotation.y-Math.PI/2;
+  say('DRIVING · W/S ACCELERATE / REVERSE · A/D STEER · SHIFT BOOST · F EXIT');
+}
+function updateStoryVehicle(dt){
+  const vehicle=activeStoryVehicle;
+  if(!vehicle)return;
+  const throttle=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
+  const steering=(keys.d?1:0)-(keys.a?1:0);
+  if(throttle)vehicle.speed+=throttle*(throttle>0?9:12)*dt;
+  else vehicle.speed*=Math.exp(-1.55*dt);
+  const limit=keys.shift?19:14;
+  vehicle.speed=Math.max(-5.5,Math.min(limit,vehicle.speed));
+  if(Math.abs(vehicle.speed)>.12){
+    player.a+=steering*1.2*Math.min(1,Math.abs(vehicle.speed)/4)*Math.sign(vehicle.speed)*dt;
+  }
+  const nx=player.x+Math.cos(player.a)*vehicle.speed*dt;
+  const ny=player.y+Math.sin(player.a)*vehicle.speed*dt;
+  const clearMap=free(nx,ny,.48);
+  const clearCars=storyVehicles.every(other=>other===vehicle||Math.hypot(nx-other.group.position.x,ny-other.group.position.z)>1.45);
+  if(clearMap&&clearCars){player.x=nx;player.y=ny;}
+  else vehicle.speed=0;
+  vehicle.group.position.set(player.x,.04,player.y);
+  vehicle.group.rotation.y=-player.a-Math.PI/2;
+  vehicle.wheels.forEach(wheel=>{wheel.rotation.x+=vehicle.speed*dt*2.2;});
+}
+function update(dt){if(mode==='STORY'&&activeStoryVehicle){updateStoryVehicle(dt)}else{let speed=(mode==='BATTLE ROYALE'?3.8:2.8)*dt*(keys.shift?1.5:1)*(equippedPower==='OVERDRIVE'?1.22:1)*(knifeSelected&&equippedStoreKnife==='CARBON'&&performance.now()<knifePowerUntil?1.6:1),f=(keys.w?1:0)-(keys.s?1:0),s=(keys.d?1:0)-(keys.a?1:0);if(keys.arrowleft)player.a-=2.4*dt;if(keys.arrowright)player.a+=2.4*dt;let dx=(Math.cos(player.a)*f-Math.sin(player.a)*s)*speed,dy=(Math.sin(player.a)*f+Math.cos(player.a)*s)*speed;if(free(player.x+dx,player.y))player.x+=dx;if(free(player.x,player.y+dy))player.y+=dy;}if(mode==='STORY'&&!activeStoryVehicle)updateStoryVehicleHint();enemies.forEach(e=>{const now=performance.now();let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy);const stopped=now<(e.stasisUntil||0),slow=now<gravityUntil?.28:1;if(!stopped&&d>.75&&!blocked(e.x,e.y,player.x,player.y)){let step=e.speed*slow*dt,nx=e.x+dx/d*step,ny=e.y+dy/d*step;if(free(nx,e.y,.14))e.x=nx;if(free(e.x,ny,.14))e.y=ny}if(!adminGodModeEnabled&&!stopped&&now>=phaseUntil&&d<.8&&Math.random()<dt*.7){let damage=Math.max(1,5*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage}if(!stopped&&now>=empUntil&&d<11&&d>.9&&now>=e.nextShot&&!blocked(e.x,e.y,player.x,player.y)){const a=Math.atan2(player.y-e.y,player.x-e.x);enemyBolts.push({x:e.x,y:e.y,vx:Math.cos(a)*5.2,vy:Math.sin(a)*5.2,life:2.5});e.nextShot=now+(e.boss?1250:2050)+Math.random()*650}});enemyBolts=enemyBolts.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(wall(b.x,b.y)||b.life<=0)return false;if(Math.hypot(b.x-player.x,b.y-player.y)<.25){if(!adminGodModeEnabled&&performance.now()>=phaseUntil){const damage=Math.max(2,8*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage;}return false}return true});if(mode==='BATTLE ROYALE'){
   const elapsed=Math.max(0,(performance.now()-brStartedAt)/1000);
   brZoneRadius=Math.max(3.1,10.8-Math.max(0,elapsed-8)*.12);
   const outside=Math.hypot(player.x-brZoneCenter.x,player.y-brZoneCenter.y)>brZoneRadius;
@@ -3514,7 +3598,7 @@ function update(dt){let speed=(mode==='BATTLE ROYALE'?3.8:2.8)*dt*(keys.shift?1.
   if(nearDrop&&knifeSelected)say('SUPPLY NEARBY — PRESS E TO COLLECT');
   if(performance.now()>brDropUntil&&brDropUntil&&performance.now()-brDropUntil<80)say('LANDED — FIND LOOT AND STAY INSIDE THE SAFE ZONE');
 }
-if(f||s)footstepPhase+=dt*12;cameraKick=Math.max(0,cameraKick-dt*2.8);if(hp<=0||baseHp<=0){finishGameOver(hp<=0?'PLAYER DOWN':'BASE DESTROYED')}}
+if(!activeStoryVehicle&&(keys.w||keys.s||keys.a||keys.d))footstepPhase+=dt*12;cameraKick=Math.max(0,cameraKick-dt*2.8);if(hp<=0||baseHp<=0){finishGameOver(hp<=0?'PLAYER DOWN':'BASE DESTROYED')}}
 function loop(now){if(!playing||paused||adPlaying)return;finishReload(now);let dt=Math.min(.04,(now-last)/1000||.016);last=now;if(mouseHeld&&(weapon==='MACHINE GUN'||equippedPower==='RAPID'))fire();update(dt);
 if(mode==='DUEL'&&onlineReady&&now-lastNetSend>50){sendNet({type:'state',x:player.x,y:player.y,a:player.a,hp});lastNetSend=now}
 else if(mode==='5V5'&&onlineReady&&now-lastNetSend>50){const me=teamPlayers[myPlayerId];if(me){me.x=player.x;me.y=player.y;me.a=player.a;if(onlineRole==='host')teamBroadcast({type:'teamState',player:me});else sendNet({type:'state',x:player.x,y:player.y,a:player.a})}lastNetSend=now}
