@@ -1095,7 +1095,8 @@ function advanceWave(now){
 function start(){activeStoryVehicle=null;storyVehicleHintAt=0;if(mode==='5V5'){onlineMode='5V5';show('online');onlineStatus('CREATE OR JOIN A ROOM — 10 REAL PLAYERS REQUIRED');return}level=mode==='STORY'&&storyResumeLevel>1?storyResumeLevel:1;storyResumeLevel=1;waveBreakUntil=0;reloadUntil=0;hp=100;baseHp=100;configureMap();
   // Start the campaign inside the central combat area, facing the visible structures.
   // The generic attack spawn faced down the empty east-west avenue, making Story look blank.
-  player={...(mode==='STORY'?{x:49.5,y:49.5,a:-Math.PI/2}:(spawnPoints[mode]||spawnPoints.ATTACK))};
+  const storyStartTarget=mode==='STORY'?storyWaypointForMission(level):null;
+  player={...(mode==='STORY'?{x:49.5,y:49.5,a:storyStartTarget?Math.atan2(storyStartTarget.z-49.5,storyStartTarget.x-49.5):-Math.PI/2}:(spawnPoints[mode]||spawnPoints.ATTACK))};
   ammo=gun().clip;reserve=gun().clip*3;bus=mode==='BATTLE ROYALE';if(bus){show('bus');return}spawn(waveSize(level));launch()}
 const storyMissions=[
 ['FRONTIER LANDING','Secure the landing zone','Your squad reaches the frontier. Clear the hostile patrols and find the missing team.'],
@@ -1173,6 +1174,8 @@ const storyChapters=[
 ["CHAPTER X","IRON DAWN","Enter the command zone and end the operation in the final confrontation."]
 ];
 function storyChapter(n){return storyChapters[Math.min(9,Math.floor((n-1)/6))]}
+const storyMissionWaypoints=[[55.5,55.5],[43.5,55.5],[31.5,43.5],[67.5,43.5],[79.5,55.5],[91.5,67.5],[19.5,79.5],[7.5,91.5],[19.5,31.5],[31.5,19.5],[55.5,19.5],[79.5,31.5],[91.5,43.5],[67.5,79.5],[43.5,91.5],[7.5,31.5],[19.5,55.5],[31.5,67.5],[55.5,79.5],[79.5,91.5]];
+function storyWaypointForMission(n){const p=storyMissionWaypoints[(Math.max(1,Math.min(60,Number(n)||1))-1)%storyMissionWaypoints.length];return {x:p[0],z:p[1]};}
 function storyBriefing(n){const m=storyMissions[Math.max(0,Math.min(59,n-1))],ch=storyChapter(n);return ch[0]+' / '+ch[1]+' — MISSION '+String(n).padStart(2,'0')+'/60: '+m[0]+'. OBJECTIVE: '+m[1]+'. '+m[2]+' DIFFICULTY: '+storyDifficulty+'.'}
 function refreshStoryPanel(){const p=$('storyProgress'),b=$('storyContinue'),d=$('storyDifficulty'),title=$('storyMissionTitle'),chapter=$('storyChapterTitle'),desc=$('storyMissionBrief'),bar=$('storyProgressBar'),count=$('storyMissionCount');let saved=1;try{saved=Number(localStorage.getItem('ironfront-story-progress')||1)}catch(e){}saved=Number.isFinite(saved)?Math.max(1,Math.min(61,saved)):1;const next=saved>60?1:saved,m=storyMissions[next-1],ch=storyChapter(next),done=Math.min(60,saved-1);if(p)p.textContent=done+' / 60 MISSIONS COMPLETED'+(saved>60?' · CAMPAIGN COMPLETE':'');if(b){b.disabled=false;b.textContent=saved>60?'REPLAY CAMPAIGN FROM MISSION 01 →':saved===1?'START CAMPAIGN · MISSION 01 →':'CONTINUE · MISSION '+String(saved).padStart(2,'0')+' →';}if(d)d.value=storyDifficulty;if(title)title.textContent=m[0];if(chapter)chapter.textContent=ch[0]+' · '+ch[1];if(desc)desc.textContent=m[1]+' — '+m[2];if(bar)bar.style.width=(done/60*100)+'%';if(count)count.textContent='MISSION '+String(next).padStart(2,'0')+' / 60';}
 function saveStoryProgress(next){if(mode!=='STORY')return;try{localStorage.setItem('ironfront-story-progress',String(next))}catch(e){}refreshStoryPanel();}
@@ -1334,6 +1337,10 @@ let threeMaterials=null,threeViewModel=null,threeSun=null,threeHemiLight=null;
 let storyDayClock=0;
 let threeCameraTarget=null,threeCameraReady=false;
 let threeClouds=[];
+let threeStreetLights=[];
+let threeMissionMarker=null;
+let storyRainLines=null,storyRainGeometry=null,storyRainCount=260,storyRainLastX=0,storyRainLastZ=0;
+let storyWeather='CLEAR',storyWeatherLabel='CLEAR',storyCurrentDaylight=1;
 
 function initThreeRenderer(){
   // Only Story uses the new 3D renderer; all existing modes retain their stable view.
@@ -1524,7 +1531,7 @@ function buildThreeProp(p){
     addThreeMesh(g,new T.CylinderGeometry(.035,.055,3.8,8),M.dark,0,1.9,0);
     box(.52,.12,.25,M.dark,.18,3.72,0);
     const light=addThreeMesh(g,new T.BoxGeometry(.34,.13,.24),M.glow,.31,3.58,0,false,false);
-    const point=new T.PointLight('#f2d69a',.65,5);point.position.set(.3,3.5,0);g.add(point);
+    const point=new T.PointLight('#f2d69a',.65,5);point.position.set(.3,3.5,0);g.add(point);if(mode==='STORY')threeStreetLights.push(point);
   }else if(p.type==='tree'||p.type==='bush'){
     if(p.type==='tree'){
       addThreeMesh(g,new T.CylinderGeometry(.11,.17,1.15,7),M.wood,0,.57,0);
@@ -1730,7 +1737,8 @@ function buildThreeWorld(){
   if(threeRoot){threeScene.remove(threeRoot)}
   threeRoot=new THREE.Group();threeScene.add(threeRoot);
   threeEnemyModels.clear();threePlayerModels.clear();threeBoltModels.clear();
-  threeClouds=[];storyVehicles=[];storyTraffic=[];storyPedestrians=[];activeStoryVehicle=null;
+  threeClouds=[];storyVehicles=[];storyTraffic=[];storyPedestrians=[];activeStoryVehicle=null;threeStreetLights=[];threeMissionMarker=null;
+  if(storyRainLines&&threeScene){threeScene.remove(storyRainLines);if(storyRainGeometry)storyRainGeometry.dispose();if(storyRainLines.material)storyRainLines.material.dispose();storyRainLines=null;storyRainGeometry=null;}
 
   const skyColors={ATTACK:'#718b91',ADVANCE:'#c5ad87',DEFENSE:'#71847f',SURVIVAL:'#668174','BATTLE ROYALE':'#83939a',STORY:'#82969d'};
   const fogColors={ATTACK:'#9fa99d',ADVANCE:'#cdb78e',DEFENSE:'#8d9d8c',SURVIVAL:'#8da28a','BATTLE ROYALE':'#b2b3a3',STORY:'#b7c1bd'};
@@ -1966,7 +1974,7 @@ function buildThreeWorld(){
         addThreeMesh(threeRoot,new THREE.CylinderGeometry(.035,.055,4.2,8),poleMat,x,2.1,z,true,true);
         addThreeMesh(threeRoot,new THREE.BoxGeometry(.72,.07,.09),poleMat,x+.28,4.12,z,false,false);
         addThreeMesh(threeRoot,new THREE.BoxGeometry(.28,.12,.2),warmLamp,x+.58,4.04,z,false,false);
-        const glow=new THREE.PointLight('#f3d7a1',.42,5);glow.position.set(x+.58,3.92,z);threeRoot.add(glow);
+        const glow=new THREE.PointLight('#f3d7a1',.42,5);glow.position.set(x+.58,3.92,z);threeRoot.add(glow);threeStreetLights.push(glow);
       }else if(type==='bin'){
         addThreeMesh(threeRoot,new THREE.CylinderGeometry(.16,.19,.55,12),threeMaterials.dark,x,.28,z,true,true);
         addThreeMesh(threeRoot,new THREE.CylinderGeometry(.2,.2,.045,12),poleMat,x,.57,z,false,false);
@@ -2346,6 +2354,31 @@ function buildThreeWorld(){
   // Soft horizon haze lights the play space without flattening the geometry.
   const haze=new THREE.Mesh(new THREE.SphereGeometry(65,24,12),new THREE.MeshBasicMaterial({color:sky,side:THREE.BackSide,transparent:true,opacity:.12,depthWrite:false}));
   haze.position.set(mode==='STORY'?50:12,8,mode==='STORY'?50:12);threeRoot.add(haze);
+  if(mode==='STORY'){
+    const target=storyWaypointForMission(level);
+    threeMissionMarker=new THREE.Group();
+    const beaconMat=new THREE.MeshBasicMaterial({color:'#f2d17b',transparent:true,opacity:.2,depthWrite:false});
+    const ringMat=new THREE.MeshBasicMaterial({color:'#ffd77d',transparent:true,opacity:.92});
+    const coreMat=new THREE.MeshBasicMaterial({color:'#fff0b6'});
+    const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.055,.11,4.4,10),beaconMat);beacon.position.y=2.2;threeMissionMarker.add(beacon);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.82,.065,8,36),ringMat);ring.rotation.x=Math.PI/2;ring.position.y=.16;threeMissionMarker.add(ring);
+    const core=new THREE.Mesh(new THREE.OctahedronGeometry(.2,0),coreMat);core.position.y=4.55;threeMissionMarker.add(core);
+    threeMissionMarker.position.set(target.x,.02,target.z);threeRoot.add(threeMissionMarker);
+
+    storyRainCount=260;
+    const rainPositions=new Float32Array(storyRainCount*6);
+    for(let i=0;i<storyRainCount;i++){
+      const k=i*6,x=player.x+(Math.random()-.5)*48,z=player.y+(Math.random()-.5)*48,y=6+Math.random()*20;
+      rainPositions[k]=x;rainPositions[k+1]=y;rainPositions[k+2]=z;
+      rainPositions[k+3]=x+.12;rainPositions[k+4]=y-.72;rainPositions[k+5]=z+.04;
+    }
+    storyRainGeometry=new THREE.BufferGeometry();
+    storyRainGeometry.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
+    const rainMaterial=new THREE.LineBasicMaterial({color:'#c8d9e5',transparent:true,opacity:.42,depthWrite:false});
+    storyRainLines=new THREE.LineSegments(storyRainGeometry,rainMaterial);
+    storyRainLines.frustumCulled=false;storyRainLines.visible=false;threeScene.add(storyRainLines);
+    storyRainLastX=player.x;storyRainLastZ=player.y;
+  }
   threeWorldMode=mode;
 }
 
@@ -2445,7 +2478,15 @@ function drawThreeHud(now){
   c.save();c.fillStyle='rgba(5,12,13,.78)';c.fillRect(14,14,174,23);
   c.strokeStyle='rgba(208,218,200,.42)';c.strokeRect(14,14,174,23);
   c.fillStyle='#d9e5d9';c.font='bold 10px monospace';c.textAlign='left';
-  c.fillText('STORY 3D ACTIVE · BUILD 22',22,29);c.restore();
+  c.fillText('STORY 3D ACTIVE · BUILD 24',22,29);c.restore();
+  if(mode==='STORY'){
+    const target=storyWaypointForMission(level),distance=Math.round(Math.hypot(target.x-player.x,target.z-player.y)*10);
+    const bearingTo=Math.atan2(target.z-player.y,target.x-player.x),turn=angleDiff(bearingTo,player.a);
+    const direction=Math.abs(turn)<.3?'AHEAD':turn>0?'RIGHT':'LEFT';
+    c.save();c.fillStyle='rgba(5,12,13,.78)';c.fillRect(14,43,250,28);c.strokeStyle='rgba(208,218,200,.35)';c.strokeRect(14,43,250,28);
+    c.fillStyle='#f0d58c';c.font='bold 10px monospace';c.textAlign='left';c.fillText('GPS  '+distance+' M  ·  '+direction,23,61);
+    c.fillStyle='#d7e1dc';c.fillText(getStoryClock(now)+'  /  '+storyWeatherLabel,181,61);c.restore();
+  }
   if(!activeStoryVehicle){
     // Clean, understated reticle while exploring on foot.
     c.save();c.strokeStyle='rgba(236,241,226,.9)';c.lineWidth=1.5;
@@ -2483,6 +2524,9 @@ function drawThreeHud(now){
     brLoot.forEach(item=>{c.fillStyle='#f0d36e';c.fillRect(mx+item.x*cell-2,my+item.y*cell-2,4,4)});
   }
   if(mode==='STORY'){
+    const target=storyWaypointForMission(level),tx=mx+target.x*cell,ty=my+target.z*cell;
+    c.strokeStyle='#ffdc82';c.lineWidth=1.5;c.beginPath();c.arc(tx,ty,5+Math.sin(performance.now()*.004)*1.4,0,Math.PI*2);c.stroke();
+    c.fillStyle='#ffdc82';c.fillRect(tx-1.5,ty-1.5,3,3);
     storyTraffic.forEach(vehicle=>{c.fillStyle='#65c7dd';c.fillRect(mx+vehicle.group.position.x*cell-2,my+vehicle.group.position.z*cell-2,4,4);});
     storyPedestrians.forEach(person=>{c.fillStyle='#8bd39a';c.beginPath();c.arc(mx+person.group.position.x*cell,my+person.group.position.z*cell,1.8,0,Math.PI*2);c.fill();});
   }
@@ -2530,32 +2574,83 @@ function disableThreeRenderer(error) {
 
 function updateStoryDayNight(now){
   if(mode!=='STORY'||!threeSun||!threeScene)return;
-  // One complete in-game day lasts 8 real minutes; begin in late morning.
+  // One in-game day lasts eight real minutes.
   const phase=((now/480000)+.34)%1;
   const angle=phase*Math.PI*2;
   const elevation=Math.sin(angle);
   const daylight=Math.max(.08,Math.min(1,(elevation+.12)/.72));
-  const dusk=Math.max(0,1-Math.abs(elevation)*3.4);
   const sunHeight=Math.max(3,Math.sin(angle)*42);
   const sunSide=Math.cos(angle)*48;
+  storyCurrentDaylight=daylight;
   threeSun.position.set(player.x-sunSide,sunHeight,player.y+24);
   threeSun.target.position.set(player.x,0,player.y);
   threeSun.target.updateMatrixWorld();
-  threeSun.intensity=.22+daylight*2.55;
-  threeSun.color.setRGB(1,.72+daylight*.22,.52+daylight*.42);
-  if(threeHemiLight)threeHemiLight.intensity=.42+daylight*1.18;
+  threeSun.intensity=.18+daylight*2.6;
+  threeSun.color.setRGB(1,.66+daylight*.28,.48+daylight*.48);
+  if(threeHemiLight)threeHemiLight.intensity=.34+daylight*1.24;
   const skyDay=new THREE.Color('#82969d'),skyNight=new THREE.Color('#101b2b');
   const fogDay=new THREE.Color('#b7c1bd'),fogNight=new THREE.Color('#27313b');
   skyDay.lerp(skyNight,1-daylight);
   fogDay.lerp(fogNight,1-daylight);
   threeScene.background.copy(skyDay);
   if(threeScene.fog)threeScene.fog.color.copy(fogDay);
+  const night=1-daylight;
+  threeStreetLights.forEach(light=>{light.intensity=.025+night*1.05;light.distance=4.5+night*2.5;});
   threeSun.shadow.camera.updateProjectionMatrix();
+}
+function updateStoryWeather(now,dt){
+  if(mode!=='STORY'||!threeScene)return;
+  const states=[['CLEAR','CLEAR'],['CLOUDY','OVERCAST'],['RAIN','RAIN'],['FOG','FOG']];
+  const index=Math.floor(now/150000)%states.length;
+  storyWeather=states[index][0];storyWeatherLabel=states[index][1];
+  const fog=threeScene.fog;
+  if(fog){
+    fog.near=storyWeather==='FOG'?12:storyWeather==='RAIN'?38:storyWeather==='CLOUDY'?72:115;
+    fog.far=storyWeather==='FOG'?175:storyWeather==='RAIN'?255:storyWeather==='CLOUDY'?330:430;
+  }
+  if(storyRainLines){
+    storyRainLines.visible=storyWeather==='RAIN';
+    if(storyWeather==='RAIN'){
+      const positions=storyRainGeometry.attributes.position.array;
+      const shiftX=player.x-storyRainLastX,shiftZ=player.y-storyRainLastZ;
+      storyRainLastX=player.x;storyRainLastZ=player.y;
+      for(let i=0;i<storyRainCount;i++){
+        const k=i*6;
+        positions[k]+=shiftX;positions[k+2]+=shiftZ;
+        positions[k+3]+=shiftX;positions[k+5]+=shiftZ;
+        positions[k+1]-=dt*18;positions[k+4]-=dt*18;
+        positions[k]+=dt*1.4;positions[k+3]+=dt*1.4;
+        if(positions[k+1]<1){
+          const x=player.x+(Math.random()-.5)*48,z=player.y+(Math.random()-.5)*48,y=13+Math.random()*17;
+          positions[k]=x;positions[k+1]=y;positions[k+2]=z;
+          positions[k+3]=x+.12;positions[k+4]=y-.72;positions[k+5]=z+.04;
+        }
+      }
+      storyRainGeometry.attributes.position.needsUpdate=true;
+    }else{
+      storyRainLastX=player.x;storyRainLastZ=player.y;
+    }
+  }
+}
+function getStoryClock(now){
+  const hours=Math.floor((((now/480000)+.34)%1)*24);
+  return String(hours).padStart(2,'0')+':00';
+}
+function updateStoryMissionMarker(now){
+  if(!storyMissionMarker||mode!=='STORY')return;
+  const target=storyWaypointForMission(level);
+  storyMissionMarker.position.set(target.x,.02,target.z);
+  storyMissionMarker.rotation.y=now*.00055;
+  const pulse=1+Math.sin(now*.003)*.1;
+  if(storyMissionMarker.children[1])storyMissionMarker.children[1].scale.setScalar(pulse);
 }
 function renderThreeScene(now){
   if(!threeRenderer||!threeScene||!threeCamera)return false;
   if(threeWorldMode!==mode||!threeRoot)buildThreeWorld();
   updateStoryDayNight(now);
+  updateStoryWeather(now,Math.min(.04,Math.max(0,(now-(window.__ifLastWeatherFrame||now))/1000)));
+  window.__ifLastWeatherFrame=now;
+  updateStoryMissionMarker(now);
   const headBob=Math.sin(footstepPhase)*.018;
   if(activeStoryVehicle){
     const follow=5.2;
@@ -2568,12 +2663,7 @@ function renderThreeScene(now){
   threeCamera.rotation.set(0,-player.a-Math.PI/2,0);
   // Keep the high-quality shadow frustum centered on the moving player,
   // so nearby buildings and street props remain grounded across the large map.
-  if(threeSun){
-    threeSun.position.set(player.x-24,38,player.y+22);
-    threeSun.target.position.set(player.x,0,player.y);
-    threeSun.target.updateMatrixWorld();
-    threeSun.shadow.camera.updateProjectionMatrix();
-  }
+  if(threeSun){threeSun.target.position.set(player.x,0,player.y);threeSun.target.updateMatrixWorld();threeSun.shadow.camera.updateProjectionMatrix();}
   if(threeViewModel){
     threeViewModel.visible=!activeStoryVehicle;
     if(!activeStoryVehicle){
