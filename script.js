@@ -728,22 +728,35 @@ function buildMap(layout){
     for(let y=14;y<=16;y++)for(let x=13;x<=15;x++)open(x,y);
   }
   if(layout==='STORY'){
-    // Expand the campaign district into a connected 40x40 explorable city.
+    // Large connected campaign city: preserve the original downtown at the
+    // center, then generate outer districts, parks and a continuous avenue grid.
     const base=g.map(row=>row.slice());
-    const size=40,expanded=Array.from({length:size},(_,y)=>Array.from({length:size},(_,x)=>(x===0||y===0||x===size-1||y===size-1)?'1':'0'));
-    const offset=8;
+    const size=100,expanded=Array.from({length:size},(_,y)=>Array.from({length:size},(_,x)=>(x===0||y===0||x===size-1||y===size-1)?'1':'0'));
+    const offset=38;
     for(let y=0;y<base.length;y++)for(let x=0;x<base[y].length;x++)expanded[y+offset][x+offset]=base[y][x];
-    for(const lane of [7,8,15,16,23,24,31,32]){
-      for(let n=1;n<size-1;n++){expanded[lane][n]='0';expanded[n][lane]='0';}
+    const lanes=[7,8,19,20,31,32,43,44,55,56,67,68,79,80,91,92];
+    for(const lane of lanes)for(let n=1;n<size-1;n++){expanded[lane][n]='0';expanded[n][lane]='0';}
+    // Fill the city with varied building footprints. Every district cell has
+    // open space around its structures so streets remain connected.
+    for(let by=2,cellY=0;by<96;by+=12,cellY++){
+      for(let bx=2,cellX=0;bx<96;bx+=12,cellX++){
+        const seed=(cellX*37+cellY*71+cellX*cellY*13)%11;
+        if(seed===0||seed===6)continue; // parks and civic squares
+        const material=['1','2','3'][seed%3];
+        const w=4+(seed%4),d=4+((seed*3)%4);
+        for(let yy=by;yy<Math.min(by+d,by+9);yy++)
+          for(let xx=bx;xx<Math.min(bx+w,bx+9);xx++)expanded[yy][xx]=material;
+        expanded[by+d-1][bx+Math.floor(w/2)]='0';
+        if(seed===3||seed===8){
+          const x2=bx+6,y2=by+5;
+          for(let yy=y2;yy<y2+3;yy++)for(let xx=x2;xx<x2+3;xx++)expanded[yy][xx]=['3','2','1'][seed%3];
+          expanded[y2+2][x2+1]='0';
+        }
+      }
     }
-    const districts=[[2,2],[10,2],[18,2],[26,2],[2,10],[26,10],[2,18],[26,18],[2,26],[10,26],[18,26],[26,26]];
-    districts.forEach(([x,y],i)=>{
-      const material=['1','2','3'][i%3],w=3+(i%2),d=3+((i+1)%2);
-      for(let yy=y;yy<Math.min(y+d,size-2);yy++)for(let xx=x;xx<Math.min(x+w,size-2);xx++)expanded[yy][xx]=material;
-      expanded[y+d-1][x+Math.floor(w/2)]='0';
-    });
-    for(const [px,py] of [[4,12],[28,20],[12,28],[20,4]]){
-      for(let yy=py;yy<py+2;yy++)for(let xx=px;xx<px+2;xx++)expanded[yy][xx]='0';
+    // Four large green/civic areas break up the building grid.
+    for(const [px,py,w,h] of [[23,11,7,7],[71,23,7,7],[11,71,7,7],[71,71,7,7]]){
+      for(let yy=py;yy<py+h;yy++)for(let xx=px;xx<px+w;xx++)expanded[yy][xx]='0';
     }
     g.length=0;expanded.forEach(row=>g.push(row));
   }
@@ -1082,7 +1095,7 @@ function advanceWave(now){
 function start(){if(mode==='5V5'){onlineMode='5V5';show('online');onlineStatus('CREATE OR JOIN A ROOM — 10 REAL PLAYERS REQUIRED');return}level=mode==='STORY'&&storyResumeLevel>1?storyResumeLevel:1;storyResumeLevel=1;waveBreakUntil=0;reloadUntil=0;hp=100;baseHp=100;configureMap();
   // Start the campaign inside the central combat area, facing the visible structures.
   // The generic attack spawn faced down the empty east-west avenue, making Story look blank.
-  player={...(mode==='STORY'?{x:19.5,y:19.5,a:-Math.PI/2}:(spawnPoints[mode]||spawnPoints.ATTACK))};
+  player={...(mode==='STORY'?{x:49.5,y:49.5,a:-Math.PI/2}:(spawnPoints[mode]||spawnPoints.ATTACK))};
   ammo=gun().clip;reserve=gun().clip*3;bus=mode==='BATTLE ROYALE';if(bus){show('bus');return}spawn(waveSize(level));launch()}
 const storyMissions=[
 ['FRONTIER LANDING','Secure the landing zone','Your squad reaches the frontier. Clear the hostile patrols and find the missing team.'],
@@ -1354,7 +1367,7 @@ function initThreeRenderer(){
     canvas.classList.add('three-input-surface');
     threeWrapper.appendChild(canvas);
     threeScene=new T.Scene();
-    threeCamera=new T.PerspectiveCamera(69,900/520,.08,240);
+    threeCamera=new T.PerspectiveCamera(69,900/520,.08,520);
     threeCameraTarget=new T.Vector3();threeCameraReady=false;
     threeScene.add(new T.HemisphereLight('#e5eee9','#343b32',1.75));
     const sun=new T.DirectionalLight('#fff0d2',2.35);
@@ -1649,19 +1662,22 @@ function buildThreeWorld(){
   const key=mode==='DUEL'||mode==='5V5'?'ATTACK':mode;
   const sky=skyColors[key]||skyColors.ATTACK, fog=fogColors[key]||fogColors.ATTACK;
   threeScene.background=new THREE.Color(sky);
-  threeScene.fog=new THREE.Fog(fog,mode==='STORY'?68:16,mode==='STORY'?175:34);
+  threeScene.fog=new THREE.Fog(fog,mode==='STORY'?115:16,mode==='STORY'?430:34);
 
-  threeMaterials.ground.map.repeat.set(30,30);
-  threeMaterials.ground.bumpMap.repeat.set(30,30);
-  const plane=addThreeMesh(threeRoot,new THREE.PlaneGeometry(100,100),threeMaterials.ground,mode==='STORY'?20:12,0,mode==='STORY'?20:12,false,true);
+  threeMaterials.ground.map.repeat.set(mode==='STORY'?75:30,mode==='STORY'?75:30);
+  threeMaterials.ground.bumpMap.repeat.set(mode==='STORY'?75:30,mode==='STORY'?75:30);
+  const worldCenter=mode==='STORY'?50:12;
+  const worldSpan=mode==='STORY'?180:100;
+  const plane=addThreeMesh(threeRoot,new THREE.PlaneGeometry(worldSpan,worldSpan),threeMaterials.ground,worldCenter,0,worldCenter,false,true);
   plane.rotation.x=-Math.PI/2;
   if(mode==='STORY'){
     const districtRoad=new THREE.MeshStandardMaterial({map:createThreeTexture('road'),roughness:.98});
     const lanePaint=new THREE.MeshStandardMaterial({color:'#d4c9a4',roughness:1});
-    [7.5,15.5,23.5,31.5].forEach(lane=>{
-      const horizontal=addThreeMesh(threeRoot,new THREE.PlaneGeometry(38,1.8),districtRoad,20,.022,lane,false,true);horizontal.rotation.x=-Math.PI/2;
-      const vertical=addThreeMesh(threeRoot,new THREE.PlaneGeometry(1.8,38),districtRoad,lane,.023,20,false,true);vertical.rotation.x=-Math.PI/2;
-      for(let n=2;n<39;n+=4){
+    const roadLanes=[7.5,19.5,31.5,43.5,55.5,67.5,79.5,91.5];
+    roadLanes.forEach(lane=>{
+      const horizontal=addThreeMesh(threeRoot,new THREE.PlaneGeometry(98,2.0),districtRoad,50,.022,lane,false,true);horizontal.rotation.x=-Math.PI/2;
+      const vertical=addThreeMesh(threeRoot,new THREE.PlaneGeometry(2.0,98),districtRoad,lane,.023,50,false,true);vertical.rotation.x=-Math.PI/2;
+      for(let n=2;n<99;n+=4){
         addThreeMesh(threeRoot,new THREE.BoxGeometry(.08,.012,.8),lanePaint,n,.035,lane,false,false);
         addThreeMesh(threeRoot,new THREE.BoxGeometry(.8,.012,.08),lanePaint,lane,.036,n,false,false);
       }
@@ -1671,15 +1687,18 @@ function buildThreeWorld(){
   const roadMat=new THREE.MeshStandardMaterial({map:createThreeTexture('road'),roughness:.98});
   const axis=currentTheme.roadAxis;
   if(axis==='cross'||axis==='horizontal'){
-    const road=addThreeMesh(threeRoot,new THREE.PlaneGeometry(24,mode==='STORY'?4.1:2.5),roadMat,12,.012,11.5,false,true);road.rotation.x=-Math.PI/2;
+    const span=mode==='STORY'?98:24,center=mode==='STORY'?50:12;
+    const road=addThreeMesh(threeRoot,new THREE.PlaneGeometry(span,mode==='STORY'?4.1:2.5),roadMat,center,.012,center-.5,false,true);road.rotation.x=-Math.PI/2;
   }
   if(axis==='cross'){
-    const road=addThreeMesh(threeRoot,new THREE.PlaneGeometry(mode==='STORY'?4.1:2.5,24),roadMat,11.5,.014,12,false,true);road.rotation.x=-Math.PI/2;
+    const span=mode==='STORY'?98:24,center=mode==='STORY'?50:12;
+    const road=addThreeMesh(threeRoot,new THREE.PlaneGeometry(mode==='STORY'?4.1:2.5,span),roadMat,center,.014,center,false,true);road.rotation.x=-Math.PI/2;
   }
   const lineMat=new THREE.MeshStandardMaterial({color:'#c7b887',roughness:1});
   if(axis!=='none'){
-    const lines=axis==='cross'?[{x:12,z:11.5,w:.075,d:22},{x:11.5,z:12,w:22,d:.075}]:[{x:12,z:11.5,w:22,d:.075}];
-    lines.forEach(v=>{const line=addThreeMesh(threeRoot,new THREE.BoxGeometry(v.w,.012,v.d),lineMat,v.x,.025,v.z,false,false);});
+    const center=mode==='STORY'?50:12,span=mode==='STORY'?94:22;
+    const lines=axis==='cross'?[{x:center,z:center-.5,w:.075,d:span},{x:center,z:center,w:span,d:.075}]:[{x:center,z:center-.5,w:span,d:.075}];
+    lines.forEach(v=>{addThreeMesh(threeRoot,new THREE.BoxGeometry(v.w,.012,v.d),lineMat,v.x,.025,v.z,false,false);});
   }
 
   const wallGeo=new THREE.BoxGeometry(1,3.4,1);
