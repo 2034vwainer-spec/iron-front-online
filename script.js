@@ -1350,15 +1350,15 @@ function initThreeRenderer(){
     threeWrapper.id='story3dViewport';
     threeWrapper.style.cssText='position:relative;width:100%;height:auto;aspect-ratio:900/520;overflow:hidden;background:#263238;touch-action:none;';
     parent.insertBefore(threeWrapper,canvas);
-    const touchDevice=('ontouchstart' in window)||(navigator.maxTouchPoints||0)>1;
-    // Desktop gaming PCs get the high-quality rendering profile; touch devices
-    // retain a lighter profile to avoid overheating and frame drops.
-    const gamingPC=!touchDevice;
-    threeRenderer=new T.WebGLRenderer({antialias:gamingPC,alpha:false,powerPreference:gamingPC?'high-performance':'low-power'});
-    threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,gamingPC?2.25:1));
+    // Detect a desktop-class pointer instead of treating every touchscreen PC
+    // as a mobile device. Gaming laptops with touchscreens can still use the PC profile.
+    const desktopPointer=!!(window.matchMedia&&window.matchMedia('(pointer:fine)').matches&&window.matchMedia('(hover:hover)').matches);
+    const gamingPC=desktopPointer;
+    threeRenderer=new T.WebGLRenderer({antialias:gamingPC,alpha:false,powerPreference:gamingPC?'high-performance':'low-power',precision:gamingPC?'high':'mediump'});
+    threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,gamingPC?2.5:1));
     threeRenderer.setSize(Math.max(320,canvas.clientWidth||900),Math.max(180,canvas.clientHeight||520),false);
     threeRenderer.shadowMap.enabled=true;
-    threeRenderer.shadowMap.type=gamingPC?T.PCFSoftShadowMap:T.PCFSoftShadowMap;
+    threeRenderer.shadowMap.type=T.PCFSoftShadowMap;
     threeRenderer.outputColorSpace=T.SRGBColorSpace;
     threeRenderer.toneMapping=T.ACESFilmicToneMapping;
     threeRenderer.toneMappingExposure=1.12;
@@ -1377,7 +1377,7 @@ function initThreeRenderer(){
     threeSun=new T.DirectionalLight('#fff0d2',2.8);
     threeSun.position.set(-24,38,22);
     threeSun.castShadow=true;
-    threeSun.shadow.mapSize.set(gamingPC?2048:512,gamingPC?2048:512);
+    threeSun.shadow.mapSize.set(gamingPC?3072:512,gamingPC?3072:512);
     threeSun.shadow.camera.left=-26;threeSun.shadow.camera.right=26;
     threeSun.shadow.camera.top=26;threeSun.shadow.camera.bottom=-26;
     threeSun.shadow.camera.near=1;threeSun.shadow.camera.far=100;
