@@ -15,7 +15,7 @@ setupCanvasResolution();
 window.addEventListener('resize',setupCanvasResolution,{passive:true});
 let storyResumeLevel=1,storyDifficulty='NORMAL';
 try{storyDifficulty=localStorage.getItem('ironfront-story-difficulty')||'NORMAL'}catch(e){}
-let mode='ATTACK',coins=0,level=1,hp=100,armor=0,weapon='PISTOL',ammo=12,reserve=36,playing=false,paused=false,bus=false,last=0,lastShot=0,keys={},enemies=[],enemyBolts=[],player={x:2.5,y:11.5,a:0},baseHp=100,muzzleFlashUntil=0,emptyMessageAt=0,footstepPhase=0,cameraKick=0,shotFx=null,waveBreakUntil=0,reloadUntil=0,mouseHeld=false,adPlaying=false,waveAdTimer=null,waveAdCountdownTimer=null,interstitialTimer=null,interstitialCountdownTimer=null;
+let mode='STORY',coins=0,level=1,hp=100,armor=0,weapon='PISTOL',ammo=12,reserve=36,playing=false,paused=false,bus=false,last=0,lastShot=0,keys={},enemies=[],enemyBolts=[],player={x:2.5,y:11.5,a:0},baseHp=100,muzzleFlashUntil=0,emptyMessageAt=0,footstepPhase=0,cameraKick=0,shotFx=null,waveBreakUntil=0,reloadUntil=0,mouseHeld=false,adPlaying=false,waveAdTimer=null,waveAdCountdownTimer=null,interstitialTimer=null,interstitialCountdownTimer=null;
 const ambientMotes=Array.from({length:58},(_,i)=>({
   x:(i*157.31+37)%900,
   y:(i*89.73+21)%520,
@@ -4097,7 +4097,8 @@ function bindIronFrontMenuAndAdmin(){
       const storyPanel=$('storyControls');
       if(storyPanel)storyPanel.classList.toggle('hidden',mode!=='STORY');
       if(mode==='STORY'&&typeof refreshStoryPanel==='function')refreshStoryPanel();
-      say(mode==='STORY'?'STORY MODE SELECTED · CAMPAIGN MISSIONS READY':'SELECTED OPERATION: '+mode);
+      const deploy=$('play');if(deploy)deploy.textContent=mode==='STORY'?'ENTER OPEN CITY →':'DEPLOY →';
+      say(mode==='STORY'?'STORY MODE SELECTED · 3D OPEN CITY READY':'SELECTED OPERATION: '+mode);
     };
   });
   const click=(id,fn)=>{const el=$(id);if(el)el.onclick=function(e){e.preventDefault();try{fn()}catch(err){const st=$('adminStatus');if(st)st.textContent='ADMIN ERROR: '+err.message;console.error(err)}}};
