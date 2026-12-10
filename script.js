@@ -758,6 +758,16 @@ function buildMap(layout){
     for(const [px,py,w,h] of [[23,11,7,7],[71,23,7,7],[11,71,7,7],[71,71,7,7]]){
       for(let yy=py;yy<py+h;yy++)for(let xx=px;xx<px+w;xx++)expanded[yy][xx]='0';
     }
+    // Re-open every road and the one-tile pavements beside it AFTER parcel
+    // generation. Previously, a building footprint could overwrite a lane.
+    const streetStarts=[7,19,31,43,55,67,79,91];
+    for(const start of streetStarts){
+      for(const offset of [-1,0,1,2]){
+        const lane=start+offset;
+        if(lane<1||lane>=size-1)continue;
+        for(let n=1;n<size-1;n++){expanded[lane][n]='0';expanded[n][lane]='0';}
+      }
+    }
     g.length=0;expanded.forEach(row=>g.push(row));
   }
   return g.map(row=>row.join(''));
@@ -1764,16 +1774,97 @@ function buildThreeWorld(){
   plane.rotation.x=-Math.PI/2;
   if(mode==='STORY'){
     const districtRoad=new THREE.MeshStandardMaterial({map:createThreeTexture('road'),roughness:.98});
-    const lanePaint=new THREE.MeshStandardMaterial({color:'#d4c9a4',roughness:1});
-    const roadLanes=[7.5,19.5,31.5,43.5,55.5,67.5,79.5,91.5];
+    const roadLanes=[8,20,32,44,56,68,80,92];
+    const roadSidewalkTex=createThreeTexture('concrete');
+    roadSidewalkTex.repeat.set(22,2);
+    const sidewalkMat=new THREE.MeshStandardMaterial({map:roadSidewalkTex,bumpMap:roadSidewalkTex,bumpScale:.045,roughness:.98});
+    const curbMat=new THREE.MeshStandardMaterial({color:'#a5a59a',roughness:.94});
+    const lanePaint=new THREE.MeshStandardMaterial({color:'#d8c77e',roughness:.92});
+    const crosswalkPaint=new THREE.MeshStandardMaterial({color:'#deded3',roughness:.9});
     roadLanes.forEach(lane=>{
-      const horizontal=addThreeMesh(threeRoot,new THREE.PlaneGeometry(98,3.1),districtRoad,50,.022,lane,false,true);horizontal.rotation.x=-Math.PI/2;
-      const vertical=addThreeMesh(threeRoot,new THREE.PlaneGeometry(3.1,98),districtRoad,lane,.023,50,false,true);vertical.rotation.x=-Math.PI/2;
-      for(let n=2;n<99;n+=4){
-        addThreeMesh(threeRoot,new THREE.BoxGeometry(.08,.012,.8),lanePaint,n,.035,lane,false,false);
-        addThreeMesh(threeRoot,new THREE.BoxGeometry(.8,.012,.08),lanePaint,lane,.036,n,false,false);
+      const horizontal=addThreeMesh(threeRoot,new THREE.PlaneGeometry(98,2),districtRoad,50,.022,lane,false,true);horizontal.rotation.x=-Math.PI/2;
+      const vertical=addThreeMesh(threeRoot,new THREE.PlaneGeometry(2,98),districtRoad,lane,.023,50,false,true);vertical.rotation.x=-Math.PI/2;
+      // Continuous pavement strips and raised kerbs on both sides of every street.
+      for(const side of [-1,1]){
+        const offset=side*1.5;
+        const pavementH=addThreeMesh(threeRoot,new THREE.PlaneGeometry(98,1),sidewalkMat,50,.034,lane+offset,false,true);pavementH.rotation.x=-Math.PI/2;
+        const pavementV=addThreeMesh(threeRoot,new THREE.PlaneGeometry(1,98),sidewalkMat,lane+offset,.035,50,false,true);pavementV.rotation.x=-Math.PI/2;
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(98,.14,.09),curbMat,50,.075,lane+side,false,true);
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(.09,.14,98),curbMat,lane+side,.075,50,false,true);
       }
     });
+    // Correct longitudinal centre markings (not transverse bars), instanced to
+    // keep the expanded street network inexpensive to render.
+    const dashGeo=new THREE.BoxGeometry(.92,.014,.052);
+    const horizontalDashes=new THREE.InstancedMesh(dashGeo,lanePaint,600);
+    const verticalDashes=new THREE.InstancedMesh(dashGeo,lanePaint,600);
+    const markerDummy=new THREE.Object3D();
+    let hDashCount=0,vDashCount=0;
+    for(const lane of roadLanes){
+      for(let p=3;p<98;p+=3.8){
+        if(roadLanes.some(c=>Math.abs(c-p)<2.5))continue;
+        markerDummy.position.set(p,.038,lane);markerDummy.rotation.set(0,0,0);markerDummy.scale.set(1,1,1);markerDummy.updateMatrix();
+        horizontalDashes.setMatrixAt(hDashCount++,markerDummy.matrix);
+        markerDummy.position.set(lane,.038,p);markerDummy.rotation.set(0,Math.PI/2,0);markerDummy.updateMatrix();
+        verticalDashes.setMatrixAt(vDashCount++,markerDummy.matrix);
+      }
+    }
+    horizontalDashes.count=hDashCount;verticalDashes.count=vDashCount;
+    horizontalDashes.instanceMatrix.needsUpdate=true;verticalDashes.instanceMatrix.needsUpdate=true;
+    threeRoot.add(horizontalDashes,verticalDashes);
+    // Zebra crossings at the four approaches of each grid intersection.
+    const crossingGeo=new THREE.BoxGeometry(.15,.016,1.78);
+    const crossings=new THREE.InstancedMesh(crossingGeo,crosswalkPaint,900);
+    let crossingCount=0;
+    for(const x of roadLanes)for(const z of roadLanes){
+      for(const side of [-1,1])for(let stripe=0;stripe<3;stripe++){
+        const px=x+side*(1.35+stripe*.23);
+        markerDummy.position.set(px,.041,z);markerDummy.rotation.set(0,0,0);markerDummy.scale.set(1,1,1);markerDummy.updateMatrix();
+        crossings.setMatrixAt(crossingCount++,markerDummy.matrix);
+        const pz=z+side*(1.35+stripe*.23);
+        markerDummy.position.set(x,.041,pz);markerDummy.rotation.set(0,Math.PI/2,0);markerDummy.updateMatrix();
+        crossings.setMatrixAt(crossingCount++,markerDummy.matrix);
+      }
+    }
+    crossings.count=crossingCount;crossings.instanceMatrix.needsUpdate=true;threeRoot.add(crossings);
+    // Rows of street trees soften long building facades without blocking roads.
+    const treeTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.065,.095,1.55,7),new THREE.MeshStandardMaterial({color:'#574637',roughness:1}),160);
+    const treeCrowns=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.58,1),new THREE.MeshStandardMaterial({color:'#49694b',roughness:1}),160);
+    let treeCount=0;
+    for(const lane of roadLanes)for(const p of [14,38,62,86]){
+      for(const side of [-1,1]){
+        const spots=[[p,lane+side*1.5],[lane+side*1.5,p]];
+        for(const [x,z] of spots){
+          markerDummy.position.set(x,.78,z);markerDummy.rotation.set(0,0,0);markerDummy.scale.set(1,1,1);markerDummy.updateMatrix();
+          treeTrunks.setMatrixAt(treeCount,markerDummy.matrix);
+          markerDummy.position.set(x,1.9,z);markerDummy.scale.set(1,1.28,1);markerDummy.updateMatrix();
+          treeCrowns.setMatrixAt(treeCount,markerDummy.matrix);
+          treeCount++;
+        }
+      }
+    }
+    treeTrunks.count=treeCount;treeCrowns.count=treeCount;
+    treeTrunks.instanceMatrix.needsUpdate=true;treeCrowns.instanceMatrix.needsUpdate=true;
+    threeRoot.add(treeTrunks,treeCrowns);
+    // Street lamps at alternating blocks, with emissive fixtures for night scenes.
+    const lampPoleMat=new THREE.MeshStandardMaterial({color:'#303a38',metalness:.58,roughness:.55});
+    const lampGlowMat=new THREE.MeshStandardMaterial({color:'#f1d8a4',emissive:'#c99b53',emissiveIntensity:1.1,roughness:.35});
+    const lampPoles=new THREE.InstancedMesh(new THREE.CylinderGeometry(.035,.06,3.5,8),lampPoleMat,96);
+    const lampHeads=new THREE.InstancedMesh(new THREE.BoxGeometry(.62,.09,.16),lampGlowMat,96);
+    let lampCount=0;
+    for(const lane of roadLanes)for(const p of [26,74])for(const side of [-1,1]){
+      const horizontal=lampCount%2===0;
+      const x=horizontal?p:lane+side*1.5;
+      const z=horizontal?lane+side*1.5:p;
+      markerDummy.position.set(x,1.75,z);markerDummy.rotation.set(0,0,0);markerDummy.scale.set(1,1,1);markerDummy.updateMatrix();
+      lampPoles.setMatrixAt(lampCount,markerDummy.matrix);
+      markerDummy.position.set(x+.24,3.42,z);markerDummy.rotation.set(0,horizontal?0:Math.PI/2,0);markerDummy.scale.set(1,1,1);markerDummy.updateMatrix();
+      lampHeads.setMatrixAt(lampCount,markerDummy.matrix);
+      lampCount++;
+    }
+    lampPoles.count=lampCount;lampHeads.count=lampCount;
+    lampPoles.instanceMatrix.needsUpdate=true;lampHeads.instanceMatrix.needsUpdate=true;
+    threeRoot.add(lampPoles,lampHeads);
   }
   // A broad road bed and weathered center markings follow each operation's layout.
   const roadMat=new THREE.MeshStandardMaterial({map:createThreeTexture('road'),roughness:.98});
