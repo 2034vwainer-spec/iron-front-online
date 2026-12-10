@@ -2807,10 +2807,18 @@ function renderThreeScene(now){
   const cameraHeight=activeStoryVehicle?3.55:2.75;
   const shoulder=activeStoryVehicle?.32:.72;
   const rightX=Math.sin(player.a),rightZ=-Math.cos(player.a);
+  // Pull the chase camera forward when a building or wall blocks the desired line.
+  let safeFollow=follow;
+  while(safeFollow>1.8){
+    const testX=player.x-Math.cos(player.a)*safeFollow+rightX*shoulder;
+    const testZ=player.y-Math.sin(player.a)*safeFollow+rightZ*shoulder;
+    if(!blocked(player.x,player.y,testX,testZ))break;
+    safeFollow=Math.max(1.8,safeFollow-.38);
+  }
   threeCameraTarget.set(
-    player.x-Math.cos(player.a)*follow+rightX*shoulder,
+    player.x-Math.cos(player.a)*safeFollow+rightX*shoulder,
     cameraHeight,
-    player.y-Math.sin(player.a)*follow+rightZ*shoulder
+    player.y-Math.sin(player.a)*safeFollow+rightZ*shoulder
   );
   if(!threeCameraReady){threeCamera.position.copy(threeCameraTarget);threeCameraReady=true;}
   else threeCamera.position.lerp(threeCameraTarget,activeStoryVehicle?.16:.2);
