@@ -727,6 +727,26 @@ function buildMap(layout){
     for(let y=8;y<=10;y++)for(let x=13;x<=15;x++)open(x,y);
     for(let y=14;y<=16;y++)for(let x=13;x<=15;x++)open(x,y);
   }
+  if(layout==='STORY'){
+    // Expand the campaign district into a connected 40x40 explorable city.
+    const base=g.map(row=>row.slice());
+    const size=40,expanded=Array.from({length:size},(_,y)=>Array.from({length:size},(_,x)=>(x===0||y===0||x===size-1||y===size-1)?'1':'0'));
+    const offset=8;
+    for(let y=0;y<base.length;y++)for(let x=0;x<base[y].length;x++)expanded[y+offset][x+offset]=base[y][x];
+    for(const lane of [7,8,15,16,23,24,31,32]){
+      for(let n=1;n<size-1;n++){expanded[lane][n]='0';expanded[n][lane]='0';}
+    }
+    const districts=[[2,2],[10,2],[18,2],[26,2],[2,10],[26,10],[2,18],[26,18],[2,26],[10,26],[18,26],[26,26]];
+    districts.forEach(([x,y],i)=>{
+      const material=['1','2','3'][i%3],w=3+(i%2),d=3+((i+1)%2);
+      for(let yy=y;yy<Math.min(y+d,size-2);yy++)for(let xx=x;xx<Math.min(x+w,size-2);xx++)expanded[yy][xx]=material;
+      expanded[y+d-1][x+Math.floor(w/2)]='0';
+    });
+    for(const [px,py] of [[4,12],[28,20],[12,28],[20,4]]){
+      for(let yy=py;yy<py+2;yy++)for(let xx=px;xx<px+2;xx++)expanded[yy][xx]='0';
+    }
+    g.length=0;expanded.forEach(row=>g.push(row));
+  }
   return g.map(row=>row.join(''));
 }
 let map=buildMap('ATTACK');
@@ -1062,7 +1082,7 @@ function advanceWave(now){
 function start(){if(mode==='5V5'){onlineMode='5V5';show('online');onlineStatus('CREATE OR JOIN A ROOM — 10 REAL PLAYERS REQUIRED');return}level=mode==='STORY'&&storyResumeLevel>1?storyResumeLevel:1;storyResumeLevel=1;waveBreakUntil=0;reloadUntil=0;hp=100;baseHp=100;configureMap();
   // Start the campaign inside the central combat area, facing the visible structures.
   // The generic attack spawn faced down the empty east-west avenue, making Story look blank.
-  player={...(mode==='STORY'?{x:11.5,y:12.5,a:-Math.PI/2}:(spawnPoints[mode]||spawnPoints.ATTACK))};
+  player={...(mode==='STORY'?{x:19.5,y:19.5,a:-Math.PI/2}:(spawnPoints[mode]||spawnPoints.ATTACK))};
   ammo=gun().clip;reserve=gun().clip*3;bus=mode==='BATTLE ROYALE';if(bus){show('bus');return}spawn(waveSize(level));launch()}
 const storyMissions=[
 ['FRONTIER LANDING','Secure the landing zone','Your squad reaches the frontier. Clear the hostile patrols and find the missing team.'],
@@ -1629,12 +1649,24 @@ function buildThreeWorld(){
   const key=mode==='DUEL'||mode==='5V5'?'ATTACK':mode;
   const sky=skyColors[key]||skyColors.ATTACK, fog=fogColors[key]||fogColors.ATTACK;
   threeScene.background=new THREE.Color(sky);
-  threeScene.fog=new THREE.Fog(fog,mode==='STORY'?38:16,mode==='STORY'?92:34);
+  threeScene.fog=new THREE.Fog(fog,mode==='STORY'?68:16,mode==='STORY'?175:34);
 
   threeMaterials.ground.map.repeat.set(30,30);
   threeMaterials.ground.bumpMap.repeat.set(30,30);
-  const plane=addThreeMesh(threeRoot,new THREE.PlaneGeometry(100,100),threeMaterials.ground,12,0,12,false,true);
+  const plane=addThreeMesh(threeRoot,new THREE.PlaneGeometry(100,100),threeMaterials.ground,mode==='STORY'?20:12,0,mode==='STORY'?20:12,false,true);
   plane.rotation.x=-Math.PI/2;
+  if(mode==='STORY'){
+    const districtRoad=new THREE.MeshStandardMaterial({map:createThreeTexture('road'),roughness:.98});
+    const lanePaint=new THREE.MeshStandardMaterial({color:'#d4c9a4',roughness:1});
+    [7.5,15.5,23.5,31.5].forEach(lane=>{
+      const horizontal=addThreeMesh(threeRoot,new THREE.PlaneGeometry(38,1.8),districtRoad,20,.022,lane,false,true);horizontal.rotation.x=-Math.PI/2;
+      const vertical=addThreeMesh(threeRoot,new THREE.PlaneGeometry(1.8,38),districtRoad,lane,.023,20,false,true);vertical.rotation.x=-Math.PI/2;
+      for(let n=2;n<39;n+=4){
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(.08,.012,.8),lanePaint,n,.035,lane,false,false);
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(.8,.012,.08),lanePaint,lane,.036,n,false,false);
+      }
+    });
+  }
   // A broad road bed and weathered center markings follow each operation's layout.
   const roadMat=new THREE.MeshStandardMaterial({map:createThreeTexture('road'),roughness:.98});
   const axis=currentTheme.roadAxis;
@@ -1942,7 +1974,7 @@ function buildThreeWorld(){
     const isOpen=(x,z)=>x>=1&&z>=1&&x<map[0].length-1&&z<map.length-1&&map[Math.floor(z)]&&map[Math.floor(z)][Math.floor(x)]==='0';
     const nearWall=(x,z)=>wall(x+1,z)||wall(x-1,z)||wall(x,z+1)||wall(x,z-1);
     // Tile-edge sidewalks never cover the center of a passage.
-    for(let z=1;z<23;z++)for(let x=1;x<23;x++){
+    for(let z=1;z<map.length-1;z++)for(let x=1;x<map[0].length-1;x++){
       if(!isOpen(x+.5,z+.5)||!nearWall(x+.5,z+.5))continue;
       const edges=[
         {dx:0,dz:-.43,w:.94,d:.12},
