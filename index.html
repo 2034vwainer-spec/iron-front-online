@@ -128,24 +128,24 @@
     <div>
       <p class="eyebrow">WELCOME, SOLDIER</p>
       <h2>CHOOSE YOUR<br><span>MISSION</span></h2>
-      <p class="muted">Select a combat operation and prepare your loadout.</p>
+      <p class="muted">The open-world city campaign is selected by default. Choose another mode to switch back to an arena.</p>
     </div>
     <div class="hero-mark">IF<span>01</span></div>
   </div>
 
   <h3>GAME MODES</h3>
   <div class="modes">
-    <button type="button" class="mode selected" data-mode="ATTACK"><b>01</b><span>ATTACK</span><small>Eliminate enemy forces</small></button>
+    <button type="button" class="mode" data-mode="ATTACK"><b>01</b><span>ATTACK</span><small>Eliminate enemy forces</small></button>
     <button type="button" class="mode" data-mode="ADVANCE"><b>02</b><span>ADVANCE</span><small>Push through the map</small></button>
     <button type="button" class="mode" data-mode="DEFENSE"><b>03</b><span>DEFENSE</span><small>Protect your base</small></button>
     <button type="button" class="mode" data-mode="SURVIVAL"><b>04</b><span>SURVIVAL</span><small>Survive endless waves</small></button>
     <button type="button" class="mode" data-mode="DUEL"><b>05</b><span>1V1 DUEL</span><small>Fight another player online</small></button>
     <button type="button" class="mode" data-mode="5V5"><b>06</b><span>5V5 ONLINE</span><small>5 real players vs 5 real players</small></button>
-    <button type="button" class="mode" data-mode="STORY"><b>08</b><span>STORY MODE</span><small>60 missions · Operation Iron Dawn</small></button>
+    <button type="button" class="mode selected" data-mode="STORY"><b>08</b><span>STORY MODE</span><small>OPEN WORLD · 3D CITY · 60 MISSIONS</small></button>
     <button type="button" class="mode battle" data-mode="BATTLE ROYALE"><b>07</b><span>BATTLE ROYALE</span><small>Hardest operation</small></button>
   </div>
 
-  <section id="storyControls" class="hidden story-campaign" style="margin:18px 0;padding:20px;border:1px solid #65736b;border-radius:10px;background:linear-gradient(135deg,rgba(23,37,35,.98),rgba(9,16,19,.98));box-shadow:0 18px 45px rgba(0,0,0,.25)">
+  <section id="storyControls" class="story-campaign" style="margin:18px 0;padding:20px;border:1px solid #65736b;border-radius:10px;background:linear-gradient(135deg,rgba(23,37,35,.98),rgba(9,16,19,.98));box-shadow:0 18px 45px rgba(0,0,0,.25)">
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
       <p class="eyebrow" style="margin:0">SINGLE PLAYER CAMPAIGN · OPERATION IRON DAWN</p>
       <span id="storyMissionCount" style="font:700 12px monospace;color:#e5b34c">MISSION 01 / 60</span>
@@ -169,7 +169,7 @@
     <button id="accountButton">PLAYER ACCOUNT</button>
     <button id="adminButton" class="admin-launch" type="button" onclick="window.ironFrontOpenAdmin && window.ironFrontOpenAdmin()">ADMIN</button>
     <button id="realStore" class="store-launch">PAID STORE · FAKE PIX</button>
-    <button id="play" class="primary">DEPLOY →</button>
+    <button id="play" class="primary">ENTER OPEN CITY →</button>
     <button id="onlinePlay">1V1 ONLINE</button>
     <button id="teamPlay">5V5 ONLINE</button>
     <button id="weapons">WEAPON ARMORY</button>
@@ -587,7 +587,7 @@ window.addEventListener('unhandledrejection',function(e){var m=document.getEleme
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled){b.style.outline='2px solid #d5a847';setTimeout(function(){b.style.outline='';},350);}},true);
 </script>
 <script src="vendor/three.min.js?v=160-local"></script>
-<script src="script.js?v=story-real-city-streets-20261210-33"></script>
+<script src="script.js?v=story-open-city-default-20261210-34"></script>
 <script>
 window.ironFrontLoginComplete = false;
 /* Independent local player profile UI. Kept separate from the game controller. */
