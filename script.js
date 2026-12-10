@@ -2451,8 +2451,9 @@ function buildThreeWorld(){
       }
     }
     // A low traffic refuge island at the intersection edge.
-    addThreeMesh(threeRoot,new THREE.BoxGeometry(.38,.11,1.35),curbMat,12,.07,9.15,false,true);
-    for(let k=0;k<3;k++)addThreeMesh(threeRoot,new THREE.BoxGeometry(.18,.015,.08),stripeMat,12,.135,8.7+k*.42,false,false);
+    // Use the district-pass materials declared in this same Story scope.
+    addThreeMesh(threeRoot,new THREE.BoxGeometry(.38,.11,1.35),curbStone,12,.07,9.15,false,true);
+    for(let k=0;k<3;k++)addThreeMesh(threeRoot,new THREE.BoxGeometry(.18,.015,.08),roadMark,12,.135,8.7+k*.42,false,false);
 
     // A planted pocket park in the central square adds a readable landmark.
     const parkBed=addThreeMesh(threeRoot,new THREE.BoxGeometry(2.1,.09,1.25),new THREE.MeshStandardMaterial({color:'#53664a',roughness:1}),8.55,.05,15.35,false,true);
