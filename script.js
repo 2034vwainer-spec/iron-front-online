@@ -1342,7 +1342,15 @@ function initThreeRenderer(){
   }
   if(threeRenderer)return true;
   if(threeInitAttempted)return false;
-  if(!window.THREE||!canvas||!canvas.parentNode)return false;
+  if(!window.THREE){
+    threeInitAttempted=true;
+    if(mode==='STORY')say('STORY 3D DID NOT LOAD — CHECK THE CONNECTION OR WEBGL SUPPORT. THE DISPLAY WILL SHOW A COMPATIBILITY VIEW.');
+    return false;
+  }
+  if(!canvas||!canvas.parentNode){
+    if(mode==='STORY')say('STORY 3D WAITING FOR THE GAME VIEW.');
+    return false;
+  }
   threeInitAttempted=true;
   try{
     const T=window.THREE;
@@ -1355,7 +1363,7 @@ function initThreeRenderer(){
     // as a mobile device. Gaming laptops with touchscreens can still use the PC profile.
     const desktopPointer=!!(window.matchMedia&&window.matchMedia('(pointer:fine)').matches&&window.matchMedia('(hover:hover)').matches);
     const gamingPC=desktopPointer;
-    threeRenderer=new T.WebGLRenderer({antialias:gamingPC,alpha:false,powerPreference:gamingPC?'high-performance':'low-power',precision:gamingPC?'high':'mediump'});
+    threeRenderer=new T.WebGLRenderer({antialias:gamingPC,alpha:false,powerPreference:gamingPC?'high-performance':'low-power',precision:gamingPC?'highp':'mediump'});
     threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,gamingPC?2.5:1));
     threeRenderer.setSize(Math.max(320,canvas.clientWidth||900),Math.max(180,canvas.clientHeight||520),false);
     threeRenderer.shadowMap.enabled=true;
@@ -1378,7 +1386,7 @@ function initThreeRenderer(){
     threeSun=new T.DirectionalLight('#fff0d2',2.8);
     threeSun.position.set(-24,38,22);
     threeSun.castShadow=true;
-    threeSun.shadow.mapSize.set(gamingPC?3072:512,gamingPC?3072:512);
+    threeSun.shadow.mapSize.set(gamingPC?2048:512,gamingPC?2048:512);
     threeSun.shadow.camera.left=-26;threeSun.shadow.camera.right=26;
     threeSun.shadow.camera.top=26;threeSun.shadow.camera.bottom=-26;
     threeSun.shadow.camera.near=1;threeSun.shadow.camera.far=100;
@@ -2433,6 +2441,10 @@ function createThreeViewModel(){
 function drawThreeHud(now){
   if(!threeHudCtx)return;
   const c=threeHudCtx;c.clearRect(0,0,900,520);
+  c.save();c.fillStyle='rgba(5,12,13,.78)';c.fillRect(14,14,174,23);
+  c.strokeStyle='rgba(208,218,200,.42)';c.strokeRect(14,14,174,23);
+  c.fillStyle='#d9e5d9';c.font='bold 10px monospace';c.textAlign='left';
+  c.fillText('STORY 3D ACTIVE · BUILD 22',22,29);c.restore();
   if(!activeStoryVehicle){
     // Clean, understated reticle while exploring on foot.
     c.save();c.strokeStyle='rgba(236,241,226,.9)';c.lineWidth=1.5;
@@ -2491,6 +2503,10 @@ function drawThreeHud(now){
 
 function disableThreeRenderer(error) {
   console.warn('IRON FRONT is switching to the compatible game view:', error);
+  if(mode==='STORY'&&error){
+    const detail=String(error.message||error).slice(0,110);
+    if($('message'))say('STORY 3D ERROR: '+detail+' — 3D RENDERER DISABLED.');
+  }
   try { if (threeRenderer) threeRenderer.dispose(); } catch (e) {}
   if (threeWrapper && threeWrapper.parentNode) {
     threeWrapper.parentNode.insertBefore(canvas, threeWrapper);
