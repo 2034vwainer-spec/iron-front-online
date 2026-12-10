@@ -1368,6 +1368,7 @@ function initThreeRenderer(){
     const parent=canvas.parentNode;
     threeWrapper=document.createElement('div');
     threeWrapper.id='story3dViewport';
+    threeWrapper.className='three-viewport';
     threeWrapper.style.cssText='position:relative;width:100%;height:auto;aspect-ratio:900/520;overflow:hidden;background:#263238;touch-action:none;';
     parent.insertBefore(threeWrapper,canvas);
     // Detect a desktop-class pointer instead of treating every touchscreen PC
@@ -1383,6 +1384,7 @@ function initThreeRenderer(){
     threeRenderer.toneMapping=T.ACESFilmicToneMapping;
     threeRenderer.toneMappingExposure=1.12;
     threeWrapper.appendChild(threeRenderer.domElement);
+    threeRenderer.domElement.classList.add('three-webgl');
     threeRenderer.domElement.style.cssText='display:block;width:100%;height:100%;';
     threeHudCanvas=canvas;
     threeHudCtx=canvas.getContext('2d');
@@ -4093,7 +4095,10 @@ document.addEventListener('click',function(event){
    event.preventDefault();event.stopImmediatePropagation();
    mode=String(modeValue).toUpperCase();
    document.querySelectorAll('#menu [data-mode]').forEach(b=>b.classList.toggle('selected',b===button));
-   say('SELECTED OPERATION: '+mode);
+   const storyPanel=document.getElementById('storyControls');
+   if(storyPanel)storyPanel.classList.toggle('hidden',mode!=='STORY');
+   if(mode==='STORY'&&typeof refreshStoryPanel==='function')refreshStoryPanel();
+   say(mode==='STORY'?'STORY MODE SELECTED · CAMPAIGN MISSIONS READY':'SELECTED OPERATION: '+mode);
    return;
  }
  const handlers={
