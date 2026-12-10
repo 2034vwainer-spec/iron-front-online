@@ -2101,7 +2101,7 @@ function buildThreeWorld(){
     };
     // Original fictional city cars are now fully drivable in Story mode.
     // One is parked beside the campaign spawn; others line the main avenues.
-    [[52.2,49.5,0,0],[43.5,49.5,0,1],[56.5,49.5,Math.PI,2],[49.5,43.5,Math.PI/2,3],[49.5,56.5,-Math.PI/2,0]].forEach(v=>storyVehicles.push(addParkedCar(v[0],v[1],v[2],v[3])));
+    [[52.2,49.5,-Math.PI/2,0],[43.5,49.5,Math.PI,1],[56.5,49.5,Math.PI,2],[49.5,43.5,Math.PI/2,3],[49.5,56.5,-Math.PI/2,0]].forEach(v=>storyVehicles.push(addParkedCar(v[0],v[1],v[2],v[3])));
     // Traffic signal heads at major crossings.
     const signalHousing=new THREE.MeshStandardMaterial({color:'#202a29',roughness:.78,metalness:.22});
     const signalRed=new THREE.MeshStandardMaterial({color:'#a53a2e',emissive:'#8a1e16',emissiveIntensity:.6});
