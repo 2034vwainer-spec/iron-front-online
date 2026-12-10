@@ -1341,7 +1341,7 @@ function cast(a){return rayInfo(a).d}
 /* 3D FIELD RENDERER — replaces the 2.5D picture while keeping the existing game controls. */
 let storyVehicles=[],storyTraffic=[],storyPedestrians=[],activeStoryVehicle=null,storyVehicleHintAt=0;
 let threeRenderer=null,threeScene=null,threeCamera=null,threeRoot=null,threeWrapper=null;
-let threeHudCanvas=null,threeHudCtx=null,threeWorldMode='',threeInitAttempted=false;
+let threeHudCanvas=null,threeHudCtx=null,threeWorldMode='',threeInitAttempted=false,threeInitRetryAt=0,threeInitError='',threeLoadPending=false;
 let threeEnemyModels=new Map(),threePlayerModels=new Map(),threeBoltModels=new Map();
 let threeMaterials=null,threeViewModel=null,threeSun=null,threeHemiLight=null,threeStoryAvatar=null;
 let storyDayClock=0;
@@ -1356,22 +1356,49 @@ try{storyCollectedIds=JSON.parse(localStorage.getItem('ironfront-story-collectib
 try{storyBestRace=Number(localStorage.getItem('ironfront-story-best-race')||0)||0;}catch(e){storyBestRace=0;}
 
 function initThreeRenderer(){
-  // Only Story uses the new 3D renderer; all existing modes retain their stable view.
+  const now=performance.now();
+  // The 3D world belongs only to Story. Other modes retain their original renderer.
   if(mode!=='STORY'){
-    if(threeRenderer){disableThreeRenderer();threeInitAttempted=false;}
+    if(threeRenderer)disableThreeRenderer();
+    threeInitAttempted=false;threeInitRetryAt=0;threeInitError='';
     return false;
   }
   if(threeRenderer)return true;
-  if(threeInitAttempted)return false;
-  if(!window.THREE){
-    threeInitAttempted=true;
-    if(mode==='STORY')say('STORY 3D DID NOT LOAD — CHECK THE CONNECTION OR WEBGL SUPPORT. THE DISPLAY WILL SHOW A COMPATIBILITY VIEW.');
+  if(threeInitAttempted&&now<threeInitRetryAt)return false;
+
+  // If the bundled script was unavailable during the first page load, fetch it
+  // again instead of permanently locking Story into the old 2D arena.
+  if(!window.THREE||typeof window.THREE.WebGLRenderer!=='function'){
+    threeInitError='LOADING LOCAL THREE.JS';
+    if(!threeLoadPending&&now>=threeInitRetryAt){
+      threeLoadPending=true;
+      const loader=document.createElement('script');
+      loader.src='vendor/three.min.js?v=160-local-retry';
+      loader.async=true;
+      loader.onload=()=>{
+        threeLoadPending=false;
+        if(window.THREE&&typeof window.THREE.WebGLRenderer==='function'){
+          threeInitError='';threeInitAttempted=false;threeInitRetryAt=0;
+        }else{
+          threeInitError='THE LOCAL 3D ENGINE FILE LOADED WITHOUT WEBGLRENDERER';
+          threeInitRetryAt=performance.now()+8000;
+        }
+      };
+      loader.onerror=()=>{
+        threeLoadPending=false;
+        threeInitError='COULD NOT LOAD vendor/three.min.js';
+        threeInitRetryAt=performance.now()+8000;
+      };
+      (document.head||document.documentElement).appendChild(loader);
+    }
     return false;
   }
   if(!canvas||!canvas.parentNode){
-    if(mode==='STORY')say('STORY 3D WAITING FOR THE GAME VIEW.');
+    threeInitError='THE GAME VIEW IS NOT READY';
+    threeInitRetryAt=now+1500;
     return false;
   }
+
   threeInitAttempted=true;
   try{
     const T=window.THREE;
@@ -1425,10 +1452,13 @@ function initThreeRenderer(){
     createThreeViewModel();
     resizeThreeRenderer();
     window.addEventListener('resize',resizeThreeRenderer,{passive:true});
+    threeInitError='';
     return true;
   }catch(error){
+    threeInitError=String(error&&error.message||error||'UNKNOWN WEBGL ERROR').slice(0,180);
     disableThreeRenderer(error);
-    threeInitAttempted=true;
+    threeInitAttempted=false;
+    threeInitRetryAt=performance.now()+8000;
     return false;
   }
 }
@@ -2767,7 +2797,32 @@ function disableThreeRenderer(error) {
   threeEnemyModels.clear();
   threePlayerModels.clear();
   threeBoltModels.clear();
-  threeInitAttempted = true;
+  threeInitAttempted = false;
+  threeInitRetryAt = performance.now()+8000;
+  if(error)threeInitError=String(error.message||error).slice(0,180);
+}
+
+function drawStory3DBootScreen(now){
+  ctx.save();
+  const gradient=ctx.createLinearGradient(0,0,0,520);
+  gradient.addColorStop(0,'#0b151c');gradient.addColorStop(.58,'#18272b');gradient.addColorStop(1,'#080d10');
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,900,520);
+  ctx.strokeStyle='rgba(177,194,176,.12)';ctx.lineWidth=1;
+  for(let x=0;x<=900;x+=36){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,520);ctx.stroke()}
+  for(let y=0;y<=520;y+=36){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(900,y);ctx.stroke()}
+  ctx.textAlign='center';
+  ctx.fillStyle='#d7bd7a';ctx.font='bold 13px monospace';ctx.fillText('IRON FRONT  /  STORY OPEN WORLD',450,170);
+  ctx.fillStyle='#f0f1e8';ctx.font='bold 28px sans-serif';ctx.fillText('INITIALIZING 3D CITY',450,225);
+  ctx.fillStyle='#aab8af';ctx.font='13px monospace';
+  const message=threeInitError||'WAITING FOR THE 3D ENGINE';
+  ctx.fillText(message.slice(0,92),450,265);
+  ctx.fillStyle='#91a096';ctx.font='11px monospace';
+  ctx.fillText('THE OLD ARENA VIEW IS DISABLED IN STORY MODE.',450,310);
+  ctx.fillText('IF THIS MESSAGE REMAINS, THE WEBGL STARTUP IS FAILING.',450,332);
+  const pulse=.35+.35*(.5+.5*Math.sin(now*.004));
+  ctx.strokeStyle='rgba(213,184,113,'+pulse+')';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(450,380,14+Math.sin(now*.004)*2,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
 }
 
 function updateStoryDayNight(now){
@@ -3051,6 +3106,10 @@ function render(){
     }catch(error){
       disableThreeRenderer(error);
     }
+  }
+  if(mode==='STORY'){
+    drawStory3DBootScreen(now);
+    return;
   }
   const horizon=260+Math.sin(footstepPhase)*1.7-cameraKick*5;
   const sky=ctx.createLinearGradient(0,0,0,horizon);
