@@ -2224,10 +2224,27 @@ function buildThreeWorld(){
       addThreeMesh(g,new THREE.SphereGeometry(.105,10,8),headlamp,0,.67,-.57,false,false);
       return vehicle;
     };
+    const addParkedBicycle=(x,z,rotation)=>{
+      const g=new THREE.Group();g.position.set(x,.04,z);g.rotation.y=rotation;threeRoot.add(g);
+      const vehicle={group:g,wheels:[],speed:0,vehicleType:'BICYCLE'};
+      const frame=new THREE.MeshStandardMaterial({color:'#7c9180',metalness:.58,roughness:.34});
+      for(const end of [-.56,.56]){
+        const wheel=addThreeMesh(g,new THREE.TorusGeometry(.19,.026,8,18),rubber,0,.2,end,false,true);
+        wheel.rotation.y=Math.PI/2;vehicle.wheels.push(wheel);
+      }
+      addThreeMesh(g,new THREE.BoxGeometry(.045,.045,.68),frame,0,.46,0,false,false);
+      addThreeMesh(g,new THREE.BoxGeometry(.045,.36,.045),frame,0,.38,-.28,false,false).rotation.x=-.42;
+      addThreeMesh(g,new THREE.BoxGeometry(.045,.36,.045),frame,0,.38,.28,false,false).rotation.x=.42;
+      addThreeMesh(g,new THREE.BoxGeometry(.25,.055,.08),rubber,0,.69,.06,false,false);
+      addThreeMesh(g,new THREE.BoxGeometry(.12,.045,.09),rubber,0,.78,.28,false,false);
+      addThreeMesh(g,new THREE.BoxGeometry(.32,.035,.035),alloy,0,.72,-.4,false,false);
+      return vehicle;
+    };
     // Extra drivable vehicle classes for the open city.
     storyVehicles.push(addParkedTruck(31.5,19.5,-Math.PI/2));
     storyVehicles.push(addParkedBus(67.5,43.5,Math.PI/2));
     storyVehicles.push(addParkedMotorcycle(79.5,79.5,Math.PI/2));
+    storyVehicles.push(addParkedBicycle(19.5,79.5,Math.PI/2));
     // Original fictional city cars are now fully drivable in Story mode.
     // One is parked beside the campaign spawn; others line the main avenues.
     [[52.2,49.5,-Math.PI/2,0],[43.5,49.5,Math.PI/2,1],[56.5,50.5,-Math.PI/2,2]].forEach(v=>storyVehicles.push(addParkedCar(v[0],v[1],v[2],v[3])));
