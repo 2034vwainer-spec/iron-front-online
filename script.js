@@ -1329,7 +1329,7 @@ function cast(a){return rayInfo(a).d}
 let threeRenderer=null,threeScene=null,threeCamera=null,threeRoot=null,threeWrapper=null;
 let threeHudCanvas=null,threeHudCtx=null,threeWorldMode='',threeInitAttempted=false;
 let threeEnemyModels=new Map(),threePlayerModels=new Map(),threeBoltModels=new Map();
-let threeMaterials=null,threeViewModel=null;
+let threeMaterials=null,threeViewModel=null,threeSun=null;
 let threeCameraTarget=null,threeCameraReady=false;
 let threeClouds=[];
 
@@ -1354,11 +1354,11 @@ function initThreeRenderer(){
     threeRenderer=new T.WebGLRenderer({antialias:!touchDevice,alpha:false,powerPreference:'low-power'});
     threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,touchDevice?1:1.35));
     threeRenderer.setSize(Math.max(320,canvas.clientWidth||900),Math.max(180,canvas.clientHeight||520),false);
-    threeRenderer.shadowMap.enabled=!touchDevice;
+    threeRenderer.shadowMap.enabled=true;
     threeRenderer.shadowMap.type=T.PCFSoftShadowMap;
     threeRenderer.outputColorSpace=T.SRGBColorSpace;
     threeRenderer.toneMapping=T.ACESFilmicToneMapping;
-    threeRenderer.toneMappingExposure=1.08;
+    threeRenderer.toneMappingExposure=1.12;
     threeWrapper.appendChild(threeRenderer.domElement);
     threeRenderer.domElement.style.cssText='display:block;width:100%;height:100%;';
     threeHudCanvas=canvas;
@@ -1369,13 +1369,19 @@ function initThreeRenderer(){
     threeScene=new T.Scene();
     threeCamera=new T.PerspectiveCamera(69,900/520,.08,520);
     threeCameraTarget=new T.Vector3();threeCameraReady=false;
-    threeScene.add(new T.HemisphereLight('#e5eee9','#343b32',1.75));
-    const sun=new T.DirectionalLight('#fff0d2',2.35);
-    sun.position.set(-9,16,8);sun.castShadow=true;
-    sun.shadow.mapSize.set(touchDevice?512:1024,touchDevice?512:1024);
-    sun.shadow.camera.left=-18;sun.shadow.camera.right=18;
-    sun.shadow.camera.top=18;sun.shadow.camera.bottom=-18;
-    threeScene.add(sun);
+    threeScene.add(new T.HemisphereLight('#e5eee9','#343b32',1.35));
+    threeScene.add(new T.AmbientLight('#b8c4c2',.32));
+    threeSun=new T.DirectionalLight('#fff0d2',2.8);
+    threeSun.position.set(-24,38,22);
+    threeSun.castShadow=true;
+    threeSun.shadow.mapSize.set(touchDevice?512:1536,touchDevice?512:1536);
+    threeSun.shadow.camera.left=-26;threeSun.shadow.camera.right=26;
+    threeSun.shadow.camera.top=26;threeSun.shadow.camera.bottom=-26;
+    threeSun.shadow.camera.near=1;threeSun.shadow.camera.far=100;
+    threeSun.shadow.bias=-.00018;
+    threeSun.shadow.normalBias=.035;
+    threeSun.target.position.set(50,0,50);
+    threeScene.add(threeSun);threeScene.add(threeSun.target);
     threeMaterials=createThreeMaterials();
     createThreeViewModel();
     resizeThreeRenderer();
@@ -1443,11 +1449,11 @@ function createThreeMaterials(){
   const ground=createThreeTexture('ground'),road=createThreeTexture('road');
   const concrete=createThreeTexture('concrete'),metal=createThreeTexture('metal'),brick=createThreeTexture('brick'),sand=createThreeTexture('sand');
   return {
-    ground:new T.MeshStandardMaterial({map:ground,bumpMap:ground,bumpScale:.11,roughness:.96}),
-    road:new T.MeshStandardMaterial({map:road,bumpMap:road,bumpScale:.045,roughness:.98}),
-    wallA:new T.MeshStandardMaterial({map:concrete,bumpMap:concrete,bumpScale:.07,roughness:.93}),
-    wallB:new T.MeshStandardMaterial({map:metal,bumpMap:metal,bumpScale:.045,roughness:.72,metalness:.25}),
-    wallC:new T.MeshStandardMaterial({map:brick,bumpMap:brick,bumpScale:.06,roughness:.98}),
+    ground:new T.MeshStandardMaterial({map:ground,bumpMap:ground,bumpScale:.16,roughness:.98}),
+    road:new T.MeshStandardMaterial({map:road,bumpMap:road,bumpScale:.075,roughness:.96}),
+    wallA:new T.MeshStandardMaterial({map:concrete,bumpMap:concrete,bumpScale:.13,roughness:.94}),
+    wallB:new T.MeshStandardMaterial({map:metal,bumpMap:metal,bumpScale:.085,roughness:.7,metalness:.28}),
+    wallC:new T.MeshStandardMaterial({map:brick,bumpMap:brick,bumpScale:.11,roughness:.98}),
     sand:new T.MeshStandardMaterial({map:sand,bumpMap:sand,bumpScale:.1,roughness:1}),
     dark:new T.MeshStandardMaterial({color:'#202b26',roughness:.85}),
     trim:new T.MeshStandardMaterial({color:'#899184',roughness:.7,metalness:.25}),
@@ -1724,10 +1730,12 @@ function buildThreeWorld(){
       for(let dy=0;dy<depth;dy++)for(let dx=0;dx<width;dx++)used[y+dy][x+dx]=true;
       blocks.push({x,z:y,w:width,d:depth,material});
     }
+    const facadeConcrete=createThreeTexture('concrete');
+    const facadeBrick=createThreeTexture('brick');
     const facadeMats=[
-      new THREE.MeshStandardMaterial({map:createThreeTexture('concrete'),roughness:.9}),
-      new THREE.MeshStandardMaterial({map:createThreeTexture('brick'),roughness:.94}),
-      new THREE.MeshStandardMaterial({color:'#77766d',roughness:.88})
+      new THREE.MeshStandardMaterial({map:facadeConcrete,bumpMap:facadeConcrete,bumpScale:.12,roughness:.94}),
+      new THREE.MeshStandardMaterial({map:facadeBrick,bumpMap:facadeBrick,bumpScale:.1,roughness:.97}),
+      new THREE.MeshStandardMaterial({color:'#77766d',roughness:.9,metalness:.04})
     ];
     const glass=new THREE.MeshStandardMaterial({color:'#263b43',metalness:.38,roughness:.22,emissive:'#172b32',emissiveIntensity:.32});
     const litGlass=new THREE.MeshStandardMaterial({color:'#b49b69',emissive:'#9a743d',emissiveIntensity:.48,roughness:.38,metalness:.12});
@@ -2408,6 +2416,14 @@ function renderThreeScene(now){
   if(!threeCameraReady){threeCamera.position.copy(threeCameraTarget);threeCameraReady=true;}
   else threeCamera.position.lerp(threeCameraTarget,.28);
   threeCamera.rotation.set(0,-player.a-Math.PI/2,0);
+  // Keep the high-quality shadow frustum centered on the moving player,
+  // so nearby buildings and street props remain grounded across the large map.
+  if(threeSun){
+    threeSun.position.set(player.x-24,player.y+38,player.y+22);
+    threeSun.target.position.set(player.x,0,player.y);
+    threeSun.target.updateMatrixWorld();
+    threeSun.shadow.camera.updateProjectionMatrix();
+  }
   if(threeViewModel){
     const sway=Math.sin(now*.006)*.008;
     threeViewModel.position.set(.0+Math.sin(now*.003)*.009,-.0+Math.sin(footstepPhase)*.012,-.0);
