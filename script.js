@@ -2891,12 +2891,12 @@ function getStoryClock(now){
   return String(hours).padStart(2,'0')+':00';
 }
 function updateStoryMissionMarker(now){
-  if(!storyMissionMarker||mode!=='STORY')return;
+  if(!threeMissionMarker||mode!=='STORY')return;
   const target=storyWaypointForMission(level);
-  storyMissionMarker.position.set(target.x,.02,target.z);
-  storyMissionMarker.rotation.y=now*.00055;
+  threeMissionMarker.position.set(target.x,.02,target.z);
+  threeMissionMarker.rotation.y=now*.00055;
   const pulse=1+Math.sin(now*.003)*.1;
-  if(storyMissionMarker.children[1])storyMissionMarker.children[1].scale.setScalar(pulse);
+  if(threeMissionMarker.children[1])threeMissionMarker.children[1].scale.setScalar(pulse);
 }
 function startStoryRace(){
   if(!playing||paused||mode!=='STORY')return;
