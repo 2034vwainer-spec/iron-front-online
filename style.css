@@ -759,7 +759,7 @@ button.primary:hover {
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  pointer-events: none;
+  pointer-events: none !important;
 }
 .three-viewport .three-webgl { z-index: 1; }
 .three-viewport .three-hud { z-index: 2; }
