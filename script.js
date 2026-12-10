@@ -1835,7 +1835,7 @@ function buildThreeWorld(){
     const skylineGlass=new THREE.MeshStandardMaterial({color:'#9b9d8a',emissive:'#555b50',emissiveIntensity:.18,roughness:.6});
     for(let i=0;i<30;i++){
       const angle=i/30*Math.PI*2,rad=31+(i%4)*1.7;
-      const x=12+Math.cos(angle)*rad,z=12+Math.sin(angle)*rad;
+      const x=50+Math.cos(angle)*rad,z=50+Math.sin(angle)*rad;
       const w=1.7+(i%4)*.52,d=1.5+(i%3)*.45,h=5.5+(i*7%9)*1.15;
       const tower=new THREE.Group();tower.position.set(x,0,z);threeRoot.add(tower);
       const mat=skylineMats[i%skylineMats.length];
@@ -1855,7 +1855,7 @@ function buildThreeWorld(){
     const soilMat=new THREE.MeshStandardMaterial({color:'#403b30',roughness:1});
     const shrubMat=new THREE.MeshStandardMaterial({color:'#52664c',roughness:1});
     const pathGlow=new THREE.MeshStandardMaterial({color:'#e5d2a0',emissive:'#a17b43',emissiveIntensity:.55});
-    [[8.35,8.45],[15.65,8.45],[8.35,15.55],[15.65,15.55]].forEach(([x,z],i)=>{
+    [[46.35,46.45],[53.65,46.45],[46.35,53.55],[53.65,53.55]].forEach(([x,z],i)=>{
       addThreeMesh(threeRoot,new THREE.BoxGeometry(1.45,.22,1.15),planterStone,x,.12,z,false,true);
       addThreeMesh(threeRoot,new THREE.BoxGeometry(1.25,.12,.95),soilMat,x,.27,z,false,true);
       for(let k=0;k<5;k++){
@@ -1888,9 +1888,9 @@ function buildThreeWorld(){
     const poleMat=new THREE.MeshStandardMaterial({color:'#303b39',metalness:.62,roughness:.52});
     const warmLamp=new THREE.MeshStandardMaterial({color:'#f4d9a2',emissive:'#d69b4b',emissiveIntensity:1.15,roughness:.35});
     const streetFurniture=[
-      [8.95,9.55,'lamp'],[15.05,9.55,'lamp'],[8.95,14.45,'lamp'],[15.05,14.45,'lamp'],
-      [5.4,10.1,'bin'],[18.5,13.8,'bin'],[6.8,14.1,'bench'],[17.2,9.8,'bench'],
-      [9.25,8.5,'tree'],[14.7,15.5,'tree'],[4.8,15.1,'tree'],[19.2,8.4,'tree']
+      [46.95,47.55,'lamp'],[53.05,47.55,'lamp'],[46.95,52.45,'lamp'],[53.05,52.45,'lamp'],
+      [43.4,48.1,'bin'],[56.5,51.8,'bin'],[44.8,52.1,'bench'],[55.2,47.8,'bench'],
+      [47.25,46.5,'tree'],[52.7,53.5,'tree'],[42.8,53.1,'tree'],[57.2,46.4,'tree']
     ];
     streetFurniture.forEach(([x,z,type],i)=>{
       if(type==='lamp'){
@@ -1915,7 +1915,7 @@ function buildThreeWorld(){
       }
     });
     // Traffic-light heads at the main intersection.
-    [[9.35,10.05],[14.55,13.95]].forEach(([x,z])=>{
+    [[47.35,48.05],[52.55,51.95]].forEach(([x,z])=>{
       addThreeMesh(threeRoot,new THREE.CylinderGeometry(.035,.05,3.25,8),poleMat,x,1.62,z);
       addThreeMesh(threeRoot,new THREE.BoxGeometry(.2,.62,.18),threeMaterials.dark,x,3.12,z,false,false);
       ['#d74d42','#d8b34c','#5b9a68'].forEach((color,i)=>{
@@ -2248,7 +2248,7 @@ function buildThreeWorld(){
   }
   // Soft horizon haze lights the play space without flattening the geometry.
   const haze=new THREE.Mesh(new THREE.SphereGeometry(65,24,12),new THREE.MeshBasicMaterial({color:sky,side:THREE.BackSide,transparent:true,opacity:.12,depthWrite:false}));
-  haze.position.set(12,8,12);threeRoot.add(haze);
+  haze.position.set(mode==='STORY'?50:12,8,mode==='STORY'?50:12);threeRoot.add(haze);
   threeWorldMode=mode;
 }
 
