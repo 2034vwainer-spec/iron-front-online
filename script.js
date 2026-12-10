@@ -2419,7 +2419,7 @@ function renderThreeScene(now){
   // Keep the high-quality shadow frustum centered on the moving player,
   // so nearby buildings and street props remain grounded across the large map.
   if(threeSun){
-    threeSun.position.set(player.x-24,player.y+38,player.y+22);
+    threeSun.position.set(player.x-24,38,player.y+22);
     threeSun.target.position.set(player.x,0,player.y);
     threeSun.target.updateMatrixWorld();
     threeSun.shadow.camera.updateProjectionMatrix();
