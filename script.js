@@ -2175,6 +2175,59 @@ function buildThreeWorld(){
       addThreeMesh(car,new THREE.BoxGeometry(.12,.12,.08),paint,.48,.76,.18,false,false);
       return vehicle;
     };
+    const addParkedTruck=(x,z,rotation)=>{
+      const g=new THREE.Group();g.position.set(x,.04,z);g.rotation.y=rotation;threeRoot.add(g);
+      const vehicle={group:g,wheels:[],speed:0,vehicleType:'TRUCK'};
+      const cargo=new THREE.MeshStandardMaterial({color:'#68756c',metalness:.18,roughness:.72});
+      const cab=new THREE.MeshStandardMaterial({color:'#a7a18d',metalness:.28,roughness:.42});
+      addThreeMesh(g,new THREE.BoxGeometry(.98,.28,2.45),rubber,0,.27,0,true,true);
+      addThreeMesh(g,new THREE.BoxGeometry(.94,.84,1.05),cargo,0,.83,.58,true,true);
+      addThreeMesh(g,new THREE.BoxGeometry(.88,.66,.7),cab,0,.72,-.72,true,true);
+      addThreeMesh(g,new THREE.BoxGeometry(.78,.39,.035),carGlass,0,.91,-1.08,false,false);
+      addThreeMesh(g,new THREE.BoxGeometry(.98,.1,.12),alloy,0,.37,-1.2,false,false);
+      for(const side of [-1,1])for(const end of [-.78,.82]){
+        const wheel=addThreeMesh(g,new THREE.CylinderGeometry(.19,.19,.11,12),rubber,side*.49,.23,end,true,true);
+        wheel.rotation.z=Math.PI/2;vehicle.wheels.push(wheel);
+      }
+      return vehicle;
+    };
+    const addParkedBus=(x,z,rotation)=>{
+      const g=new THREE.Group();g.position.set(x,.04,z);g.rotation.y=rotation;threeRoot.add(g);
+      const vehicle={group:g,wheels:[],speed:0,vehicleType:'BUS'};
+      const body=new THREE.MeshStandardMaterial({color:'#d2c7a4',metalness:.22,roughness:.42});
+      const stripe=new THREE.MeshStandardMaterial({color:'#466875',metalness:.28,roughness:.38});
+      addThreeMesh(g,new THREE.BoxGeometry(1.02,.92,2.9),body,0,.91,0,true,true);
+      addThreeMesh(g,new THREE.BoxGeometry(1.035,.18,2.7),stripe,0,.51,0,false,false);
+      for(let side of [-1,1])for(let i=0;i<5;i++){
+        addThreeMesh(g,new THREE.BoxGeometry(.025,.37,.42),carGlass,side*.515,1.05,-1.02+i*.5,false,false);
+      }
+      addThreeMesh(g,new THREE.BoxGeometry(.78,.43,.04),carGlass,0,1.12,-1.47,false,false);
+      addThreeMesh(g,new THREE.BoxGeometry(.82,.38,.04),carGlass,0,1.1,1.47,false,false);
+      for(const side of [-1,1])for(const end of [-.94,.94]){
+        const wheel=addThreeMesh(g,new THREE.CylinderGeometry(.2,.2,.12,14),rubber,side*.51,.27,end,true,true);
+        wheel.rotation.z=Math.PI/2;vehicle.wheels.push(wheel);
+      }
+      return vehicle;
+    };
+    const addParkedMotorcycle=(x,z,rotation)=>{
+      const g=new THREE.Group();g.position.set(x,.04,z);g.rotation.y=rotation;threeRoot.add(g);
+      const vehicle={group:g,wheels:[],speed:0,vehicleType:'MOTORCYCLE'};
+      const frame=new THREE.MeshStandardMaterial({color:'#9c5038',metalness:.55,roughness:.32});
+      addThreeMesh(g,new THREE.BoxGeometry(.16,.16,.92),frame,0,.43,0,true,true);
+      addThreeMesh(g,new THREE.BoxGeometry(.32,.28,.45),carPaint[1],0,.68,-.12,true,true);
+      addThreeMesh(g,new THREE.BoxGeometry(.25,.09,.4),rubber,0,.77,.35,false,false);
+      addThreeMesh(g,new THREE.BoxGeometry(.08,.42,.08),alloy,0,.47,-.48,false,false);
+      for(const end of [-.53,.53]){
+        const wheel=addThreeMesh(g,new THREE.CylinderGeometry(.18,.18,.1,14),rubber,0,.2,end,true,true);
+        wheel.rotation.z=Math.PI/2;vehicle.wheels.push(wheel);
+      }
+      addThreeMesh(g,new THREE.SphereGeometry(.105,10,8),headlamp,0,.67,-.57,false,false);
+      return vehicle;
+    };
+    // Extra drivable vehicle classes for the open city.
+    storyVehicles.push(addParkedTruck(31.5,19.5,-Math.PI/2));
+    storyVehicles.push(addParkedBus(67.5,43.5,Math.PI/2));
+    storyVehicles.push(addParkedMotorcycle(79.5,79.5,Math.PI/2));
     // Original fictional city cars are now fully drivable in Story mode.
     // One is parked beside the campaign spawn; others line the main avenues.
     [[52.2,49.5,-Math.PI/2,0],[43.5,49.5,Math.PI/2,1],[56.5,50.5,-Math.PI/2,2]].forEach(v=>storyVehicles.push(addParkedCar(v[0],v[1],v[2],v[3])));
