@@ -1330,7 +1330,8 @@ let storyVehicles=[],storyTraffic=[],storyPedestrians=[],activeStoryVehicle=null
 let threeRenderer=null,threeScene=null,threeCamera=null,threeRoot=null,threeWrapper=null;
 let threeHudCanvas=null,threeHudCtx=null,threeWorldMode='',threeInitAttempted=false;
 let threeEnemyModels=new Map(),threePlayerModels=new Map(),threeBoltModels=new Map();
-let threeMaterials=null,threeViewModel=null,threeSun=null;
+let threeMaterials=null,threeViewModel=null,threeSun=null,threeHemiLight=null;
+let storyDayClock=0;
 let threeCameraTarget=null,threeCameraReady=false;
 let threeClouds=[];
 
@@ -1381,7 +1382,7 @@ function initThreeRenderer(){
     threeScene=new T.Scene();
     threeCamera=new T.PerspectiveCamera(69,900/520,.08,520);
     threeCameraTarget=new T.Vector3();threeCameraReady=false;
-    threeScene.add(new T.HemisphereLight('#e5eee9','#343b32',1.35));
+    threeHemiLight=new T.HemisphereLight('#e5eee9','#343b32',1.35);threeScene.add(threeHemiLight);
     threeScene.add(new T.AmbientLight('#b8c4c2',.32));
     threeSun=new T.DirectionalLight('#fff0d2',2.8);
     threeSun.position.set(-24,38,22);
@@ -2527,9 +2528,34 @@ function disableThreeRenderer(error) {
   threeInitAttempted = true;
 }
 
+function updateStoryDayNight(now){
+  if(mode!=='STORY'||!threeSun||!threeScene)return;
+  // One complete in-game day lasts 8 real minutes; begin in late morning.
+  const phase=((now/480000)+.34)%1;
+  const angle=phase*Math.PI*2;
+  const elevation=Math.sin(angle);
+  const daylight=Math.max(.08,Math.min(1,(elevation+.12)/.72));
+  const dusk=Math.max(0,1-Math.abs(elevation)*3.4);
+  const sunHeight=Math.max(3,Math.sin(angle)*42);
+  const sunSide=Math.cos(angle)*48;
+  threeSun.position.set(player.x-sunSide,sunHeight,player.y+24);
+  threeSun.target.position.set(player.x,0,player.y);
+  threeSun.target.updateMatrixWorld();
+  threeSun.intensity=.22+daylight*2.55;
+  threeSun.color.setRGB(1,.72+daylight*.22,.52+daylight*.42);
+  if(threeHemiLight)threeHemiLight.intensity=.42+daylight*1.18;
+  const skyDay=new THREE.Color('#82969d'),skyNight=new THREE.Color('#101b2b');
+  const fogDay=new THREE.Color('#b7c1bd'),fogNight=new THREE.Color('#27313b');
+  skyDay.lerp(skyNight,1-daylight);
+  fogDay.lerp(fogNight,1-daylight);
+  threeScene.background.copy(skyDay);
+  if(threeScene.fog)threeScene.fog.color.copy(fogDay);
+  threeSun.shadow.camera.updateProjectionMatrix();
+}
 function renderThreeScene(now){
   if(!threeRenderer||!threeScene||!threeCamera)return false;
   if(threeWorldMode!==mode||!threeRoot)buildThreeWorld();
+  updateStoryDayNight(now);
   const headBob=Math.sin(footstepPhase)*.018;
   if(activeStoryVehicle){
     const follow=5.2;
