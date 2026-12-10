@@ -3967,7 +3967,15 @@ function bindIronFrontMenuAndAdmin(){
   const modeButtons=[...document.querySelectorAll('#menu button[data-mode]')];
   modeButtons.forEach(btn=>{
     btn.type='button';
-    btn.onclick=function(ev){ev.preventDefault();mode=String(btn.dataset.mode||'ATTACK').toUpperCase();modeButtons.forEach(x=>x.classList.toggle('selected',x===btn));say('SELECTED OPERATION: '+mode);};
+    btn.onclick=function(ev){
+      ev.preventDefault();
+      mode=String(btn.dataset.mode||'ATTACK').toUpperCase();
+      modeButtons.forEach(x=>x.classList.toggle('selected',x===btn));
+      const storyPanel=$('storyControls');
+      if(storyPanel)storyPanel.classList.toggle('hidden',mode!=='STORY');
+      if(mode==='STORY'&&typeof refreshStoryPanel==='function')refreshStoryPanel();
+      say(mode==='STORY'?'STORY MODE SELECTED · CAMPAIGN MISSIONS READY':'SELECTED OPERATION: '+mode);
+    };
   });
   const click=(id,fn)=>{const el=$(id);if(el)el.onclick=function(e){e.preventDefault();try{fn()}catch(err){const st=$('adminStatus');if(st)st.textContent='ADMIN ERROR: '+err.message;console.error(err)}}};
   click('adminBack',()=>show('menu'));
