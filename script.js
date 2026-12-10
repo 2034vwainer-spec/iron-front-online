@@ -1386,9 +1386,13 @@ function initThreeRenderer(){
     threeWrapper.appendChild(threeRenderer.domElement);
     threeRenderer.domElement.classList.add('three-webgl');
     threeRenderer.domElement.style.cssText='display:block;width:100%;height:100%;';
-    threeHudCanvas=canvas;
-    threeHudCtx=canvas.getContext('2d');
-    canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;';
+    threeHudCanvas=document.createElement('canvas');
+    threeHudCanvas.width=LOGICAL_WIDTH;
+    threeHudCanvas.height=LOGICAL_HEIGHT;
+    threeHudCanvas.className='three-hud';
+    threeHudCtx=threeHudCanvas.getContext('2d');
+    threeWrapper.appendChild(threeHudCanvas);
+    canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:auto;';
     canvas.classList.add('three-input-surface');
     threeWrapper.appendChild(canvas);
     threeScene=new T.Scene();
