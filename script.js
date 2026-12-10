@@ -1326,7 +1326,7 @@ function rayInfo(a){
 function cast(a){return rayInfo(a).d}
 
 /* 3D FIELD RENDERER — replaces the 2.5D picture while keeping the existing game controls. */
-let storyVehicles=[],activeStoryVehicle=null,storyVehicleHintAt=0;
+let storyVehicles=[],storyTraffic=[],storyPedestrians=[],activeStoryVehicle=null,storyVehicleHintAt=0;
 let threeRenderer=null,threeScene=null,threeCamera=null,threeRoot=null,threeWrapper=null;
 let threeHudCanvas=null,threeHudCtx=null,threeWorldMode='',threeInitAttempted=false;
 let threeEnemyModels=new Map(),threePlayerModels=new Map(),threeBoltModels=new Map();
@@ -1660,12 +1660,68 @@ function createThreePegasus(){
   return g;
 }
 
+function createStoryPedestrian(seed){
+  const T=window.THREE,g=new T.Group();
+  const shirts=['#58766f','#65718b','#a07856','#7a665e','#647a55','#8b5e68','#b0a080','#4f687e'];
+  const pants=['#343c43','#454a52','#5c554a','#394a45'];
+  const hair=['#292a27','#4c3b30','#79705c','#242a31'];
+  const mat=(color,roughness=.92)=>new T.MeshStandardMaterial({color,roughness});
+  const shirt=mat(shirts[seed%shirts.length]),trousers=mat(pants[(seed*3)%pants.length]),skin=mat(['#d0a47e','#9c7255','#e0bb99','#76533e'][seed%4]),hairMat=mat(hair[(seed*5)%hair.length]),shoe=mat('#202725');
+  const add=(geometry,material,x,y,z)=>addThreeMesh(g,geometry,material,x,y,z,false,true);
+  add(new T.CylinderGeometry(.2,.25,.58,10),shirt,0,1.17,0);
+  add(new T.BoxGeometry(.34,.22,.24),trousers,0,.82,0);
+  add(new T.CylinderGeometry(.075,.08,.13,8),skin,0,1.52,0);
+  add(new T.SphereGeometry(.145,12,10),skin,0,1.68,0);
+  add(new T.SphereGeometry(.15,12,8),hairMat,0,1.77,-.025).scale.set(1,.56,1);
+  add(new T.BoxGeometry(.22,.035,.025),hairMat,0,1.69,.137);
+  const legs=[],arms=[];
+  [-1,1].forEach(side=>{
+    const leg=new T.Group();leg.position.set(side*.12,.72,0);g.add(leg);
+    addThreeMesh(leg,new T.CylinderGeometry(.075,.095,.42,8),trousers,0,-.2,0,false,true);
+    addThreeMesh(leg,new T.BoxGeometry(.19,.1,.29),shoe,0,-.44,.065,false,true);
+    legs.push(leg);
+    const arm=new T.Group();arm.position.set(side*.26,1.4,0);g.add(arm);
+    addThreeMesh(arm,new T.CylinderGeometry(.065,.085,.39,8),shirt,0,-.18,0,false,true);
+    addThreeMesh(arm,new T.SphereGeometry(.073,8,6),skin,0,-.39,.015,false,true);
+    arms.push(arm);
+  });
+  if(seed%3===0){
+    const bag=add(new T.BoxGeometry(.25,.32,.13),mat('#6a6555'),0,1.12,-.2);
+    bag.rotation.x=-.08;
+  }
+  return {group:g,legs,arms};
+}
+function updateStoryPopulation(dt){
+  storyPedestrians.forEach(person=>{
+    const target=person.route[person.waypoint];
+    const dx=target[0]-person.group.position.x,dz=target[1]-person.group.position.z;
+    const distance=Math.hypot(dx,dz);
+    if(distance<.11)person.waypoint=(person.waypoint+1)%person.route.length;
+    else{
+      const step=Math.min(distance,person.speed*dt);
+      person.group.position.x+=dx/distance*step;
+      person.group.position.z+=dz/distance*step;
+      person.group.rotation.y=Math.atan2(dx,dz);
+      person.phase+=dt*7;
+      const swing=Math.sin(person.phase)*.48;
+      person.legs[0].rotation.x=swing;person.legs[1].rotation.x=-swing;
+      person.arms[0].rotation.x=-swing*.55;person.arms[1].rotation.x=swing*.55;
+    }
+  });
+  storyTraffic.forEach(vehicle=>{
+    vehicle.group.position.x+=vehicle.trafficDirection*vehicle.trafficSpeed*dt;
+    if(vehicle.group.position.x>vehicle.trafficMax)vehicle.trafficDirection=-1;
+    if(vehicle.group.position.x<vehicle.trafficMin)vehicle.trafficDirection=1;
+    vehicle.group.rotation.y=vehicle.trafficDirection>0?-Math.PI/2:Math.PI/2;
+    vehicle.wheels.forEach(wheel=>{wheel.rotation.x+=vehicle.trafficDirection*vehicle.trafficSpeed*dt*2.2;});
+  });
+}
 function buildThreeWorld(){
   if(!threeRenderer||!threeScene)return;
   if(threeRoot){threeScene.remove(threeRoot)}
   threeRoot=new THREE.Group();threeScene.add(threeRoot);
   threeEnemyModels.clear();threePlayerModels.clear();threeBoltModels.clear();
-  threeClouds=[];storyVehicles=[];activeStoryVehicle=null;
+  threeClouds=[];storyVehicles=[];storyTraffic=[];storyPedestrians=[];activeStoryVehicle=null;
 
   const skyColors={ATTACK:'#718b91',ADVANCE:'#c5ad87',DEFENSE:'#71847f',SURVIVAL:'#668174','BATTLE ROYALE':'#83939a',STORY:'#82969d'};
   const fogColors={ATTACK:'#9fa99d',ADVANCE:'#cdb78e',DEFENSE:'#8d9d8c',SURVIVAL:'#8da28a','BATTLE ROYALE':'#b2b3a3',STORY:'#b7c1bd'};
@@ -2101,7 +2157,32 @@ function buildThreeWorld(){
     };
     // Original fictional city cars are now fully drivable in Story mode.
     // One is parked beside the campaign spawn; others line the main avenues.
-    [[52.2,49.5,-Math.PI/2,0],[43.5,49.5,Math.PI,1],[56.5,49.5,Math.PI,2],[49.5,43.5,Math.PI/2,3],[49.5,56.5,-Math.PI/2,0]].forEach(v=>storyVehicles.push(addParkedCar(v[0],v[1],v[2],v[3])));
+    [[52.2,49.5,-Math.PI/2,0],[43.5,49.5,Math.PI/2,1],[56.5,50.5,-Math.PI/2,2]].forEach(v=>storyVehicles.push(addParkedCar(v[0],v[1],v[2],v[3])));
+    // Moving city traffic follows the wide avenue lanes around downtown.
+    [[41.5,43.5,1,2.3,0],[58.5,44.5,-1,2.0,1],[41.5,55.5,1,2.5,2],[58.5,56.5,-1,2.2,3]].forEach(([x,z,direction,speed,color])=>{
+      const vehicle=addParkedCar(x,z,direction>0?-Math.PI/2:Math.PI/2,color);
+      vehicle.isTraffic=true;vehicle.trafficDirection=direction;vehicle.trafficSpeed=speed;
+      vehicle.trafficMin=40.5;vehicle.trafficMax=59.5;vehicle.group.position.y=.04;
+      storyVehicles.push(vehicle);storyTraffic.push(vehicle);
+    });
+    // Civilian walkers use the four open pedestrian plazas in the city centre.
+    const pedestrianRoutes=[
+      [[46.5,46.5],[47.5,46.5],[47.5,48.5],[46.5,48.5]],
+      [[51.5,46.5],[53.5,46.5],[53.5,48.5],[51.5,48.5]],
+      [[46.5,52.5],[47.5,52.5],[47.5,54.5],[46.5,54.5]],
+      [[51.5,52.5],[53.5,52.5],[53.5,54.5],[51.5,54.5]]
+    ];
+    pedestrianRoutes.forEach((route,routeIndex)=>{
+      for(let walker=0;walker<2;walker++){
+        const person=createStoryPedestrian(routeIndex*2+walker);
+        const path=walker?route.slice().reverse():route.slice();
+        const offset=walker?.16:-.16;
+        const waypoints=path.map(([x,z])=>[x+offset,z-offset]);
+        person.group.position.set(waypoints[0][0],0,waypoints[0][1]);
+        threeRoot.add(person.group);
+        storyPedestrians.push({...person,route:waypoints,waypoint:1,speed:.42+(routeIndex+walker)%3*.12,phase:(routeIndex*2+walker)*1.7});
+      }
+    });
     // Traffic signal heads at major crossings.
     const signalHousing=new THREE.MeshStandardMaterial({color:'#202a29',roughness:.78,metalness:.22});
     const signalRed=new THREE.MeshStandardMaterial({color:'#a53a2e',emissive:'#8a1e16',emissiveIntensity:.6});
@@ -2387,6 +2468,10 @@ function drawThreeHud(now){
   if(mode==='BATTLE ROYALE'){
     c.strokeStyle='#65d9e8';c.beginPath();c.arc(mx+brZoneCenter.x*cell,my+brZoneCenter.y*cell,brZoneRadius*cell,0,Math.PI*2);c.stroke();
     brLoot.forEach(item=>{c.fillStyle='#f0d36e';c.fillRect(mx+item.x*cell-2,my+item.y*cell-2,4,4)});
+  }
+  if(mode==='STORY'){
+    storyTraffic.forEach(vehicle=>{c.fillStyle='#65c7dd';c.fillRect(mx+vehicle.group.position.x*cell-2,my+vehicle.group.position.z*cell-2,4,4);});
+    storyPedestrians.forEach(person=>{c.fillStyle='#8bd39a';c.beginPath();c.arc(mx+person.group.position.x*cell,my+person.group.position.z*cell,1.8,0,Math.PI*2);c.fill();});
   }
   enemies.forEach(e=>{
     c.fillStyle=e.boss?'#ffb24c':'#f0645f';
@@ -3531,6 +3616,7 @@ function useKnifeTool(){
 function nearestStoryVehicle(maxDistance=3.6){
   let nearest=null,best=maxDistance;
   storyVehicles.forEach(vehicle=>{
+    if(vehicle.isTraffic)return;
     const d=Math.hypot(player.x-vehicle.group.position.x,player.y-vehicle.group.position.z);
     if(d<best){best=d;nearest=vehicle;}
   });
@@ -3589,7 +3675,7 @@ function updateStoryVehicle(dt){
   vehicle.group.rotation.y=-player.a-Math.PI/2;
   vehicle.wheels.forEach(wheel=>{wheel.rotation.x+=vehicle.speed*dt*2.2;});
 }
-function update(dt){if(mode==='STORY'&&activeStoryVehicle){updateStoryVehicle(dt)}else{let speed=(mode==='BATTLE ROYALE'?3.8:2.8)*dt*(keys.shift?1.5:1)*(equippedPower==='OVERDRIVE'?1.22:1)*(knifeSelected&&equippedStoreKnife==='CARBON'&&performance.now()<knifePowerUntil?1.6:1),f=(keys.w?1:0)-(keys.s?1:0),s=(keys.d?1:0)-(keys.a?1:0);if(keys.arrowleft)player.a-=2.4*dt;if(keys.arrowright)player.a+=2.4*dt;let dx=(Math.cos(player.a)*f-Math.sin(player.a)*s)*speed,dy=(Math.sin(player.a)*f+Math.cos(player.a)*s)*speed;if(free(player.x+dx,player.y))player.x+=dx;if(free(player.x,player.y+dy))player.y+=dy;}if(mode==='STORY'&&!activeStoryVehicle)updateStoryVehicleHint();enemies.forEach(e=>{const now=performance.now();let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy);const stopped=now<(e.stasisUntil||0),slow=now<gravityUntil?.28:1;if(!stopped&&d>.75&&!blocked(e.x,e.y,player.x,player.y)){let step=e.speed*slow*dt,nx=e.x+dx/d*step,ny=e.y+dy/d*step;if(free(nx,e.y,.14))e.x=nx;if(free(e.x,ny,.14))e.y=ny}if(!adminGodModeEnabled&&!stopped&&now>=phaseUntil&&d<.8&&Math.random()<dt*.7){let damage=Math.max(1,5*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage}if(!stopped&&now>=empUntil&&d<11&&d>.9&&now>=e.nextShot&&!blocked(e.x,e.y,player.x,player.y)){const a=Math.atan2(player.y-e.y,player.x-e.x);enemyBolts.push({x:e.x,y:e.y,vx:Math.cos(a)*5.2,vy:Math.sin(a)*5.2,life:2.5});e.nextShot=now+(e.boss?1250:2050)+Math.random()*650}});enemyBolts=enemyBolts.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(wall(b.x,b.y)||b.life<=0)return false;if(Math.hypot(b.x-player.x,b.y-player.y)<.25){if(!adminGodModeEnabled&&performance.now()>=phaseUntil){const damage=Math.max(2,8*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage;}return false}return true});if(mode==='BATTLE ROYALE'){
+function update(dt){if(mode==='STORY'){updateStoryPopulation(dt)}if(mode==='STORY'&&activeStoryVehicle){updateStoryVehicle(dt)}else{let speed=(mode==='BATTLE ROYALE'?3.8:2.8)*dt*(keys.shift?1.5:1)*(equippedPower==='OVERDRIVE'?1.22:1)*(knifeSelected&&equippedStoreKnife==='CARBON'&&performance.now()<knifePowerUntil?1.6:1),f=(keys.w?1:0)-(keys.s?1:0),s=(keys.d?1:0)-(keys.a?1:0);if(keys.arrowleft)player.a-=2.4*dt;if(keys.arrowright)player.a+=2.4*dt;let dx=(Math.cos(player.a)*f-Math.sin(player.a)*s)*speed,dy=(Math.sin(player.a)*f+Math.cos(player.a)*s)*speed;if(free(player.x+dx,player.y))player.x+=dx;if(free(player.x,player.y+dy))player.y+=dy;}if(mode==='STORY'&&!activeStoryVehicle)updateStoryVehicleHint();enemies.forEach(e=>{const now=performance.now();let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy);const stopped=now<(e.stasisUntil||0),slow=now<gravityUntil?.28:1;if(!stopped&&d>.75&&!blocked(e.x,e.y,player.x,player.y)){let step=e.speed*slow*dt,nx=e.x+dx/d*step,ny=e.y+dy/d*step;if(free(nx,e.y,.14))e.x=nx;if(free(e.x,ny,.14))e.y=ny}if(!adminGodModeEnabled&&!stopped&&now>=phaseUntil&&d<.8&&Math.random()<dt*.7){let damage=Math.max(1,5*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage}if(!stopped&&now>=empUntil&&d<11&&d>.9&&now>=e.nextShot&&!blocked(e.x,e.y,player.x,player.y)){const a=Math.atan2(player.y-e.y,player.x-e.x);enemyBolts.push({x:e.x,y:e.y,vx:Math.cos(a)*5.2,vy:Math.sin(a)*5.2,life:2.5});e.nextShot=now+(e.boss?1250:2050)+Math.random()*650}});enemyBolts=enemyBolts.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(wall(b.x,b.y)||b.life<=0)return false;if(Math.hypot(b.x-player.x,b.y-player.y)<.25){if(!adminGodModeEnabled&&performance.now()>=phaseUntil){const damage=Math.max(2,8*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage;}return false}return true});if(mode==='BATTLE ROYALE'){
   const elapsed=Math.max(0,(performance.now()-brStartedAt)/1000);
   brZoneRadius=Math.max(3.1,10.8-Math.max(0,elapsed-8)*.12);
   const outside=Math.hypot(player.x-brZoneCenter.x,player.y-brZoneCenter.y)>brZoneRadius;
