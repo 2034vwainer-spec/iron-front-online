@@ -1333,7 +1333,7 @@ let storyVehicles=[],storyTraffic=[],storyPedestrians=[],activeStoryVehicle=null
 let threeRenderer=null,threeScene=null,threeCamera=null,threeRoot=null,threeWrapper=null;
 let threeHudCanvas=null,threeHudCtx=null,threeWorldMode='',threeInitAttempted=false;
 let threeEnemyModels=new Map(),threePlayerModels=new Map(),threeBoltModels=new Map();
-let threeMaterials=null,threeViewModel=null,threeSun=null,threeHemiLight=null;
+let threeMaterials=null,threeViewModel=null,threeSun=null,threeHemiLight=null,threeStoryAvatar=null;
 let storyDayClock=0;
 let threeCameraTarget=null,threeCameraReady=false;
 let threeClouds=[];
@@ -1740,7 +1740,7 @@ function buildThreeWorld(){
   if(threeRoot){threeScene.remove(threeRoot)}
   threeRoot=new THREE.Group();threeScene.add(threeRoot);
   threeEnemyModels.clear();threePlayerModels.clear();threeBoltModels.clear();
-  threeClouds=[];storyVehicles=[];storyTraffic=[];storyPedestrians=[];activeStoryVehicle=null;threeStreetLights=[];threeMissionMarker=null;storyPickups=[];storyRaceCheckpoints=[];storyRaceActive=false;storyRaceIndex=0;
+  threeClouds=[];storyVehicles=[];storyTraffic=[];storyPedestrians=[];activeStoryVehicle=null;threeStreetLights=[];threeMissionMarker=null;threeStoryAvatar=null;storyPickups=[];storyRaceCheckpoints=[];storyRaceActive=false;storyRaceIndex=0;
   if(storyRainLines&&threeScene){threeScene.remove(storyRainLines);if(storyRainGeometry)storyRainGeometry.dispose();if(storyRainLines.material)storyRainLines.material.dispose();storyRainLines=null;storyRainGeometry=null;}
 
   const skyColors={ATTACK:'#718b91',ADVANCE:'#c5ad87',DEFENSE:'#71847f',SURVIVAL:'#668174','BATTLE ROYALE':'#83939a',STORY:'#82969d'};
@@ -1761,8 +1761,8 @@ function buildThreeWorld(){
     const lanePaint=new THREE.MeshStandardMaterial({color:'#d4c9a4',roughness:1});
     const roadLanes=[7.5,19.5,31.5,43.5,55.5,67.5,79.5,91.5];
     roadLanes.forEach(lane=>{
-      const horizontal=addThreeMesh(threeRoot,new THREE.PlaneGeometry(98,2.0),districtRoad,50,.022,lane,false,true);horizontal.rotation.x=-Math.PI/2;
-      const vertical=addThreeMesh(threeRoot,new THREE.PlaneGeometry(2.0,98),districtRoad,lane,.023,50,false,true);vertical.rotation.x=-Math.PI/2;
+      const horizontal=addThreeMesh(threeRoot,new THREE.PlaneGeometry(98,3.1),districtRoad,50,.022,lane,false,true);horizontal.rotation.x=-Math.PI/2;
+      const vertical=addThreeMesh(threeRoot,new THREE.PlaneGeometry(3.1,98),districtRoad,lane,.023,50,false,true);vertical.rotation.x=-Math.PI/2;
       for(let n=2;n<99;n+=4){
         addThreeMesh(threeRoot,new THREE.BoxGeometry(.08,.012,.8),lanePaint,n,.035,lane,false,false);
         addThreeMesh(threeRoot,new THREE.BoxGeometry(.8,.012,.08),lanePaint,lane,.036,n,false,false);
@@ -1824,7 +1824,7 @@ function buildThreeWorld(){
     blocks.forEach((b,index)=>{
       const seed=(b.x*73+b.z*131+b.w*17+b.d*29+index*19)>>>0;
       const rand=()=>{const v=Math.sin(seed+index*9.71+rand.n++*12.9898)*43758.5453;return v-Math.floor(v)};rand.n=0;
-      const floors=3+Math.floor(rand()*4),height=floors*1.05+.8;
+      const floors=3+Math.floor(rand()*4),height=floors*2.45+.9;
       const w=Math.max(.92,b.w-.06),d=Math.max(.92,b.d-.06),cx=b.x+b.w/2,cz=b.z+b.d/2;
       const material=facadeMats[(index+(b.material==='2'?1:b.material==='3'?2:0))%facadeMats.length];
       const building=new THREE.Group();building.position.set(cx,0,cz);threeRoot.add(building);
@@ -1832,22 +1832,22 @@ function buildThreeWorld(){
       addThreeMesh(building,new THREE.BoxGeometry(w+.12,.2,d+.12),darkTrim,0,.12,0,true,true);
       // Floor bands and recessed window bays on all four street-facing sides.
       for(let floor=0;floor<floors;floor++){
-        const y=.72+floor*1.05;
-        addThreeMesh(building,new THREE.BoxGeometry(w+.035,.055,d+.035),trim,0,y+.43,0,false,true);
+        const y=1.18+floor*2.45;
+        addThreeMesh(building,new THREE.BoxGeometry(w+.035,.09,d+.035),trim,0,y+.43,0,false,true);
         const cols=Math.max(2,Math.floor(w/.48));
         for(let col=0;col<cols;col++){
           const px=-w/2+(col+.5)*w/cols;
           const paneMat=rand()>.77?litGlass:glass;
           for(const side of [-1,1]){
-            addThreeMesh(building,new THREE.BoxGeometry(Math.min(.3,w/cols*.68),.48,.035),paneMat,px,y,side*(d/2+.019),false,false);
-            addThreeMesh(building,new THREE.BoxGeometry(.34,.045,.06),darkTrim,px,y-.26,side*(d/2+.025),false,false);
+            addThreeMesh(building,new THREE.BoxGeometry(Math.min(.42,w/cols*.68),1.22,.045),paneMat,px,y,side*(d/2+.019),false,false);
+            addThreeMesh(building,new THREE.BoxGeometry(.34,.045,.06),darkTrim,px,y-.64,side*(d/2+.035),false,false);
           }
         }
         const rows=Math.max(2,Math.floor(d/.52));
         for(let col=0;col<rows;col++){
           const pz=-d/2+(col+.5)*d/rows;
           for(const side of [-1,1]){
-            addThreeMesh(building,new THREE.BoxGeometry(.035,.48,Math.min(.32,d/rows*.68)),rand()>.8?litGlass:glass,side*(w/2+.019),y,pz,false,false);
+            addThreeMesh(building,new THREE.BoxGeometry(.045,1.22,Math.min(.42,d/rows*.68)),rand()>.8?litGlass:glass,side*(w/2+.019),y,pz,false,false);
           }
         }
       }
@@ -1870,33 +1870,33 @@ function buildThreeWorld(){
       const w=Math.max(.92,b.w-.06),d=Math.max(.92,b.d-.06),cx=b.x+b.w/2,cz=b.z+b.d/2;
       const seed=(b.x*97+b.z*53+index*31)>>>0;
       const rand=n=>{const v=Math.sin(seed+n*78.233)*43758.5453;return v-Math.floor(v)};
-      const floors=3+Math.floor(rand(0)*4),height=floors*1.05+.8;
+      const floors=3+Math.floor(rand(0)*4),height=floors*2.45+.9;
       const frontZ=cz+d/2+.055,frontX=cx-w/2-.055;
       // Ground-floor shopfronts with a recessed door and broad display glazing.
-      addThreeMesh(threeRoot,new THREE.BoxGeometry(Math.min(1.05,w*.42),.78,.075),doorMat,cx,.43,frontZ,false,false);
-      addThreeMesh(threeRoot,new THREE.BoxGeometry(Math.min(1.25,w*.5),.82,.045),glass,cx+(rand(1)-.5)*.2,.46,frontZ+.045,false,false);
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(Math.min(1.35,w*.42),2.05,.075),doorMat,cx,1.02,frontZ,false,false);
+      addThreeMesh(threeRoot,new THREE.BoxGeometry(Math.min(1.55,w*.5),1.72,.045),glass,cx+(rand(1)-.5)*.2,1.04,frontZ+.045,false,false);
       if(w>1.7){
-        const awning=addThreeMesh(threeRoot,new THREE.BoxGeometry(Math.min(1.55,w*.7),.12,.62),awningMats[index%awningMats.length],cx,.98,frontZ+.28,false,false);
+        const awning=addThreeMesh(threeRoot,new THREE.BoxGeometry(Math.min(1.55,w*.7),.12,.62),awningMats[index%awningMats.length],cx,2.18,frontZ+.28,false,false);
         awning.rotation.x=-.08;
       }
       // External air-conditioning units and small service pipes.
       for(let unit=0;unit<Math.min(3,Math.max(1,Math.floor(w/1.25)));unit++){
         const ux=cx-w*.34+unit*w*.34;
-        addThreeMesh(threeRoot,new THREE.BoxGeometry(.24,.2,.19),darkTrim,ux,1.45,frontZ+.08,false,false);
-        addThreeMesh(threeRoot,new THREE.BoxGeometry(.14,.035,.018),trim,ux,1.45,frontZ+.18,false,false);
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(.24,.2,.19),darkTrim,ux,2.8,frontZ+.08,false,false);
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(.14,.035,.018),trim,ux,2.8,frontZ+.18,false,false);
       }
       // Narrow balconies on selected upper floors.
       if(index%3!==1&&w>1.25){
-        const floorY=2.05+rand(2)*1.05;
+        const floorY=2.6+rand(2)*2.45;
         addThreeMesh(threeRoot,new THREE.BoxGeometry(Math.min(1.05,w*.62),.07,.38),darkTrim,cx,floorY,frontZ+.16,false,true);
-        addThreeMesh(threeRoot,new THREE.BoxGeometry(Math.min(1.05,w*.62),.055,.045),trim,cx,floorY+.34,frontZ+.34,false,false);
-        for(let rail=0;rail<5;rail++)addThreeMesh(threeRoot,new THREE.BoxGeometry(.025,.32,.025),trim,cx-Math.min(1.05,w*.62)/2+.08+rail*.2,floorY+.17,frontZ+.34,false,false);
+        addThreeMesh(threeRoot,new THREE.BoxGeometry(Math.min(1.05,w*.62),.055,.045),trim,cx,floorY+.52,frontZ+.34,false,false);
+        for(let rail=0;rail<5;rail++)addThreeMesh(threeRoot,new THREE.BoxGeometry(.025,.32,.025),trim,cx-Math.min(1.05,w*.62)/2+.08+rail*.2,floorY+.26,frontZ+.34,false,false);
       }
       // Side-wall fire escape ladder and landings.
       if(index%4===0&&d>1.5){
         const sideX=cx+w/2+.07;
         for(let floor=1;floor<=3;floor++){
-          const fy=floor*1.05;
+          const fy=floor*2.45;
           addThreeMesh(threeRoot,new THREE.BoxGeometry(.42,.055,.62),darkTrim,sideX,fy,cz,false,false);
           addThreeMesh(threeRoot,new THREE.BoxGeometry(.035,.55,.035),trim,sideX-.18,fy+.27,cz+.25,false,false);
           addThreeMesh(threeRoot,new THREE.BoxGeometry(.035,.55,.035),trim,sideX+.18,fy+.27,cz+.25,false,false);
@@ -1921,8 +1921,8 @@ function buildThreeWorld(){
       const mat=skylineMats[i%skylineMats.length];
       addThreeMesh(tower,new THREE.BoxGeometry(w,h,d),mat,0,h/2,0,false,true);
       addThreeMesh(tower,new THREE.BoxGeometry(w+.12,.22,d+.12),threeMaterials.dark,0,h+.1,0,false,false);
-      for(let floor=1;floor<h/.95;floor++){
-        const yy=floor*.95;
+      for(let floor=1;floor<h/1.5;floor++){
+        const yy=floor*1.5;
         for(const side of [-1,1]){
           addThreeMesh(tower,new THREE.BoxGeometry(w*.72,.22,.025),skylineGlass,0,yy,side*(d/2+.014),false,false);
           addThreeMesh(tower,new THREE.BoxGeometry(.025,.22,d*.65),skylineGlass,side*(w/2+.014),yy,0,false,false);
@@ -1950,7 +1950,7 @@ function buildThreeWorld(){
     const roofGlass=new THREE.MeshStandardMaterial({color:'#354a50',metalness:.35,roughness:.25,emissive:'#172c32',emissiveIntensity:.2});
     blocks.forEach((b,index)=>{
       const w=Math.max(.92,b.w-.06),d=Math.max(.92,b.d-.06),cx=b.x+b.w/2,cz=b.z+b.d/2;
-      const floors=3+((b.x*3+b.z*5+index)%4),height=floors*1.05+.8;
+      const floors=3+((b.x*3+b.z*5+index)%4),height=floors*2.45+.9;
       const frontZ=cz+d/2+.065;
       if(w>1.35){
         for(const side of [-1,1]){
@@ -2153,8 +2153,8 @@ function buildThreeWorld(){
     const headlamp=new THREE.MeshStandardMaterial({color:'#f4dfad',emissive:'#d7b66c',emissiveIntensity:.65});
     const tailLamp=new THREE.MeshStandardMaterial({color:'#8b2924',emissive:'#54100d',emissiveIntensity:.35});
     const addParkedCar=(x,z,rotation,colorIndex)=>{
-      const car=new THREE.Group();car.position.set(x,.04,z);car.rotation.y=rotation;threeRoot.add(car);
-      const vehicle={group:car,wheels:[],speed:0};
+      const car=new THREE.Group();car.position.set(x,.04,z);car.rotation.y=rotation;car.scale.set(2.15,1.35,2.55);threeRoot.add(car);
+      const vehicle={group:car,wheels:[],speed:0,vehicleType:'CAR'};
       const paint=carPaint[colorIndex%carPaint.length];
       addThreeMesh(car,new THREE.BoxGeometry(.82,.34,1.48),paint,0,.43,0,true,true);
       addThreeMesh(car,new THREE.BoxGeometry(.7,.27,.76),carGlass,0,.72,-.08,false,false);
@@ -2176,7 +2176,7 @@ function buildThreeWorld(){
       return vehicle;
     };
     const addParkedTruck=(x,z,rotation)=>{
-      const g=new THREE.Group();g.position.set(x,.04,z);g.rotation.y=rotation;threeRoot.add(g);
+      const g=new THREE.Group();g.position.set(x,.04,z);g.rotation.y=rotation;g.scale.set(2.05,1.75,2.8);threeRoot.add(g);
       const vehicle={group:g,wheels:[],speed:0,vehicleType:'TRUCK'};
       const cargo=new THREE.MeshStandardMaterial({color:'#68756c',metalness:.18,roughness:.72});
       const cab=new THREE.MeshStandardMaterial({color:'#a7a18d',metalness:.28,roughness:.42});
@@ -2192,7 +2192,7 @@ function buildThreeWorld(){
       return vehicle;
     };
     const addParkedBus=(x,z,rotation)=>{
-      const g=new THREE.Group();g.position.set(x,.04,z);g.rotation.y=rotation;threeRoot.add(g);
+      const g=new THREE.Group();g.position.set(x,.04,z);g.rotation.y=rotation;g.scale.set(2.15,2.1,2.85);threeRoot.add(g);
       const vehicle={group:g,wheels:[],speed:0,vehicleType:'BUS'};
       const body=new THREE.MeshStandardMaterial({color:'#d2c7a4',metalness:.22,roughness:.42});
       const stripe=new THREE.MeshStandardMaterial({color:'#466875',metalness:.28,roughness:.38});
@@ -2210,7 +2210,7 @@ function buildThreeWorld(){
       return vehicle;
     };
     const addParkedMotorcycle=(x,z,rotation)=>{
-      const g=new THREE.Group();g.position.set(x,.04,z);g.rotation.y=rotation;threeRoot.add(g);
+      const g=new THREE.Group();g.position.set(x,.04,z);g.rotation.y=rotation;g.scale.set(1.5,1.25,1.5);threeRoot.add(g);
       const vehicle={group:g,wheels:[],speed:0,vehicleType:'MOTORCYCLE'};
       const frame=new THREE.MeshStandardMaterial({color:'#9c5038',metalness:.55,roughness:.32});
       addThreeMesh(g,new THREE.BoxGeometry(.16,.16,.92),frame,0,.43,0,true,true);
@@ -2225,7 +2225,7 @@ function buildThreeWorld(){
       return vehicle;
     };
     const addParkedBicycle=(x,z,rotation)=>{
-      const g=new THREE.Group();g.position.set(x,.04,z);g.rotation.y=rotation;threeRoot.add(g);
+      const g=new THREE.Group();g.position.set(x,.04,z);g.rotation.y=rotation;g.scale.set(1.45,1.35,1.55);threeRoot.add(g);
       const vehicle={group:g,wheels:[],speed:0,vehicleType:'BICYCLE'};
       const frame=new THREE.MeshStandardMaterial({color:'#7c9180',metalness:.58,roughness:.34});
       for(const end of [-.56,.56]){
@@ -2573,7 +2573,7 @@ function drawThreeHud(now){
   c.save();c.fillStyle='rgba(5,12,13,.78)';c.fillRect(14,14,174,23);
   c.strokeStyle='rgba(208,218,200,.42)';c.strokeRect(14,14,174,23);
   c.fillStyle='#d9e5d9';c.font='bold 10px monospace';c.textAlign='left';
-  c.fillText('STORY 3D ACTIVE · BUILD 24',22,29);c.restore();
+  c.fillText('STORY 3D ACTIVE · THIRD PERSON · BUILD 28',22,29);c.restore();
   if(mode==='STORY'){
     const target=storyWaypointForMission(level),distance=Math.round(Math.hypot(target.x-player.x,target.z-player.y)*10);
     const bearingTo=Math.atan2(target.z-player.y,target.x-player.x),turn=angleDiff(bearingTo,player.a);
@@ -2791,21 +2791,39 @@ function renderThreeScene(now){
   updateStoryWeather(now,Math.min(.04,Math.max(0,(now-(window.__ifLastWeatherFrame||now))/1000)));
   window.__ifLastWeatherFrame=now;
   updateStoryMissionMarker(now);
-  const headBob=Math.sin(footstepPhase)*.018;
-  if(activeStoryVehicle){
-    const follow=5.2;
-    threeCameraTarget.set(player.x-Math.cos(player.a)*follow,2.85,player.y-Math.sin(player.a)*follow);
-  }else{
-    threeCameraTarget.set(player.x,1.64+headBob,player.y);
+  const moving=!!(keys.w||keys.a||keys.s||keys.d);
+  const headBob=moving?Math.abs(Math.sin(now*.012))*.035:Math.sin(now*.0015)*.012;
+  if(mode==='STORY'){
+    if(!threeStoryAvatar){
+      threeStoryAvatar=createThreeSoldier('BLUE',false);
+      threeRoot.add(threeStoryAvatar);
+    }
+    threeStoryAvatar.visible=!activeStoryVehicle;
+    threeStoryAvatar.position.set(player.x,headBob,player.y);
+    threeStoryAvatar.rotation.y=Math.PI/2-player.a;
+    threeStoryAvatar.rotation.z=moving?Math.sin(now*.009)*.025:Math.sin(now*.0017)*.006;
   }
+  const follow=activeStoryVehicle?8.3:5.7;
+  const cameraHeight=activeStoryVehicle?3.55:2.75;
+  const shoulder=activeStoryVehicle?.32:.72;
+  const rightX=Math.sin(player.a),rightZ=-Math.cos(player.a);
+  threeCameraTarget.set(
+    player.x-Math.cos(player.a)*follow+rightX*shoulder,
+    cameraHeight,
+    player.y-Math.sin(player.a)*follow+rightZ*shoulder
+  );
   if(!threeCameraReady){threeCamera.position.copy(threeCameraTarget);threeCameraReady=true;}
-  else threeCamera.position.lerp(threeCameraTarget,.28);
-  threeCamera.rotation.set(0,-player.a-Math.PI/2,0);
+  else threeCamera.position.lerp(threeCameraTarget,activeStoryVehicle?.16:.2);
+  threeCamera.lookAt(
+    player.x+Math.cos(player.a)*(activeStoryVehicle?1.05:.45),
+    activeStoryVehicle?1.25:1.18,
+    player.y+Math.sin(player.a)*(activeStoryVehicle?1.05:.45)
+  );
   // Keep the high-quality shadow frustum centered on the moving player,
   // so nearby buildings and street props remain grounded across the large map.
   if(threeSun){threeSun.target.position.set(player.x,0,player.y);threeSun.target.updateMatrixWorld();threeSun.shadow.camera.updateProjectionMatrix();}
   if(threeViewModel){
-    threeViewModel.visible=!activeStoryVehicle;
+    threeViewModel.visible=false;
     if(!activeStoryVehicle){
       const sway=Math.sin(now*.006)*.008;
       threeViewModel.position.set(Math.sin(now*.003)*.009,Math.sin(footstepPhase)*.012,sway);
@@ -3940,7 +3958,7 @@ function updateStoryVehicle(dt){
   const nx=player.x+Math.cos(player.a)*vehicle.speed*dt;
   const ny=player.y+Math.sin(player.a)*vehicle.speed*dt;
   const clearMap=free(nx,ny,.48);
-  const clearCars=storyVehicles.every(other=>other===vehicle||Math.hypot(nx-other.group.position.x,ny-other.group.position.z)>1.45);
+  const clearCars=storyVehicles.every(other=>other===vehicle||Math.hypot(nx-other.group.position.x,ny-other.group.position.z)>2.4);
   if(clearMap&&clearCars){player.x=nx;player.y=ny;}
   else vehicle.speed=0;
   vehicle.group.position.set(player.x,.04,player.y);
