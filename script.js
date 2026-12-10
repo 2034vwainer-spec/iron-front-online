@@ -1222,7 +1222,7 @@ function finishReload(now){
 $('reload').onclick=reload;
 if($('usePower'))$('usePower').onclick=activateEquippedPower;
 
-window.addEventListener('keydown',e=>{const key=typeof e.key==='string'?e.key.toLowerCase():'';if(!key)return;keys[key]=true;if(key==='q'&&!e.repeat)activateEquippedPower();if(key==='r')reload();if(key==='1'&&!e.repeat){knifeSelected=true;mouseHeld=false;say('KNIFE SELECTED')}if(key==='2'&&!e.repeat){knifeSelected=false;mouseHeld=false;say('FIREARM SELECTED')}if(key==='e')useKnifeTool();if(key==='f'&&!e.repeat)toggleStoryVehicle();if(key==='escape'&&playing)$('pause').click()});window.addEventListener('keyup',e=>{const key=typeof e.key==='string'?e.key.toLowerCase():'';if(key)keys[key]=false});
+window.addEventListener('keydown',e=>{const key=typeof e.key==='string'?e.key.toLowerCase():'';if(!key)return;keys[key]=true;if(key==='q'&&!e.repeat)activateEquippedPower();if(key==='r')reload();if(key==='1'&&!e.repeat){knifeSelected=true;mouseHeld=false;say('KNIFE SELECTED')}if(key==='2'&&!e.repeat){knifeSelected=false;mouseHeld=false;say('FIREARM SELECTED')}if(key==='e')useKnifeTool();if(key==='f'&&!e.repeat)toggleStoryVehicle();if(key==='c'&&!e.repeat)startStoryRace();if(key==='escape'&&playing)$('pause').click()});window.addEventListener('keyup',e=>{const key=typeof e.key==='string'?e.key.toLowerCase():'';if(key)keys[key]=false});
 let lastMouseX=null;canvas.addEventListener('pointermove',e=>{let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*LOGICAL_WIDTH/r.width;if(lastMouseX!==null)player.a+=(x-lastMouseX)/LOGICAL_WIDTH*2.1;lastMouseX=x});canvas.addEventListener('pointerleave',()=>lastMouseX=null);
 canvas.addEventListener('pointerdown',e=>{const rect=canvas.getBoundingClientRect(),sx=LOGICAL_WIDTH/rect.width,sy=LOGICAL_HEIGHT/rect.height,cx=(e.clientX-rect.left)*sx,cy=(e.clientY-rect.top)*sy;if(mode==='BATTLE ROYALE'&&cx>=24&&cx<=78&&cy>=438&&cy<=496){e.preventDefault();knifeSelected=!knifeSelected;mouseHeld=false;say(knifeSelected?'KNIFE SELECTED':'FIREARM SELECTED');return}if(e.button===0||e.button===2){e.preventDefault();canvas.setPointerCapture(e.pointerId);mouseHeld=true;fire()}});
 window.addEventListener('pointerup',()=>mouseHeld=false);
@@ -1341,6 +1341,9 @@ let threeStreetLights=[];
 let threeMissionMarker=null;
 let storyRainLines=null,storyRainGeometry=null,storyRainCount=260,storyRainLastX=0,storyRainLastZ=0;
 let storyWeather='CLEAR',storyWeatherLabel='CLEAR',storyCurrentDaylight=1;
+let storyPickups=[],storyRaceCheckpoints=[],storyRaceActive=false,storyRaceIndex=0,storyRaceStartedAt=0,storyBestRace=0,storyCollectedIds=[];
+try{storyCollectedIds=JSON.parse(localStorage.getItem('ironfront-story-collectibles-v1')||'[]');if(!Array.isArray(storyCollectedIds))storyCollectedIds=[];}catch(e){storyCollectedIds=[];}
+try{storyBestRace=Number(localStorage.getItem('ironfront-story-best-race')||0)||0;}catch(e){storyBestRace=0;}
 
 function initThreeRenderer(){
   // Only Story uses the new 3D renderer; all existing modes retain their stable view.
@@ -1737,7 +1740,7 @@ function buildThreeWorld(){
   if(threeRoot){threeScene.remove(threeRoot)}
   threeRoot=new THREE.Group();threeScene.add(threeRoot);
   threeEnemyModels.clear();threePlayerModels.clear();threeBoltModels.clear();
-  threeClouds=[];storyVehicles=[];storyTraffic=[];storyPedestrians=[];activeStoryVehicle=null;threeStreetLights=[];threeMissionMarker=null;
+  threeClouds=[];storyVehicles=[];storyTraffic=[];storyPedestrians=[];activeStoryVehicle=null;threeStreetLights=[];threeMissionMarker=null;storyPickups=[];storyRaceCheckpoints=[];storyRaceActive=false;storyRaceIndex=0;
   if(storyRainLines&&threeScene){threeScene.remove(storyRainLines);if(storyRainGeometry)storyRainGeometry.dispose();if(storyRainLines.material)storyRainLines.material.dispose();storyRainLines=null;storyRainGeometry=null;}
 
   const skyColors={ATTACK:'#718b91',ADVANCE:'#c5ad87',DEFENSE:'#71847f',SURVIVAL:'#668174','BATTLE ROYALE':'#83939a',STORY:'#82969d'};
@@ -2378,6 +2381,28 @@ function buildThreeWorld(){
     storyRainLines=new THREE.LineSegments(storyRainGeometry,rainMaterial);
     storyRainLines.frustumCulled=false;storyRainLines.visible=false;threeScene.add(storyRainLines);
     storyRainLastX=player.x;storyRainLastZ=player.y;
+
+    // Collectible city intel: each pickup persists after collection and awards credits.
+    const pickupSpots=[[31.5,31.5],[67.5,31.5],[91.5,55.5],[19.5,43.5],[43.5,67.5],[79.5,79.5],[7.5,7.5],[55.5,91.5],[31.5,91.5],[91.5,19.5]];
+    const pickupMat=new THREE.MeshStandardMaterial({color:'#f5d47c',metalness:.72,roughness:.22,emissive:'#9c6827',emissiveIntensity:.7});
+    const pickupCore=new THREE.MeshStandardMaterial({color:'#fff0b5',metalness:.28,roughness:.2,emissive:'#e6ac49',emissiveIntensity:.8});
+    pickupSpots.forEach(([x,z],id)=>{
+      if(storyCollectedIds.includes(id))return;
+      const group=new THREE.Group();
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(.28,.065,8,20),pickupMat);ring.rotation.x=Math.PI/2;group.add(ring);
+      const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.16,0),pickupCore);gem.position.y=.12;group.add(gem);
+      group.position.set(x,.72,z);threeRoot.add(group);storyPickups.push({id,x,z,group});
+    });
+
+    // Optional city time trial: approach the cyan start ring and press C.
+    const raceRoute=[[55.5,55.5],[67.5,55.5],[79.5,55.5],[79.5,67.5],[79.5,79.5],[67.5,79.5],[55.5,79.5],[55.5,67.5]];
+    raceRoute.forEach(([x,z],index)=>{
+      const group=new THREE.Group();
+      const mat=new THREE.MeshBasicMaterial({color:index===0?'#65d8e5':'#7cbdc8',transparent:true,opacity:.9});
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(.76,.055,8,32),mat);ring.rotation.x=Math.PI/2;ring.position.y=.13;group.add(ring);
+      const marker=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.5,8),new THREE.MeshBasicMaterial({color:'#65d8e5',transparent:true,opacity:.18,depthWrite:false}));marker.position.y=.8;group.add(marker);
+      group.position.set(x,.03,z);threeRoot.add(group);storyRaceCheckpoints.push({x,z,group});
+    });
   }
   threeWorldMode=mode;
 }
@@ -2486,6 +2511,10 @@ function drawThreeHud(now){
     c.save();c.fillStyle='rgba(5,12,13,.78)';c.fillRect(14,43,250,28);c.strokeStyle='rgba(208,218,200,.35)';c.strokeRect(14,43,250,28);
     c.fillStyle='#f0d58c';c.font='bold 10px monospace';c.textAlign='left';c.fillText('GPS  '+distance+' M  ·  '+direction,23,61);
     c.fillStyle='#d7e1dc';c.fillText(getStoryClock(now)+'  /  '+storyWeatherLabel,181,61);c.restore();
+    c.save();c.fillStyle='rgba(5,12,13,.74)';c.fillRect(14,75,250,22);c.fillStyle='#d8e7df';c.font='bold 9px monospace';c.textAlign='left';
+    if(storyRaceActive)c.fillText('TIME TRIAL  '+storyRaceIndex+'/'+storyRaceCheckpoints.length+'  ·  '+((now-storyRaceStartedAt)/1000).toFixed(1)+'s',22,89);
+    else c.fillText('CITY INTEL '+(10-storyCollectedIds.length)+'/10  ·  CYAN RING: PRESS C',22,89);
+    c.restore();
   }
   if(!activeStoryVehicle){
     // Clean, understated reticle while exploring on foot.
@@ -2527,6 +2556,8 @@ function drawThreeHud(now){
     const target=storyWaypointForMission(level),tx=mx+target.x*cell,ty=my+target.z*cell;
     c.strokeStyle='#ffdc82';c.lineWidth=1.5;c.beginPath();c.arc(tx,ty,5+Math.sin(performance.now()*.004)*1.4,0,Math.PI*2);c.stroke();
     c.fillStyle='#ffdc82';c.fillRect(tx-1.5,ty-1.5,3,3);
+    storyPickups.forEach(item=>{c.fillStyle='#f4d47c';c.beginPath();c.arc(mx+item.x*cell,my+item.z*cell,2.1,0,Math.PI*2);c.fill();});
+    const racePoint=storyRaceCheckpoints[storyRaceActive?storyRaceIndex:0];if(racePoint){c.strokeStyle='#65d8e5';c.lineWidth=1.4;c.beginPath();c.arc(mx+racePoint.x*cell,my+racePoint.z*cell,4.2,0,Math.PI*2);c.stroke();}
     storyTraffic.forEach(vehicle=>{c.fillStyle='#65c7dd';c.fillRect(mx+vehicle.group.position.x*cell-2,my+vehicle.group.position.z*cell-2,4,4);});
     storyPedestrians.forEach(person=>{c.fillStyle='#8bd39a';c.beginPath();c.arc(mx+person.group.position.x*cell,my+person.group.position.z*cell,1.8,0,Math.PI*2);c.fill();});
   }
@@ -2643,6 +2674,45 @@ function updateStoryMissionMarker(now){
   storyMissionMarker.rotation.y=now*.00055;
   const pulse=1+Math.sin(now*.003)*.1;
   if(storyMissionMarker.children[1])storyMissionMarker.children[1].scale.setScalar(pulse);
+}
+function startStoryRace(){
+  if(!playing||paused||mode!=='STORY')return;
+  if(storyRaceActive){say('TIME TRIAL ALREADY RUNNING · NEXT CHECKPOINT '+(storyRaceIndex+1)+'/'+storyRaceCheckpoints.length);return;}
+  const startPoint=storyRaceCheckpoints[0];
+  if(!startPoint||Math.hypot(player.x-startPoint.x,player.y-startPoint.z)>3.2){say('CITY TIME TRIAL START: FOLLOW THE CYAN RING ON THE MINIMAP');return;}
+  storyRaceActive=true;storyRaceIndex=0;storyRaceStartedAt=performance.now();
+  say('CITY TIME TRIAL STARTED · PASS THROUGH ALL 8 CHECKPOINTS');
+}
+function updateStoryActivities(now){
+  if(mode!=='STORY')return;
+  storyPickups=storyPickups.filter(item=>{
+    item.group.rotation.y+=.035;
+    item.group.position.y=.72+Math.sin(now*.003+item.id)*.12;
+    if(Math.hypot(player.x-item.x,player.y-item.z)<1.15){
+      coins+=25;storyCollectedIds.push(item.id);
+      try{localStorage.setItem('ironfront-story-collectibles-v1',JSON.stringify(storyCollectedIds))}catch(e){}
+      saveProgress();hud();say('CITY INTEL COLLECTED · +25 CREDITS');
+      if(item.group.parent)item.group.parent.remove(item.group);
+      return false;
+    }
+    return true;
+  });
+  storyRaceCheckpoints.forEach((point,index)=>{
+    point.group.visible=!storyRaceActive?index===0:index===storyRaceIndex;
+    point.group.rotation.y=now*.0007;
+  });
+  if(storyRaceActive){
+    const point=storyRaceCheckpoints[storyRaceIndex];
+    if(point&&Math.hypot(player.x-point.x,player.y-point.z)<1.7){
+      storyRaceIndex++;
+      if(storyRaceIndex>=storyRaceCheckpoints.length){
+        const elapsed=performance.now()-storyRaceStartedAt;
+        storyRaceActive=false;storyRaceIndex=0;coins+=300;
+        if(!storyBestRace||elapsed<storyBestRace){storyBestRace=elapsed;try{localStorage.setItem('ironfront-story-best-race',String(elapsed))}catch(e){}}
+        saveProgress();hud();say('CITY TIME TRIAL COMPLETE · +300 CREDITS · '+(elapsed/1000).toFixed(1)+'s');
+      }else say('CHECKPOINT '+storyRaceIndex+'/'+storyRaceCheckpoints.length+' · KEEP GOING');
+    }
+  }
 }
 function renderThreeScene(now){
   if(!threeRenderer||!threeScene||!threeCamera)return false;
@@ -3807,7 +3877,7 @@ function updateStoryVehicle(dt){
   vehicle.group.rotation.y=-player.a-Math.PI/2;
   vehicle.wheels.forEach(wheel=>{wheel.rotation.x+=vehicle.speed*dt*2.2;});
 }
-function update(dt){if(mode==='STORY'){updateStoryPopulation(dt)}if(mode==='STORY'&&activeStoryVehicle){updateStoryVehicle(dt)}else{let speed=(mode==='BATTLE ROYALE'?3.8:2.8)*dt*(keys.shift?1.5:1)*(equippedPower==='OVERDRIVE'?1.22:1)*(knifeSelected&&equippedStoreKnife==='CARBON'&&performance.now()<knifePowerUntil?1.6:1),f=(keys.w?1:0)-(keys.s?1:0),s=(keys.d?1:0)-(keys.a?1:0);if(keys.arrowleft)player.a-=2.4*dt;if(keys.arrowright)player.a+=2.4*dt;let dx=(Math.cos(player.a)*f-Math.sin(player.a)*s)*speed,dy=(Math.sin(player.a)*f+Math.cos(player.a)*s)*speed;if(free(player.x+dx,player.y))player.x+=dx;if(free(player.x,player.y+dy))player.y+=dy;}if(mode==='STORY'&&!activeStoryVehicle)updateStoryVehicleHint();enemies.forEach(e=>{const now=performance.now();let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy);const stopped=now<(e.stasisUntil||0),slow=now<gravityUntil?.28:1;if(!stopped&&d>.75&&!blocked(e.x,e.y,player.x,player.y)){let step=e.speed*slow*dt,nx=e.x+dx/d*step,ny=e.y+dy/d*step;if(free(nx,e.y,.14))e.x=nx;if(free(e.x,ny,.14))e.y=ny}if(!adminGodModeEnabled&&!stopped&&now>=phaseUntil&&d<.8&&Math.random()<dt*.7){let damage=Math.max(1,5*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage}if(!stopped&&now>=empUntil&&d<11&&d>.9&&now>=e.nextShot&&!blocked(e.x,e.y,player.x,player.y)){const a=Math.atan2(player.y-e.y,player.x-e.x);enemyBolts.push({x:e.x,y:e.y,vx:Math.cos(a)*5.2,vy:Math.sin(a)*5.2,life:2.5});e.nextShot=now+(e.boss?1250:2050)+Math.random()*650}});enemyBolts=enemyBolts.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(wall(b.x,b.y)||b.life<=0)return false;if(Math.hypot(b.x-player.x,b.y-player.y)<.25){if(!adminGodModeEnabled&&performance.now()>=phaseUntil){const damage=Math.max(2,8*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage;}return false}return true});if(mode==='BATTLE ROYALE'){
+function update(dt){if(mode==='STORY'){updateStoryPopulation(dt);updateStoryActivities(performance.now())}if(mode==='STORY'&&activeStoryVehicle){updateStoryVehicle(dt)}else{let speed=(mode==='BATTLE ROYALE'?3.8:2.8)*dt*(keys.shift?1.5:1)*(equippedPower==='OVERDRIVE'?1.22:1)*(knifeSelected&&equippedStoreKnife==='CARBON'&&performance.now()<knifePowerUntil?1.6:1),f=(keys.w?1:0)-(keys.s?1:0),s=(keys.d?1:0)-(keys.a?1:0);if(keys.arrowleft)player.a-=2.4*dt;if(keys.arrowright)player.a+=2.4*dt;let dx=(Math.cos(player.a)*f-Math.sin(player.a)*s)*speed,dy=(Math.sin(player.a)*f+Math.cos(player.a)*s)*speed;if(free(player.x+dx,player.y))player.x+=dx;if(free(player.x,player.y+dy))player.y+=dy;}if(mode==='STORY'&&!activeStoryVehicle)updateStoryVehicleHint();enemies.forEach(e=>{const now=performance.now();let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy);const stopped=now<(e.stasisUntil||0),slow=now<gravityUntil?.28:1;if(!stopped&&d>.75&&!blocked(e.x,e.y,player.x,player.y)){let step=e.speed*slow*dt,nx=e.x+dx/d*step,ny=e.y+dy/d*step;if(free(nx,e.y,.14))e.x=nx;if(free(e.x,ny,.14))e.y=ny}if(!adminGodModeEnabled&&!stopped&&now>=phaseUntil&&d<.8&&Math.random()<dt*.7){let damage=Math.max(1,5*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage}if(!stopped&&now>=empUntil&&d<11&&d>.9&&now>=e.nextShot&&!blocked(e.x,e.y,player.x,player.y)){const a=Math.atan2(player.y-e.y,player.x-e.x);enemyBolts.push({x:e.x,y:e.y,vx:Math.cos(a)*5.2,vy:Math.sin(a)*5.2,life:2.5});e.nextShot=now+(e.boss?1250:2050)+Math.random()*650}});enemyBolts=enemyBolts.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(wall(b.x,b.y)||b.life<=0)return false;if(Math.hypot(b.x-player.x,b.y-player.y)<.25){if(!adminGodModeEnabled&&performance.now()>=phaseUntil){const damage=Math.max(2,8*playerDamageMultiplier());if(mode==='DEFENSE')baseHp-=damage;else hp-=damage;}return false}return true});if(mode==='BATTLE ROYALE'){
   const elapsed=Math.max(0,(performance.now()-brStartedAt)/1000);
   brZoneRadius=Math.max(3.1,10.8-Math.max(0,elapsed-8)*.12);
   const outside=Math.hypot(player.x-brZoneCenter.x,player.y-brZoneCenter.y)>brZoneRadius;
